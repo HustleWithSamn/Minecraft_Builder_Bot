@@ -42,6 +42,7 @@ class OpenRouterClient {
     this.logger = logger;
     this.memoryManager = memoryManager;
     this.fetch = fetchImpl || globalThis.fetch;
+    this.emergencyController = new AbortController();
 
     if (typeof this.fetch !== 'function') {
       throw new Error('Global fetch is unavailable. Node.js 18+ is required.');
@@ -81,6 +82,14 @@ class OpenRouterClient {
 
   getProvider() {
     return this.config.ai?.llmProvider === 'nous' ? 'nous' : 'openrouter';
+  }
+
+  haltRequests() {
+    this.emergencyController.abort();
+  }
+
+  resumeRequests() {
+    this.emergencyController = new AbortController();
   }
 
   getProviderConfig(providerName = null) {
@@ -252,6 +261,9 @@ class OpenRouterClient {
     temperature,
     abortSignal = null,
   }) {
+    abortSignal = abortSignal
+      ? AbortSignal.any([abortSignal, this.emergencyController.signal])
+      : this.emergencyController.signal;
     if (abortSignal?.aborted) {
       throw new OpenRouterError('Request cancelled.', { code: 'CANCELLED', retryable: false });
     }
@@ -853,6 +865,9 @@ class OpenRouterClient {
    * Fetch available models from OpenRouter (with tool-support filtering when possible).
    */
   async fetchAvailableModels() {
+    if (this.emergencyController.signal.aborted) {
+      throw new OpenRouterError('Emergency stop is active.', { code: 'CANCELLED', retryable: false });
+    }
     const providerCfg = this.getProviderConfig();
     const url = `${providerCfg.baseUrl}/models`;
     const controller = new AbortController();
@@ -862,7 +877,7 @@ class OpenRouterClient {
         headers: {
           ...(providerCfg.apiKey ? { Authorization: `Bearer ${providerCfg.apiKey}` } : {}),
         },
-        signal: controller.signal,
+        signal: AbortSignal.any([controller.signal, this.emergencyController.signal]),
       });
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}`);
@@ -890,6 +905,7 @@ class OpenRouterClient {
    * without consuming tokens or failing startup if offline.
    */
   async warmup() {
+    if (this.emergencyController.signal.aborted) return false;
     const providerCfg = this.getProviderConfig();
     if (!providerCfg?.apiKey || !providerCfg?.baseUrl) return false;
     const controller = new AbortController();
@@ -900,7 +916,7 @@ class OpenRouterClient {
         headers: {
           Authorization: `Bearer ${providerCfg.apiKey}`,
         },
-        signal: controller.signal,
+        signal: AbortSignal.any([controller.signal, this.emergencyController.signal]),
       });
       return true;
     } catch (_err) {

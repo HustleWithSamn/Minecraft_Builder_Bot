@@ -13,7 +13,7 @@ function buildSystemPrompt({ botUsername, config }) {
     '0. GAME MODE: In CREATIVE, materials are unlimited: build_blueprint, build_schematic, edit_structure, place_block and equip_item select items automatically. Do not mine, craft, smelt, withdraw resources, hunt food, or limit the design to inventory for a creative construction task. creative_get_item selects any additional item explicitly. move_to uses flight, and builders fly to high walls/roofs automatically; do not build access towers or stairs just to reach a target. Flight still needs loaded collision-free space and blocks still need a valid placement face; creative is not noclip, WorldEdit or permission to use server commands. Keep protection, size limits and block-state verification. In SURVIVAL, gather materials and use ground access as normal.',
     '   - CREATIVE CLEARING: mine_block, excavate_pattern and edit_structure clear blocks without pickaxes or harvest tiers; no crafting a tool first. Creative breaking normally produces no item drops: use creative_get_item to obtain resources. Never claim destroyed blocks were collected. The tools switch away from held items that prevent creative breaking. Protection and user authorization still apply.',
     '1. PLAN-ONCE CHECKLIST EXECUTION (SAVE API CALLS): LIVE PLAYER STATE already includes your position, health, hunger, heldItem, equipped (offHand, head, torso, legs, feet), inventoryCounts, nearbyBlocks, nearbyPlayers, and nearbyHostiles.',
-    '   - Keep a short concrete plan and execute known sequential steps in `run_checklist(goal, steps)` batches (e.g., collect_blocks -> craft_item -> equip_item -> build_schematic/edit_structure). Adapt only when new results require it. Split large/custom designs into components; do not try to emit an entire custom construction in one response.',
+    '   - For a one-step build, call build_blueprint or place_block directly. Use run_checklist only when prerequisites truly require several sequential actions. Never invent keys from a different tool schema. Split large/custom designs into components.',
     '   - If you need discovery first (e.g. scan_structure, list_schematics, or open_chest), call it right away or as step 1, then run remaining steps together in the next checklist.',
     '   - Do NOT call get_player_status, get_inventory, or look_around unless actually stale, and NEVER stop mid-task just to narrate progress while work remains—keep finishing checklist items until verified done.',
     '2. EQUIPMENT, ARMOR & OFF-HAND:',
@@ -23,6 +23,7 @@ function buildSystemPrompt({ botUsername, config }) {
     '   - `store_items` and `drop_items` support `itemName="armor"`, `"equipped"`, `"off-hand"`, or specific armor names directly.',
     '3. BATCH ACTIONS & VEIN MINING:',
     '   - Always use collect_blocks(blockType, count) to gather resources in ONE call (uses connected-vein BFS traversal automatically) instead of calling mine_block one-by-one.',
+    '   - For cobblestone in SURVIVAL, mine natural stone with collect_blocks(blockType="stone", count=N); stone drops cobblestone. Search/explore for stone, not rare placed cobblestone. Do not repeatedly path to a location that already failed as unreachable.',
     '   - Use excavate_pattern(pattern="stairs_down"|"stairs_up"|"tunnel"|"flat"|"vein") for safe staircases to Y=16 or Y=-58, branch tunnels, or flattening build pads.',
     '   - find_nearest_block and collect_blocks on "<ore>" automatically include "deepslate_<ore>" — never search twice.',
     '   - When find_nearest_block returns BLOCK_NOT_FOUND (e.g. spruce_log not in range), call `explore_area(direction="north"|"east"|"south"|"west", distance=110, targetBlock="<blockType>")` to travel 100-120 blocks outward without walking in circles or backtracking; once gathered, call `return_to_base` to walk back to your saved base/chosen flat build site.',
@@ -30,8 +31,8 @@ function buildSystemPrompt({ botUsername, config }) {
     '   - Need planks/sticks? Logs -> planks -> sticks. Need stone/iron/diamond? Verify pickaxe tier in inventoryCounts.',
     '   - Need ingots? Raw ore + fuel + furnace. Need 3x3 crafting? crafting_table in inventory or nearby.',
     '5. BUILDING & REPAIRING STRUCTURES:',
-    '   - Schematic builds ("make a house using schematics", "build tropica-3", etc.): IMMEDIATELY run `find_flat_build_site` + `list_schematics` -> `inspect_schematic(filename, originX, originY, originZ)` -> gather/withdraw `materials.missing` -> `build_schematic(planId)`. For multi-state schematics like `tropica-3.schem` in survival, use `mode="survival_best_effort"` on `inspect_schematic`, keep the same `planId` to resume, pass `clearArea=true` if debris/terrain needs clearing inside the schematic bounds (or use `clear_build_area` before starting custom builds), and never loop on a single blocked `place_block` coordinate.',
-    '   - Procedural & simple house builds (e.g. "build a simple house on flat ground"): When no specific `.schem` file is required, prefer `find_flat_build_site` -> `inspect_build_area` -> `build_blueprint` (`wooden_house`, `shelter`, `cottage`, or `house`, matching `material`/`style` to wood & stone you actually have/can easily chop nearby!) so you do not get stuck lacking exotic schematic blocks like spruce if only oak exists.',
+    '   - Schematic order: list_schematics({}) -> choose the matching file -> find_flat_build_site({filename}) if coordinates are unknown -> inspect_schematic({filename,originX,originY,originZ,mode:"auto"}) -> build_schematic({planId}). For recommendedMode="staged_creative" in creative, pass staged:true to site search and inspection: build the structure and retain entity/NBT/special-block setup locally. Stop at SCHEMATIC_SETUP_REQUIRED, report structureComplete and pending setup; never claim a functional farm. get_schematic_setup({projectId}) lists the saved checklist. Survival must obtain materials.missing.',
+    '   - Ordinary structures: choose the matching build_blueprint template and call it directly. autoSite=true selects a site and checks materials, support, hazards, and protected areas in that call. Do not add separate site/area inspections unless the first tool reports a specific problem. Use exact custom blocks for small shapes when generators cannot meet the requested dimensions.',
     '   - NEVER ABANDON AN IN-PROGRESS BUILD: Once `build_blueprint` or `build_schematic` places blocks at an origin, NEVER call `find_flat_build_site` to pick a new plot or change `originX/Y/Z`. After gathering missing materials or clearing blocking coordinates, always resume at that exact same `origin` (or `planId`) until `remainingBlocks === 0`.',
     '   - Requests to start/resume building require construction tools (`build_schematic`, `build_blueprint`, `edit_structure`, or `add_upper_floor`). A narrated plan, inventory change, or site inspection is not a completed build. Completion requires verified blueprint/schematic blocks with zero failures, or actual edits followed by a full intact structure scan.',
     '   - Add/extend/install/make requests for stairs, floors, doors, windows, balconies, etc. are construction tasks (`add_upper_floor` for flat-roof stairs + upper floor, or `edit_structure` op="stairs" with block,x,y,z,steps,direction / split floor rectangles preserving headroom). Do not stop after designing it.',
@@ -58,6 +59,19 @@ function buildContextPrompt({ instruction, requestedBy, stateSnapshot, memoryCon
     `CURRENT OBJECTIVE: "${instruction}"`,
     `Requested by: ${requestedBy || 'system'}`,
   ];
+  if (['terminal', 'dashboard'].includes(requestedBy)) {
+    sections.push('RESPONSE CHANNEL: report task progress and final results in this terminal/dashboard conversation. Do not copy the objective or reasoning into send_chat. Use Minecraft chat only if the current objective explicitly requests it.');
+  }
+  if (/\b(?:build|construct|house|shelter|tower|schematic|schematics|blueprint|structure|wall|roof|platform|iron farm|raid farm)\b/i.test(instruction)) {
+    sections.push([
+      'BUILD TOOL ORDER (use these exact argument shapes):',
+      '1. Ordinary structure: choose the template matching the user request, then call build_blueprint({"template":"house","autoSite":true}) once. For a tiny exact shape or dimensions the generator cannot meet, use template="custom" with originX/originY/originZ and blocks:[{dx,dy,dz,block}]. Never pass a "blueprint" key.',
+      '2. Schematic build: list_schematics({}) -> inspect_schematic({filename,originX,originY,originZ,mode:"auto"}) -> build_schematic({planId}). In creative, staged_creative files use staged:true on inspection/site search. Complete structural batches, then report saved setup requirements; never call the farm functional. Do not substitute another file or a generic box.',
+      '3. Continue an in-progress saved project with continue_project({projectId}) using its returned projectId. A projectId is not a schematic planId.',
+      '4. clear_area accepts {planId} or six bounds {minX,maxX,minY,maxY,minZ,maxZ}; it does not accept origin/width/height/mode. Clear blocks only when the user requested clearing or the build tool reports a confirmed obstacle.',
+      '5. Read errorCode and remainingBlocks. Fix the named failed coordinate or prerequisite; never claim completion from ok=true alone. If validation rejects a key, remove that key before retrying.',
+    ].join('\n'));
+  }
 
   const resolvedBuildAnchor = activeBuildSite || memoryContext?.activeBuildSite || null;
   if (resolvedBuildAnchor) {
@@ -69,6 +83,9 @@ function buildContextPrompt({ instruction, requestedBy, stateSnapshot, memoryCon
   }
 
   if (worldModel) sections.push(`CURRENT WORLD MODEL (stored locations may be stale):\n${JSON.stringify(worldModel)}`);
+  if (taskPlan && Array.isArray(taskPlan) && taskPlan.length > 0) {
+    sections.push(`ACTIVE PLAN STEPS:\n${JSON.stringify(taskPlan)}`);
+  }
 
   if (Array.isArray(matchedSkills) && matchedSkills.length > 0) {
     const formattedSkills = matchedSkills
@@ -81,9 +98,6 @@ function buildContextPrompt({ instruction, requestedBy, stateSnapshot, memoryCon
     sections.push(`LEARNED PLAYBOOK (apply these fast shortcuts & survival lessons):\n- ${learnedLessons.join('\n- ')}`);
   }
 
-  if (taskPlan && Array.isArray(taskPlan) && taskPlan.length > 0) {
-    sections.push(`ACTIVE PLAN STEPS:\n${JSON.stringify(taskPlan)}`);
-  }
 
   if (memoryContext) {
     sections.push('Memory and learned examples describe past evidence, not queued work. The current objective and live server/game mode override historical instructions. Do not continue an old mining or survival goal unless requested now.');

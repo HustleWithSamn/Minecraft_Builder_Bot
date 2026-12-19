@@ -13,19 +13,29 @@ const { reopenChangedComponents } = require('./construction-verifier');
  * restarts/disconnects, cancellation, and live status updates.
  */
 class TaskManager extends EventEmitter {
-  constructor({ executor, memoryManager, connectionManager, config, logger } = {}) {
+  constructor({ executor, memoryManager, connectionManager, config, logger, apiClient = null } = {}) {
     super();
     this.executor = executor;
     this.memoryManager = memoryManager;
     this.connectionManager = connectionManager;
     this.config = config;
     this.logger = logger;
+    this.apiClient = apiClient;
+    this.emergencyStopped = memoryManager?.getRuntimeControl?.('emergency_stop') === '1';
+    this.buildsTerminated=memoryManager?.getRuntimeControl?.('builds_terminated')==='1';
+    this.terminatedTaskIds=new Set();
+    if (this.emergencyStopped) this.apiClient?.haltRequests?.();
 
     this.queue = [];
     this.activeTask = null;
     this.activeAbortController = null;
     this.processing = false;
     this.lastTask = null;
+    this.sessionTaskIds = new Set();
+    if (memoryManager) {
+      memoryManager.activeSessionTaskIds = this.sessionTaskIds;
+      memoryManager.isolateActiveBuildSite = true;
+    }
     this.rerunTimer = null;
     this.recentThoughts = [];
     this.projects = projectsFor(memoryManager, config);
@@ -86,7 +96,12 @@ class TaskManager extends EventEmitter {
     return this.recentThoughts.slice(-Math.max(1, limit));
   }
 
-  enqueueTask({ instruction, requestedBy = 'system', priority = 5, rerunAttempt = 0, replaceCurrent = true }) {
+  enqueueTask({ instruction, requestedBy = 'system', priority = 5, rerunAttempt = 0, replaceCurrent = true, sourceChannel = null }) {
+    const control=require('../utils/build-controls').buildControl(instruction);
+    if(control==='terminate')return{control,status:'cancelled',...this.terminateAllBuilds()};
+    if(control==='enable'){this.enableBuilds();return{control,status:'completed'};}
+    if(this.buildsTerminated&&require('../utils/build-controls').isBuildTask({instruction}))throw new Error('Construction is disabled. Use /builds enable before starting a new build. Terminated tasks will stay cancelled.');
+    if (this.emergencyStopped) throw new Error('Emergency stop is active. Clear it from the terminal or dashboard before starting tasks.');
     const cleanInstruction = String(instruction || '').trim();
     if (!cleanInstruction) {
       throw new Error('Task instruction cannot be empty.');
@@ -94,12 +109,13 @@ class TaskManager extends EventEmitter {
 
     const executionContext = this.syncContext();
     let project = this.projects?.findResume(cleanInstruction, { dimension: executionContext.dimension, version: this.connectionManager?.getBot()?.version });
+    if (project && !resumeRequest(cleanInstruction) && !this.sessionTaskIds.has(project.taskId)) project = null;
     if (project && this.connectionManager?.getBot()?.entity) reopenChangedComponents(project, this.connectionManager.getBot());
     if (!project && resumeRequest(cleanInstruction) && this.memoryManager) {
       const bot = this.connectionManager?.getBot();
       if (bot?.entity) {
         for (const previous of this.memoryManager.getLegacyBuildTasks?.(20) || this.memoryManager.getRecentTasks(20)) {
-          if (previous.status === 'completed' || !previous.progress?.latestBlueprintTargets?.length) continue;
+          if (previous.status === 'completed' || previous.progress?.operatorTerminated || require('../utils/build-controls').buildControl(previous.instruction) || !previous.progress?.latestBlueprintTargets?.length) continue;
           project = this.projects?.migrateLegacy(previous, bot);
           if (project) break;
         }
@@ -108,6 +124,11 @@ class TaskManager extends EventEmitter {
     const previous = project && (this.activeTask?.progress?.projectId === project.id ? this.activeTask : this.memoryManager?.getTask?.(project.taskId));
     const restored = previous ? JSON.parse(JSON.stringify(previous.progress || {})) : {};
     const reusePlan = project && sameContext(restored.executionContext, executionContext);
+    const liveComponents=project?.components.filter(c=>!c.supersededBy)||[];
+    const setupBot=this.connectionManager?.getBot?.();
+    const setupReady=require('../bot/creative').isCreative(setupBot)&&liveComponents.length>0&&liveComponents.every(c=>require('../builder/staged-schematic').stagedStructureMatches(setupBot,c.data));
+    const requestSetup=/\bsetup\b/i.test(cleanInstruction)||setupReady;
+    const repairSetup=requestSetup&&/\brepair\b/i.test(cleanInstruction);
 
     // Immediate preemption: any new prompt cancels current/pending tasks so it runs right away
     if (replaceCurrent) {
@@ -125,11 +146,14 @@ class TaskManager extends EventEmitter {
         ? {
             ...restored,
             command: cleanInstruction,
+            sourceChannel,
             scope: scopeFor(this.config),
             projectId: project.id,
             resumeRequest: cleanInstruction,
             resumeExistingProject: true,
-            localProjectPending: pendingComponents(project).length > 0,
+            localProjectPending: !requestSetup && pendingComponents(project).length > 0,
+            setupRepairAuthorized:repairSetup,
+            localSchematicSetup: requestSetup ? { projectId: project.id, phase: 'all', maxActions: 4, ...(repairSetup?{repair:true}:{}) } : restored.localSchematicSetup || null,
             projectPendingComponents: pendingComponents(project).length,
             cycleCount: 0,
             localBatchCount: 0,
@@ -140,6 +164,7 @@ class TaskManager extends EventEmitter {
           }
         : {
             command: cleanInstruction,
+            sourceChannel,
             scope: scopeFor(this.config),
             ...(resumeRequest(cleanInstruction) ? { resumeExistingProject: true, missingProjectMemory: true } : {}),
           },
@@ -153,6 +178,7 @@ class TaskManager extends EventEmitter {
       completedAt: null,
     };
     task.progress.executionContext = executionContext;
+    this.sessionTaskIds.add(task.id);
     task.progress.contextPending = !this.connectionManager?.getBot()?.entity;
     if (project) {
       project.taskId = task.id;
@@ -186,19 +212,10 @@ class TaskManager extends EventEmitter {
    * Re-enqueue the most recent command (either from memory or persisted SQLite history).
    */
   rerunLastTask({ requestedBy = null } = {}) {
+    if (this.emergencyStopped || this.buildsTerminated || this.lastTask?.progress?.operatorTerminated) return null;
     let source = this.lastTask;
     const currentCtx = liveContext(this.connectionManager?.getBot(), this.config);
     if (source && source.executionContext && !sameContext(source.executionContext, currentCtx)) source = null;
-    if (!source && this.memoryManager) {
-      const recent = this.memoryManager.getRecentTasks(20).filter(task => !task.progress?.executionContext || sameContext(task.progress.executionContext, currentCtx));
-      if (recent.length > 0) {
-        source = {
-          instruction: recent[0].instruction,
-          requestedBy: recent[0].requestedBy,
-          priority: recent[0].priority,
-        };
-      }
-    }
     if (!source || !source.instruction) {
       return null;
     }
@@ -215,10 +232,20 @@ class TaskManager extends EventEmitter {
    * and resume them when connected.
    */
   resumePersistedTasks({ includeManual = true, includeEmergency = false, manual = false } = {}) {
+    if(this.buildsTerminated)return [];
+    if (this.emergencyStopped) return [];
     if (!this.memoryManager) return [];
     this.syncContext?.();
+    if (manual) {
+      const previous = this.memoryManager.getRecentTasks?.(1)[0];
+      if (!previous?.progress?.operatorTerminated && previous?.progress?.creativeSitePreparation && ['failed', 'cancelled'].includes(previous.status) &&
+          (!previous.progress.executionContext || sameContext(previous.progress.executionContext, this.runtimeContext))) {
+        previous.status = 'paused'; previous.progress.pauseKind = 'manual'; this.memoryManager.saveTask(previous);
+      }
+    }
     const latestId = this.memoryManager.getRecentTasks?.(1)[0]?.id;
     const allResumable = this.memoryManager.getActiveOrResumableTasks().filter(task => {
+      if(task.progress?.operatorTerminated||require('../utils/build-controls').buildControl(task.instruction))return false;
       if (task.progress?.waitingForRepairDesign) return false;
       if (!manual && !includeManual && task.status === 'paused' && task.progress?.pauseKind !== 'disconnect' &&
           !(includeEmergency && task.progress?.pauseKind === 'emergency')) return false;
@@ -236,7 +263,7 @@ class TaskManager extends EventEmitter {
         return [this.enqueueTask({ instruction: command, requestedBy: 'terminal' })];
       }
     }
-    if (manual && !allResumable.length && (this.projects?.recent(20).some(project => project.status !== 'completed') || this.memoryManager.getLegacyBuildTasks?.(20).some(task => task.status !== 'completed'))) {
+    if (manual && !allResumable.length && (this.projects?.recent(20).some(project => project.status !== 'completed'&&!project.components.some(c=>c.data.operatorTerminated)) || this.memoryManager.getLegacyBuildTasks?.(20).some(task => task.status !== 'completed'&&!task.progress?.operatorTerminated&&!require('../utils/build-controls').buildControl(task.instruction)))) {
       return [this.enqueueTask({ instruction: 'resume building', requestedBy: 'terminal' })];
     }
 
@@ -251,6 +278,13 @@ class TaskManager extends EventEmitter {
         this.queue.some((t) => t.id === task.id);
       if (!alreadyQueued) {
         task.progress ||= {};
+        if (manual && task.progress.creativeSitePreparation) {
+          task.progress.localSiteBatchCount = 0;
+          task.progress.creativeSitePreparation.zeroFillBatches = 0;
+          task.progress.cycleCount = 0;
+          task.progress.conversationHistory = [];
+          task.progress.efficiency = {};
+        }
         if (manual && !task.progress.projectId && task.progress.latestBlueprintTargets?.length) {
           this.projects?.migrateLegacy(task, this.connectionManager?.getBot());
         }
@@ -265,6 +299,7 @@ class TaskManager extends EventEmitter {
           task.progress.localProjectPending = true;
         }
         task.status = 'pending';
+        this.sessionTaskIds?.add(task.id);
         delete task.progress.pauseKind;
         this.queue.push(task);
         added.push(task);
@@ -365,9 +400,57 @@ class TaskManager extends EventEmitter {
     this.cancelCurrentTask(reason);
   }
 
+  terminateAllBuilds(reason='All builds terminated by operator'){
+    this.buildsTerminated=true;
+    this.memoryManager?.setRuntimeControl?.('builds_terminated','1');
+    this._emergencyResumeRequested=null;
+    const tasks=new Map([...(this.memoryManager?.getRecentTasks?.(2000)||[]),...(this.memoryManager?.getActiveOrResumableTasks?.()||[]),...this.queue,...(this.activeTask?[this.activeTask]:[])].map(task=>[task.id,task]));
+    this.cancelAllTasks(reason);
+    let cancelled=0;
+    for(const task of tasks.values()){
+      if(task.status==='completed')continue;
+      task.progress||={};task.progress.operatorTerminated={at:new Date().toISOString(),reason};
+      this.terminatedTaskIds.add(task.id);
+      task._pauseRequested=false;task.status='cancelled';task.errorMessage=reason;
+      this.memoryManager?.saveTask?.(task);cancelled++;
+    }
+    this.lastTask=null;
+    const projects=this.projects?.terminateAll?.(reason)||0;
+    this.emit('builds_terminated',{reason,cancelled,projects});
+    this.emit('status_change',this.getStatusSnapshot());
+    return{cancelled,projects};
+  }
+
+  enableBuilds(){
+    this.buildsTerminated=false;this.memoryManager?.setRuntimeControl?.('builds_terminated','0');
+    this.emit('status_change',this.getStatusSnapshot());
+  }
+
+  emergencyStop(reason = 'Emergency stop activated') {
+    this.emergencyStopped = true;
+    this.memoryManager?.setRuntimeControl?.('emergency_stop', '1');
+    this.apiClient?.haltRequests?.();
+    this._emergencyResumeRequested = null;
+    this.cancelAllTasks(reason);
+    this.emit('emergency_stop', { reason });
+    this.connectionManager?.disconnect?.();
+    this.emit('status_change', this.getStatusSnapshot());
+    return this.getStatusSnapshot();
+  }
+
+  clearEmergencyStop() {
+    this.memoryManager?.setRuntimeControl?.('emergency_stop', '0');
+    this.emergencyStopped = false;
+    this.apiClient?.resumeRequests?.();
+    this.emit('status_change', this.getStatusSnapshot());
+    return this.getStatusSnapshot();
+  }
+
   getStatusSnapshot() {
-    const recent = this.memoryManager ? this.memoryManager.getRecentTasks(8) : [];
+    const recent = this.memoryManager ? this.memoryManager.getRecentTasks(8).filter(t => this.sessionTaskIds.has(t.id)) : [];
     return {
+      emergencyStopped: this.emergencyStopped,
+      buildsTerminated:this.buildsTerminated,
       activeTask: this.activeTask
         ? {
             id: this.activeTask.id,
@@ -420,6 +503,7 @@ class TaskManager extends EventEmitter {
   }
 
   async _processNext() {
+    if (this.emergencyStopped) return;
     if (this.processing) return;
     if (this.queue.length === 0) return;
 
@@ -431,10 +515,12 @@ class TaskManager extends EventEmitter {
     this.processing = true;
     try {
       while (this.queue.length > 0) {
+        if (this.emergencyStopped) break;
         const currentBot = this.connectionManager?.getBot();
         if (!currentBot || !currentBot.entity) break;
 
         const nextTask = this.queue.shift();
+        if(nextTask.progress?.operatorTerminated)continue;
         this.activeTask = nextTask;
         this.activeAbortController = new AbortController();
 
@@ -446,6 +532,14 @@ class TaskManager extends EventEmitter {
           abortController: this.activeAbortController,
           onThought: (info) => this.recordThought({ task: nextTask, ...info }),
         });
+
+        if (this.emergencyStopped || this.terminatedTaskIds.has(nextTask.id) || nextTask.progress?.operatorTerminated) {
+          finishedTask.status = 'cancelled';
+          finishedTask.progress||={};
+          if(this.terminatedTaskIds.has(nextTask.id)||nextTask.progress?.operatorTerminated)finishedTask.progress.operatorTerminated=nextTask.progress?.operatorTerminated||{at:new Date().toISOString(),reason:'Terminated by operator'};
+          finishedTask.errorMessage = nextTask.progress?.operatorTerminated?.reason||'Emergency stop activated';
+          this.memoryManager?.saveTask?.(finishedTask);
+        }
 
         this.activeTask = null;
         this.activeAbortController = null;
@@ -478,7 +572,7 @@ class TaskManager extends EventEmitter {
             this.queue.unshift(finishedTask);
             continue;
           }
-          if (finishedTask.errorCode === 'PROVIDER_COOLDOWN_PAUSED') {
+          if (finishedTask.errorCode === 'PROVIDER_COOLDOWN_PAUSED' && finishedTask.requestedBy !== 'autonomy') {
             const delay = Math.min(300000, Math.max(2000, Number(finishedTask.resumeAfterMs) || 60000));
             if (this.rerunTimer) clearTimeout(this.rerunTimer);
             this.rerunTimer = setTimeout(() => {
@@ -500,10 +594,12 @@ class TaskManager extends EventEmitter {
   }
 
   _maybeAutoRerun(failedTask) {
+    if (this.emergencyStopped || this.buildsTerminated || failedTask.progress?.operatorTerminated) return;
+    if (failedTask.requestedBy === 'autonomy') return;
     // A fresh build task loses its original footprint and can expand destructive work.
-    if (/\b(build|building|house|repair|roof|walls?|flatten|structure|schematic)\b/i.test(failedTask.instruction || '')) return;
+    if (/\b(build|building|house|repair|roof|walls?|flatten|structure|schematics?|farm)\b/i.test(failedTask.instruction || '')) return;
     const autoRerun = this.config?.ai?.autoRerunOnError ?? true;
-    const maxReruns = this.config?.ai?.maxAutoReruns ?? 2;
+    const maxReruns = this.config?.ai?.maxAutoReruns ?? 20;
     const delayMs = this.config?.ai?.rerunDelayMs ?? 3000;
     const nonRerunnable = new Set([
       'MISSING_API_KEY',
@@ -513,10 +609,21 @@ class TaskManager extends EventEmitter {
       'BAD_REQUEST',
       'INVALID_PROVIDER',
       'NO_PROGRESS',
+      'NO_PROGRESS_DETECTED',
       'TASK_REQUEST_LIMIT',
       'MODEL_OUTPUT_LIMIT',
       'MAX_PLANNING_CYCLES',
       'TASK_CONTEXT_CHANGED',
+      'CRAFT_SYNC_TIMEOUT',
+      'CRAFT_NOT_VERIFIED',
+      'SCHEMATIC_TOO_LARGE',
+      'SCHEMATIC_SOURCE_REQUIRED',
+      'SCHEMATIC_SOURCE_MISMATCH',
+      'SCHEMATIC_FEATURE_UNSUPPORTED',
+      'SCHEMATIC_SETUP_REQUIRED',
+      'SCHEMATIC_FUNCTION_TEST_REQUIRED',
+      'BLUEPRINT_TOO_LARGE',
+      'NO_FLAT_SITE_FOUND',
     ]);
 
     if (['QUANTITY_UNVERIFIED', 'CHECKLIST_INCOMPLETE'].includes(failedTask.errorCode)) return;
@@ -546,6 +653,7 @@ class TaskManager extends EventEmitter {
     }
     this.rerunTimer = setTimeout(() => {
       this.rerunTimer = null;
+      if (this.emergencyStopped) return;
       if (failedTask.progress?.executionContext && !sameContext(failedTask.progress.executionContext, liveContext(this.connectionManager?.getBot(), this.config))) return;
       this.enqueueTask({
         instruction: failedTask.instruction,

@@ -10,8 +10,9 @@ priority: 2
 # Mining, Veins & Excavation Strategy
 
 1. **Vein-aware batch collection:** Use `collect_blocks(blockType, count)` for reachable connected trees or ore. It searches neighboring blocks but may stop for hazards, reach, inventory, or tool limits. Check the inventory gain against the requested count.
+   - For cobblestone in Survival, target natural `stone`; mining it with a normal pickaxe drops `cobblestone`. Avoid searching for rare placed cobblestone blocks.
 2. **Staircases & tunnels (`excavate_pattern`):**
    - Search known deposits and nearby exposed ore first. For deeper mining, use `excavate_pattern(pattern="stairs_down", direction="north", depth=12)` in safe segments. Check terrain and hazards before continuing deeper; never dig straight down.
    - Use `pattern="tunnel"` for branch mining, `pattern="flat"` to level terrain, or `pattern="vein"` for a single connected cluster.
 3. **Verify harvest tier first:** `stone`/`coal`/`copper` -> `wooden_pickaxe`+; `iron`/`lapis` -> `stone_pickaxe`+; `diamond`/`gold`/`redstone` -> `iron_pickaxe`+; `obsidian` -> `diamond_pickaxe`+.
-4. **Recovery:** On `NO_REACHABLE_BLOCKS`, call `explore_area` to move to fresh terrain, and run `collect_items` for stray drops.
+4. **Recovery:** On `NO_REACHABLE_BLOCKS`, do not retry the same coordinates or move toward the failed block. Check a nearby accessible source first; explore fresh terrain only when no reachable local source remains. Run `collect_items` for stray drops.

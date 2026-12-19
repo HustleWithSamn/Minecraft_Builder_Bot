@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const EventEmitter = require('events');
 const { getStructureObjective, getTaskStructureObjective, getStructureCompletionIssue } = require('../ai/objective');
+const { isSchematicSourceRequest } = require('./project-state');
 
 const SECTION_HEADERS = {
   summaries: '## Task Summaries & Checks',
@@ -83,6 +84,14 @@ function isCompatibleRecoveryFix(failedEntry, fixEntry) {
 
 function isStaleOrNoisyLesson(category, text) {
   const s = String(text || '');
+  if (category === 'failures' && /SCHEMATIC_FEATURE_UNSUPPORTED.*check prerequisites\/location before retrying/i.test(s)) return true;
+  if (category === 'shortcuts') {
+    const shortcut = s.match(/^For "([^"]+)": fastest path was (.*)$/i);
+    if (shortcut && isSchematicSourceRequest(shortcut[1]) && !/\bbuild_schematic\(/i.test(shortcut[2])) return true;
+  }
+  if (category === 'failures' && /When collect_blocks returns (?:NO_REACHABLE_BLOCKS|RESOURCE_NOT_FOUND).*call explore_area\(distance=32\)/i.test(s)) {
+    return true;
+  }
   if (/openrouter rejected request|nous api rejected request|missing tags|rate limit exceeded/i.test(s)) {
     return true;
   }
@@ -435,12 +444,6 @@ class AutoLearner extends EventEmitter {
           key: `tool tier ${args?.blockType || ''}`,
           text: `${result.error} — craft/equip the required pickaxe tier first before attempting to mine it.`,
         });
-      } else if (code === 'NO_REACHABLE_BLOCKS' || code === 'RESOURCE_NOT_FOUND') {
-        this.recordLesson({
-          category: 'failures',
-          key: `unreachable ${args?.blockType || 'resource'}`,
-          text: `When collect_blocks returns ${code} for "${args?.blockType || 'resource'}", call explore_area(distance=32) to move to new terrain instead of retrying the same spot.`,
-        });
       } else if (code === 'MISSING_INGREDIENTS') {
         this.recordLesson({
           category: 'failures',
@@ -658,6 +661,13 @@ class AutoLearner extends EventEmitter {
       'CANCELLED',
       'TASK_REQUEST_LIMIT',
       'MODEL_OUTPUT_LIMIT',
+      'CRAFT_SYNC_TIMEOUT',
+      'CRAFT_NOT_VERIFIED',
+      'SCHEMATIC_FEATURE_UNSUPPORTED',
+      'SCHEMATIC_SETUP_REQUIRED',
+      'SCHEMATIC_TOO_LARGE',
+      'SCHEMATIC_SOURCE_REQUIRED',
+      'SCHEMATIC_SOURCE_MISMATCH',
     ]);
     if (task.errorCode && ignoredCodes.has(task.errorCode)) return null;
     if (
@@ -990,9 +1000,6 @@ class AutoLearner extends EventEmitter {
           }
         }
         const isDeathNote = /^died near\b/i.test(entry.text);
-        const includeFailureFallback =
-          cat === 'failures' &&
-          (entry.count >= 2 || stateSnapshot?.gameMode === 'creative' || stateSnapshot?.gameMode === 1);
         const baseScore =
           (categoryWeights[cat] || 1) +
           Math.min(4, entry.count - 1) +
@@ -1000,7 +1007,7 @@ class AutoLearner extends EventEmitter {
           (cat === 'failures' && matchScore === 0 ? 2 : 0) -
           (isDeathNote && !mentionsDeath ? 2 : 0);
 
-        if (matchScore > 0 || cat === 'survival' || cat === 'notes' || includeFailureFallback) {
+        if (matchScore > 0 || cat === 'survival' || cat === 'notes') {
           scored.push({
             category: cat,
             isDeathNote,

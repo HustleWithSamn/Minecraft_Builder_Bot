@@ -59,6 +59,8 @@ function makeCreativeBot(extra = {}) {
     recipesFor: () => [],
     equip: async (item, dest) => {
       equipped.push({ name: item.name, dest });
+      if (dest === 'hand') bot.heldItem = item;
+      else slots[{ head: 5, torso: 6, legs: 7, feet: 8, 'off-hand': 45 }[dest]] = item;
     },
     blockAt: (p) => {
       const key = `${Math.floor(p.x)},${Math.floor(p.y)},${Math.floor(p.z)}`;

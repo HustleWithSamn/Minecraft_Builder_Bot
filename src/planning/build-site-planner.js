@@ -23,7 +23,7 @@ function summedArea(values, width, length) {
 /** Read-only terrain survey. Every candidate origin is considered at one-block
  * resolution, with summed-area tables so large plots do not rescan each window.
  */
-async function findBuildSites(bot, { width, length, height, centerX, centerY, centerZ, radius = 48, memoryManager, abortSignal }) {
+async function findBuildSites(bot, { width, length, height, centerX, centerY, centerZ, radius = 48, memoryManager, abortSignal, excludedSites = [] }) {
   const minY = bot.game?.minY ?? -64, worldHeight = bot.game?.height ?? 384, maxY = minY + worldHeight - 1;
   const cx = centerX, cz = centerZ, dimension = bot.game?.dimension || 'overworld';
   const minX = cx - radius - Math.floor(width / 2), minZ = cz - radius - Math.floor(length / 2);
@@ -74,6 +74,8 @@ async function findBuildSites(bot, { width, length, height, centerX, centerY, ce
   const squareSum = summedArea(squares, sizeX, sizeZ), plantSum = summedArea(plants, sizeX, sizeZ);
   const area = width * length, candidates = [];
   for (let z = 0; z <= radius * 2; z++) for (let x = 0; x <= radius * 2; x++) {
+    if (excludedSites.some(site => minX + x < site.originX + site.width && minX + x + width > site.originX &&
+      minZ + z < site.originZ + site.length && minZ + z + length > site.originZ)) continue;
     if (badSum(x, z, width, length)) continue;
     const sum = ySum(x, z, width, length), sq = squareSum(x, z, width, length);
     const flat = sq * area === sum * sum, variance = Math.max(0, sq / area - (sum / area) ** 2);

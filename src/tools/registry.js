@@ -4,7 +4,7 @@ const { compileSchema, parseToolArguments, validateWithSchema } = require('../ut
 const { stopPathfinder } = require('../bot/plugins');
 const { isNonSurvivalMode } = require('../utils/creative');
 const { assertTaskContext, liveContext, sameContext, scopeFor } = require('../bot/runtime-context');
-const { pendingComponents } = require('../memory/project-state');
+const { pendingComponents, isSchematicSourceRequest, schematicFarmMismatch } = require('../memory/project-state');
 
 /**
  * Structured tool registry with JSON Schema validation, timeouts,
@@ -17,6 +17,7 @@ class ToolRegistry {
     this.brain = brain;
     this.tools = new Map();
     this._openAIToolsCache = new Map();
+    this.isEmergencyStopped = () => false;
   }
 
   register(toolDef) {
@@ -115,6 +116,9 @@ class ToolRegistry {
   }
 
   async _executeTool(name, rawArgs, context = {}) {
+    if (this.isEmergencyStopped()) {
+      return { ok: false, tool: name, errorCode: 'EMERGENCY_STOP', error: 'Emergency stop is active.' };
+    }
     if (context.bot && liveContext(context.bot, this.config).scope !== scopeFor(this.config)) {
       return { ok: false, tool: name, errorCode: 'TASK_CONTEXT_CHANGED', error: 'Connection settings changed. Reconnect before executing work on the new server.' };
     }
@@ -126,6 +130,9 @@ class ToolRegistry {
     this.refreshWorld?.();
     const startTime = Date.now();
     const tool = this.tools.get(name);
+    if(context.task?.progress?.operatorTerminated||(context.task?.id&&this.memoryManager?.getTask?.(context.task.id)?.progress?.operatorTerminated))return{ok:false,tool:name,errorCode:'CANCELLED',error:'This task was permanently cancelled by the operator.'};
+    if(this.memoryManager?.getRuntimeControl?.('builds_terminated')==='1'&&
+      (['building','structure'].includes(tool?.category)||['clear_area','clear_build_area','continue_project','undo_build','run_checklist'].includes(name)||require('../utils/build-controls').isBuildTask(context.task)))return{ok:false,tool:name,errorCode:'BUILDS_TERMINATED',error:'Construction is disabled by the operator. Use /builds enable to allow new work; cancelled tasks stay cancelled.'};
     if (!tool) {
       return {
         ok: false,
@@ -202,10 +209,26 @@ class ToolRegistry {
         error: emptyRequired ? `${validation.message} (model sent empty "{}")` : validation.message,
         ...(hint ? { hint } : {}),
         validationErrors: validation.errors,
+        expectedArguments: tool.parameters,
         elapsedMs: Date.now() - startTime,
       };
     }
 
+    const requestedInstruction = context.task?.progress?.command || context.task?.instruction;
+    if (['inspect_schematic', 'find_flat_build_site'].includes(name) && parsed.value.filename) {
+      const requestedFarm = schematicFarmMismatch(requestedInstruction, parsed.value.filename);
+      if (requestedFarm) return { ok: false, tool: name, errorCode: 'SCHEMATIC_SOURCE_MISMATCH',
+        error: `Requested ${requestedFarm} farm, but "${parsed.value.filename}" is a different schematic. Select a filename containing ${requestedFarm}_farm from list_schematics before choosing a site.` };
+    }
+    if (isSchematicSourceRequest(requestedInstruction) && name === 'find_flat_build_site' && !parsed.value.filename) {
+      return { ok: false, tool: name, errorCode: 'SCHEMATIC_FILENAME_REQUIRED',
+        error: 'Choose a supported schematic file first, then survey a site sized for that file.' };
+    }
+    if (isSchematicSourceRequest(requestedInstruction) &&
+        ['edit_structure', 'build_blueprint', 'place_block', 'clear_area'].includes(name)) {
+      return { ok: false, tool: name, errorCode: 'SCHEMATIC_SOURCE_REQUIRED',
+        error: 'This objective requires the named schematic. Inspect and build that exact file; generic edits cannot verify a schematic-based build.' };
+    }
     const savedProject = this.projectStore?.get(context.task?.progress?.projectId);
     if (context.task?.progress && pendingComponents(savedProject).some(c => ['blueprint', 'schematic'].includes(c.kind))) {
       context.task.progress.resumeExistingProject = true;
@@ -305,6 +328,15 @@ class ToolRegistry {
       ]);
 
       clearTimeout(timer);
+      // Release only the builder-owned temporary stack once this operation has
+      // finished. Deleting a creative slot creates no dropped item entities.
+      if (!toolAbortController.signal.aborted && [
+        'build_schematic', 'build_blueprint', 'continue_project', 'place_block',
+        'edit_structure', 'prepare_creative_build_site', 'setup_schematic',
+      ].includes(name)) {
+        try { await require('../bot/creative').discardBuildItem(context.bot); }
+        catch (err) { this.logger?.warn(`Creative material cleanup: ${err.message}`); }
+      }
       const elapsedMs = Date.now() - startTime;
 
       if (result && typeof result === 'object') {

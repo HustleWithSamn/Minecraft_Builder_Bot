@@ -9,6 +9,7 @@ const {
   getEquippedGearEntries,
   resolveGroupDestinations,
   summarizeInventory,
+  countItem,
 } = require('./inventory');
 
 async function navigateNearChest(bot, pos, timeoutMs = 8000) {
@@ -176,7 +177,17 @@ function createStorageTools({ config, memoryManager }) {
                 error: 'Cannot unequip equipped gear before storing because inventory is full.',
               };
             }
+            const beforeCount = countItem(bot, entry.name);
             await bot.unequip(entry.destination);
+            const stillEquipped = getEquippedGearEntries(bot, [entry.destination]).length > 0;
+            if (stillEquipped || countItem(bot, entry.name) - beforeCount < entry.count) {
+              return {
+                ok: false,
+                errorCode: 'UNEQUIP_NOT_OBSERVED',
+                error: `Unequipping "${entry.name}" before storage was not observed in the equipment slot and inventory.`,
+                unequipped: unequippedForStore,
+              };
+            }
             unequippedForStore.push(entry.name);
             if (!groupDests && count && unequippedForStore.length >= count) break;
           }
@@ -205,9 +216,15 @@ function createStorageTools({ config, memoryManager }) {
             const qty = count ? Math.min(item.count, count - alreadyStored) : item.count;
             if (qty <= 0) continue;
 
+            const beforeInventory = countItem(bot, name);
+            const beforeChest = summarizeChestWindow(container).counts[name] || 0;
             await container.deposit(item.type, null, qty);
-            deposited[name] = (deposited[name] || 0) + qty;
-            if (count && (alreadyStored + qty) >= count) break;
+            const moved = Math.min(
+              Math.max(0, beforeInventory - countItem(bot, name)),
+              Math.max(0, (summarizeChestWindow(container).counts[name] || 0) - beforeChest)
+            );
+            if (moved > 0) deposited[name] = (deposited[name] || 0) + moved;
+            if (count && (alreadyStored + moved) >= count) break;
           }
 
           const updated = summarizeChestWindow(container);
@@ -228,7 +245,7 @@ function createStorageTools({ config, memoryManager }) {
               ? {}
               : {
                   errorCode: 'NOTHING_TO_STORE',
-                  error: `No matching items found to store for "${itemName || 'excess'}".`,
+                  error: `No matching items were observed moving into the chest for "${itemName || 'excess'}".`,
                 }),
             chestPosition: { x: blk.position.x, y: blk.position.y, z: blk.position.z },
             deposited,
@@ -296,9 +313,15 @@ function createStorageTools({ config, memoryManager }) {
           for (const stack of matching) {
             if (remaining <= 0) break;
             const take = Math.min(remaining, stack.count);
+            const beforeInventory = countItem(bot, target);
+            const beforeChest = summarizeChestWindow(container).counts[target] || 0;
             await container.withdraw(stack.type, null, take);
-            withdrawn += take;
-            remaining -= take;
+            const moved = Math.min(
+              Math.max(0, countItem(bot, target) - beforeInventory),
+              Math.max(0, beforeChest - (summarizeChestWindow(container).counts[target] || 0))
+            );
+            withdrawn += moved;
+            remaining -= moved;
           }
 
           const updated = summarizeChestWindow(container);
@@ -313,7 +336,11 @@ function createStorageTools({ config, memoryManager }) {
           }
 
           return {
-            ok: true,
+            ok: withdrawn > 0,
+            ...(withdrawn > 0 ? {} : {
+              errorCode: 'TRANSFER_NOT_OBSERVED',
+              error: `No "${target}" was observed moving from the chest into inventory.`,
+            }),
             itemName: target,
             withdrawnCount: withdrawn,
             chestPosition: { x: blk.position.x, y: blk.position.y, z: blk.position.z },

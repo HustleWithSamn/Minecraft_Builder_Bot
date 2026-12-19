@@ -179,6 +179,7 @@ class MemoryManager {
       this.clearActiveBuildSite();
       return null;
     }
+    this.sessionBuildAnchorUpdated = true;
     const payload = {
       tool: site.tool || 'build_blueprint',
       template: site.template || null,
@@ -208,6 +209,7 @@ class MemoryManager {
   }
 
   getActiveBuildSite(dimension = 'overworld') {
+    if (this.isolateActiveBuildSite && !this.sessionBuildAnchorUpdated) return null;
     const content = this.getFact('active_build_project');
     if (!content) return null;
     try {
@@ -577,6 +579,16 @@ class MemoryManager {
     return row ? row.content : null;
   }
 
+  getRuntimeControl(key) {
+    return this.db.prepare('SELECT value FROM runtime_controls WHERE control_key = ?').get(String(key))?.value || null;
+  }
+
+  setRuntimeControl(key, value) {
+    this.db.prepare(`INSERT INTO runtime_controls (control_key, value, updated_at) VALUES (?, ?, ?)
+      ON CONFLICT(control_key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`)
+      .run(String(key), String(value), nowIso());
+  }
+
   // ---------------------------------------------------------------------------
   // Protected Zones (Player-Built Structures)
   // ---------------------------------------------------------------------------
@@ -929,6 +941,7 @@ class MemoryManager {
       })),
       thoughtProcesses: thoughtProcesses.map((t) => ({
         thoughtKey: t.thoughtKey,
+        version: t.version,
         instruction: t.instruction,
         goalKind: t.goalKind,
         thoughtSummary: t.thoughtSummary,
@@ -1042,6 +1055,7 @@ class MemoryManager {
       ? ['survival', 'creative', 'adventure', 'spectator'][stateSnapshot.gameMode]
       : stateSnapshot?.gameMode;
     const recentTasks = this.getRecentTasks(20)
+      .filter((t) => !this.activeSessionTaskIds || this.activeSessionTaskIds.has(t.id))
       .filter((t) => !stateSnapshot || !t.progress?.executionContext || (t.progress.executionContext.dimension === dimension && t.progress.executionContext.gameMode === mode))
       .map((t) => ({
         id: t.id,
@@ -1064,7 +1078,7 @@ class MemoryManager {
       facts,
       players,
       recentTasks,
-      projects: this.projects ? this.projects.recent(20).filter((project) => project.dimension === dimension).slice(0, 5).map((project) => this.projects.summary(project)) : [],
+      projects: this.projects ? this.projects.recent(20).filter((project) => project.dimension === dimension && (!this.activeSessionTaskIds || this.activeSessionTaskIds.has(project.taskId))).slice(0, 5).map((project) => this.projects.summary(project)) : [],
       ...(this.experienceBrain?.enabled ? { experienceBrain: this.experienceBrain.getRelevantContext({ query, position, dimension, stateSnapshot }) } : {}),
     };
   }

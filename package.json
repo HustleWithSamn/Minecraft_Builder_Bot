@@ -16,6 +16,7 @@
     "benchmark:live": "node scripts/benchmark-live.js",
     "test:objective": "node scripts/run-goal.js",
     "audit:layout": "node scripts/audit-layout.js",
+    "audit:schematics": "node scripts/audit-schematics.js",
     "dashboard:install": "npm --prefix dashboard install",
     "dashboard:build": "npm --prefix dashboard run build",
     "dashboard:dev": "npm --prefix dashboard run dev"

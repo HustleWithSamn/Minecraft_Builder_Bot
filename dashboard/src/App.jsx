@@ -182,6 +182,7 @@ export default function App() {
   const conn = state?.connection || {};
   const tel = state?.telemetry || {};
   const tasks = state?.tasks || {};
+  const autonomy = state?.autonomy || { mode: 'off' };
   const activeTask = tasks.activeTask;
   const usage = state?.usage || {};
   const pos = tel.position;
@@ -216,16 +217,33 @@ export default function App() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {tasks.emergencyStopped ? (
+              <button
+                onClick={() => postAction('/api/control/emergency-reset', null, 'emergency-reset')}
+                disabled={busyAction === 'emergency-reset'}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 px-3 py-1.5 text-xs font-bold transition disabled:opacity-50"
+              >
+                <ShieldAlert className="h-3.5 w-3.5" /> Clear Emergency Stop
+              </button>
+            ) : (
+              <button
+                onClick={() => postAction('/api/control/emergency-stop', null, 'emergency-stop')}
+                disabled={busyAction === 'emergency-stop'}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-red-700 hover:bg-red-600 px-3 py-1.5 text-xs font-bold transition disabled:opacity-50"
+              >
+                <ShieldAlert className="h-3.5 w-3.5" /> Emergency Stop
+              </button>
+            )}
             <button
               onClick={() => postAction('/api/control/resume', null, 'resume')}
-              disabled={busyAction === 'resume'}
+              disabled={Boolean(tasks.emergencyStopped) || busyAction === 'resume'}
               className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-xs font-medium transition disabled:opacity-50"
             >
               <Play className="h-3.5 w-3.5" /> Resume
             </button>
             <button
               onClick={() => postAction('/api/control/pause', null, 'pause')}
-              disabled={busyAction === 'pause'}
+              disabled={Boolean(tasks.emergencyStopped) || busyAction === 'pause'}
               className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 px-3 py-1.5 text-xs font-medium transition disabled:opacity-50"
             >
               <Pause className="h-3.5 w-3.5" /> Pause
@@ -253,6 +271,34 @@ export default function App() {
             </button>
           </div>
         </header>
+
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-700 bg-slate-900/70 px-4 py-3 text-sm">
+          <span className="font-semibold text-slate-100">Free roam: {autonomy.mode}</span>
+          <span className="text-slate-400">Goals {autonomy.goalsCompleted || 0}/{autonomy.goalsAttempted || 0}</span>
+          <span className="text-slate-400">API {autonomy.requestsUsed || 0}/{autonomy.maxRequests > 0 ? autonomy.maxRequests : 'unlimited'}</span>
+          {autonomy.currentGoal?.task && <span className="text-sky-300">Goal ({autonomy.goalSource || 'local'}{autonomy.decisionRule ? `/${autonomy.decisionRule}` : ''}): {autonomy.currentGoal.task}{autonomy.decisionReason ? ` — ${autonomy.decisionReason}` : ''}</span>}
+          {autonomy.reason && <span className="text-amber-300">{autonomy.reason}</span>}
+          {autonomy.mode !== 'running' ? (
+            <button onClick={() => postAction('/api/control/autonomy/start', null, 'autonomy-start')}
+              disabled={Boolean(tasks.emergencyStopped) || busyAction === 'autonomy-start'}
+              className="rounded-lg bg-emerald-700 px-3 py-1 text-xs font-medium hover:bg-emerald-600 disabled:opacity-50">
+              Start Free Roam
+            </button>
+          ) : (
+            <button onClick={() => postAction('/api/control/autonomy/pause', null, 'autonomy-pause')}
+              disabled={busyAction === 'autonomy-pause'}
+              className="rounded-lg bg-amber-700 px-3 py-1 text-xs font-medium hover:bg-amber-600 disabled:opacity-50">
+              Pause Free Roam
+            </button>
+          )}
+          {autonomy.mode !== 'off' && (
+            <button onClick={() => postAction('/api/control/autonomy/stop', null, 'autonomy-stop')}
+              disabled={busyAction === 'autonomy-stop'}
+              className="rounded-lg bg-slate-700 px-3 py-1 text-xs font-medium hover:bg-slate-600 disabled:opacity-50">
+              Stop Free Roam
+            </button>
+          )}
+        </div>
 
         {banner && (
           <div

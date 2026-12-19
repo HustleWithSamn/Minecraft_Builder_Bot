@@ -50,16 +50,33 @@ function requestedTemplates(instruction) {
   return SKILL_GENERATOR_NAMES.filter(name => new RegExp(`\\b${name}s?\\b`).test(text));
 }
 
+function isSchematicSourceRequest(instruction) {
+  return /\b(?:schematic|schematics|litematic|litematica)\b|\b(?:iron|raid)\s+farm\b/i.test(String(instruction || ''));
+}
+
+function schematicFarmMismatch(instruction, filename) {
+  const kind = String(instruction || '').match(/\b(iron|raid)\s+farm\b/i)?.[1]?.toLowerCase();
+  if (!kind || !filename) return null;
+  return new RegExp(`(?:^|[_ -])${kind}[_ -]+farm(?:[_.-]|$)`, 'i').test(String(filename)) ? null : kind;
+}
+
 function componentBounds(component) {
   const data = component.data;
-  const points = data.blueprint?.blocks?.map(b => ({ x: data.origin.x + b.dx, y: data.origin.y + b.dy, z: data.origin.z + b.dz })) || data.placeTargets || [];
   if (data.bounds) return data.bounds;
+  const blocks = data.blueprint?.blocks;
+  const points = blocks || data.placeTargets || [];
   if (!points.length) return null;
-  const result = {};
-  for (const axis of ['x', 'y', 'z']) {
-    const values = points.map(p => p[axis]);
-    result['min' + axis.toUpperCase()] = Math.min(...values);
-    result['max' + axis.toUpperCase()] = Math.max(...values);
+  const result = { minX: Infinity, minY: Infinity, minZ: Infinity, maxX: -Infinity, maxY: -Infinity, maxZ: -Infinity };
+  for (const point of points) {
+    const x = blocks ? data.origin.x + point.dx : point.x;
+    const y = blocks ? data.origin.y + point.dy : point.y;
+    const z = blocks ? data.origin.z + point.dz : point.z;
+    if (x < result.minX) result.minX = x;
+    if (y < result.minY) result.minY = y;
+    if (z < result.minZ) result.minZ = z;
+    if (x > result.maxX) result.maxX = x;
+    if (y > result.maxY) result.maxY = y;
+    if (z > result.maxZ) result.maxZ = z;
   }
   return result;
 }
@@ -145,6 +162,11 @@ function reconcileProject(project, { maxBuildBlocks = Infinity } = {}) {
 }
 
 function intentScore(project, instruction) {
+  if (isSchematicSourceRequest(instruction) &&
+      !activeComponents(project).some(c => c.kind === 'schematic')) return -Infinity;
+  if (/\b(?:iron|raid)\s+farm\b/i.test(String(instruction || '')) &&
+      !activeComponents(project).some(c => c.kind === 'schematic' &&
+        c.data?.filename && !schematicFarmMismatch(instruction, c.data.filename))) return -Infinity;
   const requested = requestedTemplates(instruction);
   const designs = activeComponents(project).filter(c => c.data.blueprint);
   const generated = designs.map(c => c.data.blueprint.template);
@@ -179,4 +201,4 @@ function isFlatFloorOnlyProject(project, instruction) {
   return Number.isFinite(minY) && (maxY - minY) < 2;
 }
 
-module.exports = { activeComponents, pendingComponents, ownedZone, componentBounds, reconcileProject, intentScore, requestedTemplates, isUnbuildableComponent, selectNextComponent, isFlatFloorOnlyProject };
+module.exports = { activeComponents, pendingComponents, ownedZone, componentBounds, reconcileProject, intentScore, requestedTemplates, isSchematicSourceRequest, schematicFarmMismatch, isUnbuildableComponent, selectNextComponent, isFlatFloorOnlyProject };

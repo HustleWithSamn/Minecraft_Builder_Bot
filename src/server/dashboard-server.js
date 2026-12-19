@@ -19,6 +19,7 @@ class DashboardServer {
     logger,
     connectionManager,
     taskManager,
+    autonomyDirector = null,
     openrouter,
     memoryManager,
     chatHandler,
@@ -28,6 +29,7 @@ class DashboardServer {
     this.logger = logger;
     this.connectionManager = connectionManager;
     this.taskManager = taskManager;
+    this.autonomyDirector = autonomyDirector;
     this.openrouter = openrouter;
     this.memoryManager = memoryManager;
     this.chatHandler = chatHandler;
@@ -69,6 +71,7 @@ class DashboardServer {
         inventorySlotsFree: 36,
       },
       tasks: this.taskManager ? this.taskManager.getStatusSnapshot() : null,
+      autonomy: this.autonomyDirector?.getStatus?.() || null,
       usage: usageStats,
       worldModel: buildWorldModel({ stateSnapshot: liveTelemetry, memoryContext, task: activeTask, usage: usageStats }),
       config: getPublicConfig(this.config),
@@ -102,6 +105,10 @@ class DashboardServer {
           return res.status(401).json({ ok: false, error: 'Unauthorized: invalid or missing dashboard token.' });
         }
       }
+      if (this.taskManager?.emergencyStopped && req.method === 'POST' &&
+          !['/api/control/emergency-stop', '/api/control/emergency-reset'].includes(req.path)) {
+        return res.status(423).json({ ok: false, error: 'Emergency stop is active. Clear it before issuing commands.' });
+      }
       next();
     });
 
@@ -115,6 +122,9 @@ class DashboardServer {
 
     this.app.get('/api/state', (_req, res) => {
       res.json({ ok: true, data: this._buildStatePayload() });
+    });
+    this.app.get('/api/autonomy', (_req, res) => {
+      res.json({ ok: true, data: this.autonomyDirector?.getStatus?.() || null });
     });
     this.app.get('/api/brain', (_req, res) => {
       const brain = this.memoryManager?.experienceBrain;
@@ -186,6 +196,32 @@ class DashboardServer {
     this.app.post('/api/control/stop', (_req, res) => {
       this.taskManager.cancelAllTasks('Stopped from dashboard');
       res.json({ ok: true, action: 'stopped' });
+    });
+
+    this.app.post('/api/control/emergency-stop', (_req, res) => {
+      this.taskManager.emergencyStop('Emergency stop from dashboard');
+      res.json({ ok: true, emergencyStopped: true });
+    });
+
+    this.app.post('/api/control/emergency-reset', (_req, res) => {
+      this.taskManager.clearEmergencyStop();
+      res.json({ ok: true, emergencyStopped: false, reconnectRequired: true });
+    });
+
+    this.app.post('/api/control/autonomy/:action', (req, res) => {
+      const action = req.params.action;
+      if (!['start', 'pause', 'stop'].includes(action) || !this.autonomyDirector) {
+        return res.status(400).json({ ok: false, error: 'Unknown or unavailable free-roam action.' });
+      }
+      try {
+        const status = action === 'start' ? this.autonomyDirector.start()
+          : action === 'pause' ? this.autonomyDirector.pause()
+            : this.autonomyDirector.stop();
+        this.io.emit('state:update', this._buildStatePayload());
+        res.json({ ok: true, data: status });
+      } catch (err) {
+        res.status(400).json({ ok: false, error: err.message });
+      }
     });
 
     this.app.post('/api/control/pause', (_req, res) => {
@@ -269,6 +305,10 @@ class DashboardServer {
         this.io.emit('usage:update', this.openrouter?.getUsageStats());
       });
     }
+
+    this.autonomyDirector?.on?.('status_change', () => {
+      this.io.emit('state:update', this._buildStatePayload());
+    });
 
     if (this.chatHandler) {
       this.chatHandler.on('chat_message', (msg) => {

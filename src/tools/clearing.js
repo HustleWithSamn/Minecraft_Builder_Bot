@@ -30,7 +30,7 @@ function createClearingTools({ config, memoryManager, logger }) {
     async execute(args, { bot, task, abortSignal }) {
       if (!isCreative(bot)) return { ok: false, errorCode: 'CREATIVE_REQUIRED', error: 'Use survival excavation tools outside creative mode.' };
       let plan = args.planId && plans.get(args.planId);
-      if (args.planId) {
+      if (args.planId && (plan || !AXES.every(axis => Number.isInteger(args[axis])))) {
         if (AXES.some(axis => args[axis] !== undefined) || args.onlyBlocks !== undefined) return { ok: false, errorCode: 'CLEAR_PLAN_IMMUTABLE', error: 'Resume with planId only; bounds and filters cannot change.' };
         if (!plan || plan.bot !== bot || plan.dimension !== bot.game?.dimension || plan.version !== bot.version) return { ok: false, errorCode: 'INVALID_CLEAR_PLAN', error: 'Create a new clear_area plan with explicit bounds in this world.' };
         if (args.authorizedStructureBreak === true && !plan.authorizedStructureBreak) return { ok: false, errorCode: 'CLEAR_PLAN_IMMUTABLE', error: 'Create a new explicitly authorized plan to change structure permissions.' };

@@ -19,6 +19,7 @@ const { TaskManager } = require('./planning/task-manager');
 const { ChatHandler } = require('./chat/chat-handler');
 const { DashboardServer } = require('./server/dashboard-server');
 const { TerminalPrompt } = require('./cli/terminal-prompt');
+const { AutonomyDirector } = require('./autonomy/director');
 
 /**
  * Assemble and run the Autonomous AI Minecraft Player runtime.
@@ -165,8 +166,15 @@ async function createApplication(customConfig = null) {
     connectionManager,
     config,
     logger: logger.childModule('tasks'),
+    apiClient: openrouter,
   });
+  registry.isEmergencyStopped = () => taskManager.emergencyStopped;
   survivalManager.taskManager = taskManager;
+  taskManager.on('emergency_stop', () => experienceBrain.detachBot());
+  const autonomyDirector = new AutonomyDirector({
+    config, memoryManager, taskManager, connectionManager, experienceBrain,
+    apiClient: openrouter, logger: logger.childModule('autonomy'),
+  });
 
   chatHandler = new ChatHandler({
     config,
@@ -178,6 +186,7 @@ async function createApplication(customConfig = null) {
     openrouter,
     autoLearner,
     experienceBrain,
+    autonomyDirector,
   });
   chatHandler.bindTaskUpdates();
 
@@ -268,6 +277,7 @@ async function createApplication(customConfig = null) {
       memoryManager,
       chatHandler,
       registry,
+      autonomyDirector,
     });
   }
 
@@ -290,6 +300,7 @@ async function createApplication(customConfig = null) {
     planner,
     recovery,
     taskManager,
+    autonomyDirector,
     connectionManager,
     chatHandler,
     dashboardServer,
@@ -310,6 +321,7 @@ async function createApplication(customConfig = null) {
           config,
           connectionManager,
           taskManager,
+          autonomyDirector,
           chatHandler,
           openrouter,
           memoryManager,
@@ -325,8 +337,13 @@ async function createApplication(customConfig = null) {
         terminalPrompt.start();
       }
 
-      if (config.ai?.preloadWarmup !== false) {
+      if (!taskManager.emergencyStopped && config.ai?.preloadWarmup !== false) {
         openrouter.warmup().catch(() => {});
+      }
+
+      if (taskManager.emergencyStopped) {
+        logger.warn('Emergency stop remains active from the previous run. Clear it in the terminal or dashboard, then reconnect.');
+        return;
       }
 
       try {
@@ -341,6 +358,7 @@ async function createApplication(customConfig = null) {
         terminalPrompt.stop();
       }
       taskManager.cancelAllTasks('Application shutting down');
+      autonomyDirector.close();
       experienceBrain.close();
       connectionManager.disconnect();
       if (dashboardServer) {

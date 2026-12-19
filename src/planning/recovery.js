@@ -69,6 +69,11 @@ class RecoveryEngine {
     const lastFail = failedTools[failedTools.length - 1];
     const code = lastFail.result.errorCode || 'UNKNOWN_ERROR';
     const nextRetry = (retryCounts[code] || 0) + 1;
+    if (['build_schematic', 'continue_project'].includes(lastFail.name || lastFail.toolCall?.name || lastFail.tool) &&
+        ['BUILD_INCOMPLETE', 'BUILD_UNREACHABLE', 'PLACEMENT_NOT_VERIFIED', 'PROJECT_STATE_REPAIR_INCOMPLETE', 'PROJECT_STATE_MISMATCH'].includes(code)) {
+      return { recoverable: nextRetry <= 4, action: nextRetry <= 4 ? 'replan' : 'abort', errorCode: code,
+        reason: lastFail.result.error, hint: `${lastFail.result.error} Continue the SAME saved project with continue_project or the SAME build_schematic planId. Inspect or move if needed. Do not call place_block, edit_structure, generic clearing, or select a new site.` };
+    }
 
     if (nextRetry > 4) {
       return {
@@ -80,6 +85,15 @@ class RecoveryEngine {
     }
 
     switch (code) {
+      case 'INVALID_ARGUMENTS':
+      case 'INVALID_JSON_ARGUMENTS':
+      case 'MALFORMED_TOOL_ARGUMENTS':
+        return {
+          recoverable: true,
+          action: 'replan',
+          errorCode: code,
+          hint: `Correct the JSON arguments for ${lastFail.name} using its expectedArguments schema: ${lastFail.result.error}. Keep the current site and design; this validation failure changed no blocks.`,
+        };
       case 'INSUFFICIENT_TOOL_TIER':
         return {
           recoverable: true,
@@ -112,6 +126,36 @@ class RecoveryEngine {
           action: 'replan',
           errorCode: code,
           hint: 'A crafting_table is required. Craft one from 4 planks (gather 1-2 logs if needed) and retry craft_item.',
+        };
+
+      case 'CRAFT_SYNC_TIMEOUT':
+      case 'CRAFT_NOT_VERIFIED':
+        return {
+          recoverable: false,
+          action: 'abort',
+          errorCode: code,
+          reason: lastFail.result.error,
+          hint: 'Craft output was not confirmed. Inspect the inventory and server version compatibility before another craft attempt.',
+        };
+
+      case 'SCHEMATIC_TOO_LARGE':
+      case 'SCHEMATIC_SOURCE_REQUIRED':
+      case 'SCHEMATIC_FEATURE_UNSUPPORTED':
+      case 'SCHEMATIC_SETUP_REQUIRED':
+        return {
+          recoverable: false,
+          action: 'abort',
+          errorCode: code,
+          reason: lastFail.result.error,
+          hint: 'The requested schematic cannot be built with the current importer. Do not substitute a generic structure or claim completion.',
+        };
+
+      case 'SCHEMATIC_SOURCE_MISMATCH':
+        return {
+          recoverable: true,
+          action: 'replan',
+          errorCode: code,
+          hint: 'Select a schematic whose filename names the requested farm. Do not substitute an unrelated structure.',
         };
 
       case 'FURNACE_REQUIRED':

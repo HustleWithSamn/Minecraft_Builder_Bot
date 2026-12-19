@@ -90,6 +90,22 @@ test('VoyagerCritic verifies quantitative goals strictly and rejects partial or 
   assert.equal(succeeded.safe, true);
   // Volatile coords are stripped from parameterized skill steps
   assert.deepEqual(succeeded.verifiedSteps[0].args, { blockType: 'iron_ore', count: 8 });
+
+  const stoneGoal = 'Mine 16 cobblestone and craft stone pickaxe, stone axe, stone sword, and furnace';
+  const stoneTask = {
+    instruction: stoneGoal, status: 'completed',
+    _startSnapshot: { health: 20, inventoryCounts: { cobblestone: 2 } },
+    _endSnapshot: { health: 20, inventoryCounts: {
+      cobblestone: 17, stone_pickaxe: 2, stone_axe: 1, stone_sword: 1, furnace: 1,
+    } },
+    _toolHistory: [{ name: 'collect_blocks', ok: true, args: { blockType: 'cobblestone' }, summary: { minedCount: 15 } }],
+  };
+  assert.equal(critic.evaluate({ ...stoneTask, requestedBy: 'autonomy' }).success, true);
+  assert.equal(critic.evaluate({ ...stoneTask, requestedBy: 'terminal' }).success, false,
+    'a direct mine-16 request still requires 16 new blocks');
+  assert.equal(critic.evaluate({ ...stoneTask, requestedBy: 'autonomy',
+    _endSnapshot: { health: 20, inventoryCounts: { cobblestone: 17, stone_pickaxe: 1 } },
+  }).success, false, 'a compound goal still requires the named crafted items');
 });
 
 test('VoyagerLearner stores verified skills, upgrades versions v1->v2, and retrieves top-k semantically', () => {
@@ -146,6 +162,18 @@ test('VoyagerLearner stores verified skills, upgrades versions v1->v2, and retri
     assert.equal(retrieved[0].steps.length, 1);
     assert.equal(events.length, 2);
     assert.equal(events[1].upgraded, true);
+
+    // A successful run under different mode requirements must not rewrite the survival recipe.
+    s.brain.voyager.recordTaskOutcome({
+      id: 'creative-run', instruction: 'mine 5 diamond ore', status: 'completed',
+      _startSnapshot: { health: 20, dimension: 'overworld', gameMode: 'creative', inventoryCounts: {} },
+      _endSnapshot: { health: 20, dimension: 'overworld', gameMode: 'creative', inventoryCounts: { diamond: 5 } },
+      _toolHistory: [{ name: 'collect_blocks', ok: true, args: { blockType: 'diamond_ore', count: 5 }, summary: { minedCount: 5 } }],
+    }, { reward: 999, durationMs: 100 });
+    retrieved = s.brain.voyager.retrieveSkills('diamond', 3);
+    assert.equal(retrieved[0].version, 2);
+    assert.equal(retrieved[0].preconditions.gameMode, null);
+    assert.equal(events.length, 2);
   } finally {
     s.cleanup();
   }
@@ -166,6 +194,11 @@ test('VoyagerCurriculum tracks progress, detects full inventory cleanup, and upd
     });
     assert.equal(startProposal.key, 'wood_logs');
     assert.equal(startProposal.tier, 1);
+
+    const progressed = s.brain.voyager.proposeNextTask({
+      stateSnapshot: { health: 20, food: 20, inventoryCounts: { stone_pickaxe: 2, cobblestone: 17 } },
+    });
+    assert.equal(progressed.key, 'coal_fuel', 'existing stone tools skip the old cobblestone milestone');
 
     // Complete tier 1 through ExperienceBrain -> Curriculum advances automatically to tier 2!
     s.brain.recordTaskOutcome({

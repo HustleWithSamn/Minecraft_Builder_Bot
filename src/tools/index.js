@@ -12,6 +12,7 @@ const { createCraftingTools } = require('./crafting');
 const { createCombatTools } = require('./combat');
 const { createBuildingTools } = require('./building');
 const { createSchematicTools } = require('./schematics');
+const { createSchematicSetupTools } = require('./schematic-setup');
 const { createStorageTools } = require('./storage');
 const { createInteractionTools } = require('./interaction');
 const { createSystemTools } = require('./system');
@@ -34,6 +35,7 @@ function createDefaultToolRegistry({ config, logger, memoryManager, autoLearner,
       ...createProjectTools({ config, memoryManager, logger }),
       ...createBuildingTools({ config, memoryManager, logger }),
       ...createSchematicTools({ config, memoryManager, logger }),
+      ...createSchematicSetupTools({ config, memoryManager, logger }),
     ]);
   };
 
@@ -48,6 +50,7 @@ function createDefaultToolRegistry({ config, logger, memoryManager, autoLearner,
     ...createCombatTools({ config, memoryManager }),
     ...createBuildingTools({ config, memoryManager, logger }),
     ...createSchematicTools({ config, memoryManager, logger }),
+    ...createSchematicSetupTools({ config, memoryManager, logger }),
     ...createStorageTools({ config, memoryManager }),
     ...createInteractionTools({ config, memoryManager }),
     ...createSystemTools({

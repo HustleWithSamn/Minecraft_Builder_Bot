@@ -1,5 +1,6 @@
 # Minecraft via LLMS/APIs
 
+**Command quick reference:** [COMMANDS.txt](COMMANDS.txt) lists every implemented terminal slash command, its arguments and aliases.
 
 ## Requirements
 
@@ -44,6 +45,8 @@
 
 ## Saved projects and command memory
 
+For Survival cobblestone, the bot now searches and mines natural `stone`, which drops `cobblestone`; it no longer hunts for rare placed cobblestone blocks. Unreachable-block failures no longer create an unverified “explore and retry” lesson. Free-roam API budgets count free-roam tasks, so a separate manual task does not consume that budget.
+
 World memories are separated by server address, port, and bot username. Automatic recovery only resumes the latest interrupted command when its server, dimension, and game mode still match. Changing worlds or game mode stops old work, including late API responses; send the current objective again. Explicitly resuming a saved build keeps its geometry and replans for the live mode.
 
 Existing records without a reliable world identity remain in SQLite but are excluded from live world recall. Creative prompts omit survival task history, old coordinate lessons, and survival curriculum suggestions. After changing `.env` connection settings, restart the bot so the new connection settings take effect.
@@ -60,7 +63,7 @@ Construction now saves exact blueprint/schematic geometry, coordinates, componen
 
 `resume building`, `continue the house`, `build again`, `/rerun` for an unfinished build, and `/resume` recover the unfinished project instead of choosing a nearby site. Named resume requests can recover an older matching project. An explicit new/another/different house request starts separately. Resume requests lock the original footprint and reject new-site searches or a replacement design. If older records lack recoverable geometry, the bot must inspect the original structure or obtain its location; it cannot silently invent another site. Legacy absolute block targets can be recovered when their recorded server/player scope matches.
 
-Use `/history` for the last 20 meaningful task commands and `/projects` for saved project IDs and footprints. Prompt context receives compact command outcomes and project summaries, without replaying full historical conversations or block arrays. Recognizable pasted application logs are ignored as commands and excluded from recent-command retrieval; existing database records are retained.
+The bot keeps meaningful task history and saved project IDs/footprints in memory. Prompt context receives compact command outcomes and project summaries, without replaying full historical conversations or block arrays. Recognizable pasted application logs are ignored as commands and excluded from recent-command retrieval; existing database records are retained.
 
 Known unfinished batches use `continue_project` locally rather than asking the LLM to redesign or rediscover the site after each batch. The model is still used for new decisions, blockers and final responses. `PROJECT_BATCH_PLACEMENTS` defaults to 512; `AI_MAX_LOCAL_PROJECT_BATCHES` defaults to 64 per execution and pauses with saved progress when exhausted. Explicit resume renews that budget. Automatic reconnect does not reset model request limits. These changes reduce requests for deterministic continuation without removing task/API limits or claiming incomplete components are finished.
 
@@ -97,13 +100,23 @@ Any new prompt you type immediately cancels and replaces whatever task is curren
 
 ### Terminal Commands
 
+See [COMMANDS.txt](COMMANDS.txt) for the complete list, including aliases, `/terminatebuilds`, `/builds enable`, provider switching and setup inspection. The table below is a shorter overview.
+
 | Command | What it does |
 | --- | --- |
 | `/status` | Show connection state, health, hunger, coordinates, and active step |
 | `/inv` | Show inventory counts and equipped gear |
 | `/stop` | Immediately cancel the current task and stop movement/mining/combat |
+| `/terminatebuilds` | Cancel active/queued/saved unfinished work and disable construction across restarts |
+| `/builds enable` | Allow new construction requests without requeueing terminated work |
+| `/autonomy start` | Enable persistent Survival free roam; goals are chosen when the bot is idle |
+| `/autonomy status` | Show free-roam state, goal count, and API budget |
+| `/autonomy pause` / `/autonomy stop` | Pause or turn off free roam |
+| `/kill` | Latch emergency stop, cancel all work and model requests, and disconnect the bot |
+| `/resetkill` | Clear the emergency latch; then use `/reconnect` to rejoin |
 | `/rerun` (or `rerun`) | Rerun the last command |
 | `/thoughts` | View the bot's recent LLM thoughts and planned tool decisions |
+| `/patterns` / `/patterns <key>` | List verified local workflows or inspect a workflow's versions and outcomes |
 | `/skills` | List loaded Markdown skills from `skills/` (or `/skills reload`, `/skills <name>`) |
 | `/learnings` | View survival lessons and shortcuts recorded in `data/learnings.md` |
 | `/brain` | Show persistent experience counts, rewards, earned diamonds, health loss, and deaths |
@@ -117,6 +130,14 @@ Any new prompt you type immediately cancels and replaces whatever task is curren
 | `/reconnect` | Reconnect to the server |
 | `/help` / `/quit` | List commands or disconnect and exit |
 
+Free roam is off by default. Run `npm run cli`, then type `/autonomy start`. Before each goal, it reads Mineflayer's current block, entity, inventory, health, hunger, and location data plus recent goal outcomes. It asks the active model to choose one concrete goal from those observations; the curriculum is a suggestion. If the model is unavailable or its goal is invalid, local world-state rules choose a fallback when the evidence supports one; otherwise free roam pauses for review. Basic free-roam exploration can run locally without a model request. A failed goal is included in the next decision, and an unchanged repeat is rejected. These “eyes” are loaded world data, not camera images. `/autonomy status` and the dashboard show the current goal and why it was chosen. Human tasks take priority.
+
+The [local decision table](docs/AUTONOMY_RULES.md) lists rule order and recovery cases. It uses observed inventory progress for missing-material failures, scouts after route failures, and pauses on provider or unclassified failures when no valid model decision is available. Waiting for connection, respawn, or a human task is shown in `/autonomy status`.
+
+Request and goal limits default to unlimited (`AUTONOMY_MAX_REQUESTS=0`, `AUTONOMY_MAX_GOALS=0`); positive values opt back into caps. Old saved counts remain visible but do not block unlimited free roam. Repeated failure of the same goal pauses after 20 attempts by default, with increasing delay between attempts. The dashboard has matching Start, Pause, and Stop Free Roam controls. `/kill` overrides free roam and requires an operator reset. Timed missions and the seven-hour Wither benchmark are still planned.
+
+When a portable task finishes with verified world or inventory progress, the bot saves its tool sequence as a local pattern. A matching later request can reuse that pattern without an API call, adapting simple requested counts. Replay checks the dimension, game mode, and required pickaxe tier. A failed or incomplete replay returns to normal planning; two failures of a promoted pattern restore an earlier successful version. New versions are promoted only when they use fewer steps, run substantially faster under comparable conditions, or replace a repeatedly failing version. Use `/patterns` to see active patterns and `/patterns <key>` for their version history. This applies to supported portable actions; complex builds still use live planning and verification.
+
 ## In-Game Chat Commands
 
 Players listed in `AUTHORIZED_PLAYERS` (or anyone if `ALLOW_ALL_PLAYERS=true`) can command the bot in-game using its prefix or `/msg`:
@@ -126,6 +147,7 @@ Authorization controls **who** can give tasks. Public commands still need to add
 Restart after editing `.env`; the terminal prints the loaded authorized players and command syntax on connection. It also logs accepted in-game tasks, unauthorized requests and ignored unaddressed directives. `CHAT_ANNOUNCE_TASKS=false` suppresses public task announcements; terminal acceptance logs still appear. Modern player chat uses sender UUID metadata when available, with legacy chat/whisper support and duplicate-event suppression.
 
 - `@AI_Bot follow me` / `@AI_Bot come to me` / `@AI_Bot stop following`
+- `@AI_Bot kill` (authorized players only; reset from terminal or dashboard after disconnection)
 - `@AI_Bot collect 64 oak logs`
 - `@AI_Bot prepare enough iron for a full set of iron armor`
 - `@AI_Bot build a wooden bridge`
@@ -141,7 +163,7 @@ Restart after editing `.env`; the terminal prints the loaded authorized players 
 - **SQLite Memory & Markdown Auto-Learn (`data/memory.db`, `data/learnings.md`):** Stores coordinates, chests, ore deposits, players, protected build zones, and usage in SQLite, while `AutoLearner` records survival events, failure fixes, and winning tool chains into `data/learnings.md` and feeds only the top matching lessons back into prompts to reduce trial-and-error.
 - **Error Recovery & Auto-Rerun:** Handles transient OpenRouter errors, rate limits, stuck paths, missing tools, and server disconnects. Non-fatal task failures automatically rerun up to `TASK_MAX_AUTO_RERUNS` times.
 
-API usage is bounded across planning cycles. `AI_MAX_REQUESTS_PER_TASK` defaults to 40 AI decisions (provider retries still follow their configured retry limit). For action objectives, `AI_MAX_OBSERVATION_CALLS` defaults to 6 inspections without a successful action, including checklist substeps. The bot asks its planner to act after 3 inspections and stops if it keeps inspecting or repeats an identical failed call 3 times. These stops, exhausted planning cycles, and invalid requests do not automatically rerun. `/usage` counts failed HTTP attempts as requests too. Repair completion still requires a successful scan after the latest edit.
+`AI_MAX_REQUESTS_PER_TASK=0` and `AI_MAX_STEPS_PER_TASK=0` disable the per-task request and planning-cycle caps. Positive values opt back into them. `TASK_MAX_AUTO_RERUNS` defaults to 20 for recoverable manual-task failures. For action objectives, `AI_MAX_OBSERVATION_CALLS` defaults to 6 inspections without a successful action, including checklist substeps. The bot asks its planner to act after 3 inspections and stops if it keeps inspecting or repeats an identical failed call 3 times. No-progress stops and invalid requests do not automatically rerun. `/usage` counts failed HTTP attempts as requests too. Provider quotas and rate limits still apply. Repair completion still requires a successful scan after the latest edit.
 
 Construction follows a general autonomous loop: inspect missing context, choose a procedural generator or custom design, gather/craft prerequisites, execute small blueprint/edit batches, and verify actual target blocks. The model chooses tools and layouts for the requested object; there is no automatic routing to a particular house/floor/stair routine. Successful retries resolve earlier failures within the same task, and the original objective stays in context during long builds.
 

@@ -2,6 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { PassThrough } = require('stream');
 const { Vec3 } = require('vec3');
 
 const { buildConfig } = require('../src/utils/config');
@@ -13,6 +14,7 @@ const { ToolCaller } = require('../src/ai/tool-caller');
 const { Planner } = require('../src/ai/planner');
 const { RecoveryEngine } = require('../src/planning/recovery');
 const { TaskExecutor } = require('../src/planning/executor');
+const { TerminalPrompt } = require('../src/cli/terminal-prompt');
 
 function makeRuntime({ dbPath = ':memory:', env = {} } = {}) {
   const cfg = buildConfig({
@@ -128,6 +130,54 @@ test('LocalThoughtCache stores verified thought process and replays repeat/scale
     assert.equal(toolExecs, 2);
     assert.equal(res2.progress?.localBrainUsed, true);
     assert.ok(thoughtsSeen.some((t) => t.kind === 'local-brain'));
+  } finally {
+    brain.close();
+    mem.close();
+  }
+});
+
+test('verified patterns are compared, versioned, and rolled back after repeated replay failures', async () => {
+  const { brain, mem, cfg } = makeRuntime();
+  const cache = brain.localThoughts;
+  const makeTask = (id, steps, progress = {}) => ({
+    id, instruction: 'mine 8 coal', status: 'completed', progress,
+    _startSnapshot: { dimension: 'overworld', gameMode: 'survival', inventoryCounts: {} },
+    _endSnapshot: { dimension: 'overworld', gameMode: 'survival', inventoryCounts: { coal: 8 } },
+    _toolHistory: steps.map(([name, args]) => ({ name, args, ok: true, summary: name === 'collect_blocks' ? { minedCount: 8 } : {} })),
+  });
+  const collect = ['collect_blocks', { blockType: 'coal_ore', count: 8 }];
+  try {
+    const first = cache.saveFromTask(makeTask('v1', [['equip_item', { itemName: 'stone_pickaxe' }], collect]), { durationMs: 12000 });
+    assert.equal(first.version, 1);
+    const improved = cache.saveFromTask(makeTask('v2', [collect]), { durationMs: 6000 });
+    assert.equal(improved.version, 2);
+    assert.equal(improved.promoted, true);
+    assert.deepEqual(cache.findMatch('chop 16 coal', { stateSnapshot: { dimension: 'overworld', gameMode: 'survival', inventoryCounts: {} } }).steps[0].args.count, 16);
+
+    const slower = cache.saveFromTask(makeTask('slower', [['eat_food', {}], collect]), { durationMs: 15000 });
+    assert.equal(slower.promoted, false);
+    assert.equal(cache.findMatch('mine 8 coal', { stateSnapshot: { dimension: 'overworld', gameMode: 'survival', inventoryCounts: {} } }).version, 2);
+    const versions = cache.listVersions('gather:coal');
+    assert.deepEqual(versions.map((v) => v.status), ['rejected', 'active', 'superseded']);
+
+    const mixedRecovery = cache.saveFromTask(makeTask('recovered', [collect], { localReplayFailed: true }), { durationMs: 2000 });
+    assert.equal(mixedRecovery.skipped, 'recovered_after_failed_replay');
+    assert.equal(cache.listVersions('gather:coal').length, 3);
+
+    cache.recordOutcome('gather:coal', { ok: false });
+    cache.recordOutcome('gather:coal', { ok: false });
+    const rolledBack = cache.findMatch('mine 8 coal', { stateSnapshot: { dimension: 'overworld', gameMode: 'survival', inventoryCounts: {} } });
+    assert.equal(rolledBack.version, 1);
+    assert.equal(rolledBack.steps.length, 2);
+    assert.equal(cache.listVersions('gather:coal').find((v) => v.version === 2).status, 'rolled_back');
+
+    const output = new PassThrough();
+    let shown = '';
+    output.on('data', (chunk) => { shown += chunk.toString(); });
+    const cli = new TerminalPrompt({ config: cfg, experienceBrain: brain, input: new PassThrough(), output });
+    await cli.handleLine('/patterns gather:coal');
+    assert.match(shown, /v2 rolled_back/);
+    assert.match(shown, /v1 active/);
   } finally {
     brain.close();
     mem.close();
@@ -315,7 +365,7 @@ test('LocalThoughtCache falls back smoothly to LLM when local replay fails or co
   }
 });
 
-test('Deterministic fast thoughts execute eat/sleep/return/follow immediately without LLM calls', async () => {
+test('Deterministic fast thoughts execute survival, follow, and free-roam exploration without LLM calls', async () => {
   const { cfg, mem, brain, registry } = makeRuntime();
   try {
     let llmCalls = 0;
@@ -374,6 +424,24 @@ test('Deterministic fast thoughts execute eat/sleep/return/follow immediately wi
       ['eat_food', 'sleep_in_bed', 'return_to_base', 'follow_player']
     );
     assert.equal(ran[3].args.playerName, 'Steve');
+
+    registry.register({
+      name: 'explore_area',
+      category: 'movement',
+      parameters: { type: 'object', properties: { distance: { type: 'integer' }, direction: { type: 'string' }, avoidBacktrack: { type: 'boolean' } } },
+      execute: async (args) => {
+        ran.push({ toolName: 'explore_area', args });
+        bot.entity.position = new Vec3(74, 64, 10);
+        return { ok: true, distanceTraveled: 64 };
+      },
+    });
+    const explore = await executor.executeTask(
+      { id: 'fast_autonomy_explore', instruction: 'Explore a fresh nearby route to scout new terrain', requestedBy: 'autonomy', status: 'pending', plan: [], progress: {} },
+      { getBot: () => bot, abortController: new AbortController() }
+    );
+    assert.equal(explore.status, 'completed');
+    assert.equal(ran[4].toolName, 'explore_area');
+    assert.equal(llmCalls, 0);
   } finally {
     brain.close();
     mem.close();

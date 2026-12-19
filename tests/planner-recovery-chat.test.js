@@ -14,6 +14,7 @@ const { TaskExecutor } = require('../src/planning/executor');
 const { TaskManager } = require('../src/planning/task-manager');
 const { ChatHandler } = require('../src/chat/chat-handler');
 const { BotConnectionManager } = require('../src/bot/connection');
+const { verifyTaskCompletion } = require('../src/planning/completion-verifier');
 
 test('RecoveryEngine recommends crafting pickaxe on INSUFFICIENT_TOOL_TIER and aborts on fatal API errors', () => {
   const recovery = new RecoveryEngine({ config: buildConfig() });
@@ -31,6 +32,13 @@ test('RecoveryEngine recommends crafting pickaxe on INSUFFICIENT_TOOL_TIER and a
   });
   assert.equal(fatalRec.recoverable, false);
   assert.equal(fatalRec.action, 'abort');
+
+  const craftSyncRec = recovery.analyzeFailure({
+    toolResults: [{ name: 'craft_item', result: { ok: false, errorCode: 'CRAFT_SYNC_TIMEOUT', error: 'Craft result unconfirmed' } }],
+    retryCounts: {},
+  });
+  assert.equal(craftSyncRec.action, 'abort');
+  assert.match(craftSyncRec.hint, /inventory/i);
 });
 
 test('End-to-end simulated objective: "Collect 16 oak logs and return to the starting location."', async () => {
@@ -156,6 +164,31 @@ test('End-to-end simulated objective: "Collect 16 oak logs and return to the sta
   assert.equal(fakeBot.entity.position.x, 0);
   assert.equal(fakeBot.entity.position.z, 0);
   mem.close();
+});
+
+test('a return-to-start objective cannot complete from a success message while still away', () => {
+  const task = {
+    instruction: 'Collect 16 oak logs and return to the starting location.',
+    plan: [],
+    _startSnapshot: {
+      position: { x: 0, y: 64, z: 0 }, dimension: 'overworld', inventoryCounts: {},
+    },
+    _endSnapshot: {
+      position: { x: 24, y: 64, z: 12 }, dimension: 'overworld', inventoryCounts: { oak_log: 16 },
+    },
+    _toolHistory: [
+      { name: 'collect_blocks', ok: true, args: { blockType: 'oak_log', count: 16 }, summary: { minedCount: 16 } },
+      { name: 'return_to_base', ok: true, summary: { arrivedAt: { x: 0, y: 64, z: 0 } } },
+    ],
+  };
+  const away = verifyTaskCompletion(task);
+  assert.equal(away.verified, false);
+  assert.equal(away.errorCode, 'RETURN_NOT_VERIFIED');
+
+  task._endSnapshot.position = { x: 1, y: 64, z: 1 };
+  assert.equal(verifyTaskCompletion(task).verified, true);
+  task._endSnapshot.dimension = 'the_nether';
+  assert.equal(verifyTaskCompletion(task).errorCode, 'RETURN_NOT_VERIFIED');
 });
 
 test('TaskManager auto-reruns failed tasks up to maxAutoReruns and supports rerunLastTask()', async () => {
@@ -328,6 +361,20 @@ test('ChatHandler bindTaskUpdates never leaks terminal prompts to Minecraft chat
   assert.equal(sentChats.length, 0);
 });
 
+test('task announcements require an in-game chat source even when announcements are enabled', () => {
+  const cfg = buildConfig({ CHAT_ANNOUNCE_TASKS: 'true', CHAT_COOLDOWN_MS: '0' });
+  const sent = [];
+  const bot = { username: 'Xyaa', entity: { position: new Vec3(0, 64, 0) }, chat: text => sent.push(text) };
+  const taskManager = new EventEmitter();
+  const handler = new ChatHandler({ config: cfg, taskManager, connectionManager: { getBot: () => bot } });
+  handler.bindTaskUpdates();
+  taskManager.emit('task_started', { instruction: 'secret terminal prompt', requestedBy: 'terminal', progress: { sourceChannel: 'chat' } });
+  taskManager.emit('task_started', { instruction: 'autonomous goal', requestedBy: 'autonomy', progress: {} });
+  assert.deepEqual(sent, []);
+  taskManager.emit('task_started', { instruction: 'collect wood', requestedBy: 'Samn_7', progress: { sourceChannel: 'chat' } });
+  assert.deepEqual(sent, ['Starting: "collect wood"']);
+});
+
 test('ToolCaller always uses toolChoice="auto" and stops cleanly at tool limit without sending "none"', async () => {
   const cfg = buildConfig({ AI_MAX_TOOL_CALLS_PER_CYCLE: '1' });
   const observedChoices = [];
@@ -407,6 +454,54 @@ test('BotConnectionManager enforces offline auth for Aternos and backs off witho
   assert.equal(mgr.isConnected(), true);
   mgr.disconnect();
   assert.equal(mgr.getStatus().status, 'stopped');
+});
+
+test('brief spawns retain reconnect backoff, while sustained sessions reset it and throttling waits', async () => {
+  const cfg = buildConfig({
+    MC_RECONNECT_MAX_ATTEMPTS: '4',
+    MC_RECONNECT_MAX_DELAY_MS: '5000',
+  });
+  const bots = [];
+  const delays = [];
+  const warnings = [];
+  const mgr = new BotConnectionManager({
+    config: cfg,
+    logger: { info: () => {}, warn: (message) => warnings.push(message), error: () => {}, debug: () => {} },
+    createBotImpl: () => {
+      const bot = new EventEmitter();
+      bot.version = '1.20.4';
+      bot.game = { dimension: 'overworld' };
+      bot.entity = { position: new Vec3(0, 64, 0) };
+      bot.loadPlugin = () => {};
+      bot.pathfinder = { setMovements: () => {}, stop: () => {} };
+      bot.pvp = { forceStop: () => {} };
+      bot.end = () => {};
+      bot.quit = () => {};
+      bots.push(bot);
+      setImmediate(() => bot.emit('spawn'));
+      return bot;
+    },
+  });
+  mgr.on('reconnecting', ({ delayMs }) => delays.push(delayMs));
+
+  await mgr.connect();
+  bots[0].emit('end', 'keepAliveError');
+  assert.equal(mgr.reconnectAttempt, 1);
+  await mgr.connect();
+  assert.equal(mgr.reconnectAttempt, 1);
+  bots[1].emit('error', new Error('write ECONNRESET'));
+  assert.ok(warnings.some((message) => message.includes('connection was interrupted') && message.includes('ECONNRESET')));
+  assert.equal(warnings.some((message) => message.includes('Server appears offline')), false);
+  bots[1].emit('end', 'keepAliveError');
+  assert.equal(mgr.reconnectAttempt, 2);
+
+  await mgr.connect();
+  mgr.connectedAt = new Date(Date.now() - 121000).toISOString();
+  bots[2].emit('kicked', 'Connection throttled! Please wait before reconnecting.');
+  bots[2].emit('end', 'socketClosed');
+  assert.equal(mgr.reconnectAttempt, 1);
+  assert.ok(delays[2] >= 60000, 'server throttling must wait at least 60 seconds');
+  mgr.disconnect();
 });
 
 test('run_checklist executes an entire checklist in one API round, handles skip/stop, and tracks live progress', async () => {

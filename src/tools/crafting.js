@@ -12,6 +12,30 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+function waitForCraftGain(bot, itemName, before, timeoutMs = 2000) {
+  const inventory = bot.inventory;
+  const current = () => countItem(bot, itemName);
+  if (current() > before) return Promise.resolve(current());
+  return new Promise((resolve) => {
+    let timer;
+    let poll;
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      clearInterval(poll);
+      inventory?.removeListener?.('updateSlot', check);
+      resolve(current());
+    };
+    const check = () => { if (current() > before) finish(); };
+    inventory?.on?.('updateSlot', check);
+    poll = setInterval(check, 100);
+    timer = setTimeout(finish, timeoutMs);
+    check();
+  });
+}
+
 async function gotoWithTimeout(bot, pos, range = 3, timeoutMs = 8000) {
   if (bot.entity.position.distanceTo(pos) <= Math.max(3.5, range + 0.5)) {
     return;
@@ -301,7 +325,7 @@ function createCraftingTools({ memoryManager }) {
         try {
           await bot.craft(recipe, iterations, craftingTable || undefined);
         } catch (craftErr) {
-          const afterPartial = countItem(bot, target);
+          const afterPartial = await waitForCraftGain(bot, target, before);
           if (afterPartial > before) {
             return {
               ok: true,
@@ -323,9 +347,32 @@ function createCraftingTools({ memoryManager }) {
               dependencyPlan: plan,
             };
           }
+          if (/Event updateSlot:\d+ did not fire within timeout/i.test(String(craftErr.message || ''))) {
+            return {
+              ok: false,
+              errorCode: 'CRAFT_SYNC_TIMEOUT',
+              error: `Crafting "${target}" timed out waiting for an inventory slot update. No output was verified; check the inventory before retrying.`,
+              craftedItem: target,
+              craftedGain: 0,
+              totalInInventory: afterPartial,
+              usedCraftingTable: Boolean(craftingTable),
+            };
+          }
           throw craftErr;
         }
-        const after = countItem(bot, target);
+        const after = await waitForCraftGain(bot, target, before);
+
+        if (after <= before) {
+          return {
+            ok: false,
+            errorCode: 'CRAFT_NOT_VERIFIED',
+            error: `Crafting "${target}" returned without an inventory gain.`,
+            craftedItem: target,
+            craftedGain: 0,
+            totalInInventory: after,
+            usedCraftingTable: Boolean(craftingTable),
+          };
+        }
 
         return {
           ok: true,
@@ -333,7 +380,7 @@ function createCraftingTools({ memoryManager }) {
           craftedGain: after - before,
           totalInInventory: after,
           usedCraftingTable: Boolean(craftingTable),
-          ...(iterations < requestedIterations ? { partial: true } : {}),
+          ...(iterations < requestedIterations || after - before < count ? { partial: true } : {}),
         };
       },
     },
@@ -400,6 +447,7 @@ function createCraftingTools({ memoryManager }) {
 
         const availableInput = countItem(bot, chosenInputName);
         const smeltCount = Math.min(count, availableInput);
+        const beforeOutput = countItem(bot, targetOutput);
 
         // Locate fuel in inventory
         const fuelEntry = FUEL_ITEMS.find((f) => countItem(bot, f.name) > 0);
@@ -465,14 +513,20 @@ function createCraftingTools({ memoryManager }) {
           }
         }
 
+        const totalInInventory = countItem(bot, targetOutput);
+        const verifiedGain = Math.max(0, totalInInventory - beforeOutput);
         return {
-          ok: collected > 0,
+          ok: verifiedGain > 0,
+          ...(verifiedGain === 0 ? {
+            errorCode: 'SMELT_NOT_VERIFIED',
+            error: `Smelting "${targetOutput}" returned without an inventory gain.`,
+          } : verifiedGain < count ? { partial: true } : {}),
           smeltedInput: chosenInputName,
           outputItem: targetOutput,
           requestedCount: smeltCount,
-          collectedCount: collected,
+          collectedCount: verifiedGain,
           fuelUsed: `${fuelEntry.name} x${fuelNeeded}`,
-          totalInInventory: countItem(bot, targetOutput),
+          totalInInventory,
         };
       },
     },

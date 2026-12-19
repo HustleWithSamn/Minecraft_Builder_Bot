@@ -1,5 +1,7 @@
 # Bot Skills Folder (`skills/`)
 
+The original 42-category target inventory is mapped in [SKILL_TARGET_COVERAGE.json](../docs/SKILL_TARGET_COVERAGE.json). It lists 1,256 requested capabilities as **unverified** until executable tools, automated tests, and live gameplay evidence establish support. The library currently has 43 skill files: 36 enabled and 7 disabled planning references for domains without sufficient tools or functional verification. The planner selects only relevant enabled skills.
+
 Drop Markdown skill files here to teach the bot specialized Minecraft workflows, building guides, server rules, or farming strategies. Changes load automatically on the next prompt (or via `/skills reload` in terminal) with zero restart needed.
 
 ## How to Add a Skill

@@ -8,6 +8,7 @@ const { getActiveBuildSite, formatActiveBuildHint } = require('../planning/build
 const { LocalThoughtCache } = require('../brain/local-thought-cache');
 const { verifyTaskCompletion } = require('../planning/completion-verifier');
 const { buildCompactPromptState } = require('../bot/events');
+const { runLocalSiteBatch } = require('../planning/local-site-runner');
 
 function compactSkillReminder(skills, maxChars = 1100) {
   const lines = [];
@@ -123,7 +124,7 @@ class Planner {
     onThought = null,
     onChecklistUpdate = null,
   }) {
-    if (!task || task._localThoughtAttempted) return null;
+    if (!task || task._localThoughtAttempted || task.progress?.localSchematicSetup) return null;
     const registry = this.toolCaller?.registry;
     if (!registry || typeof registry.executeTool !== 'function') return null;
 
@@ -181,6 +182,7 @@ class Planner {
         cache.recordOutcome(match.thoughtKey, { ok: false });
       }
       task.progress.localBrainUsed = false;
+      task.progress.localReplayFailed = true;
       const doneList = executedTools.filter((t) => t.result?.ok).map((t) => `${t.name}(${JSON.stringify(t.args)})`).join(', ');
       messages.push({
         role: 'user',
@@ -284,6 +286,7 @@ class Planner {
       if (endSnap) {
         task._endSnapshot = {
           position: endSnap.position ? { ...endSnap.position } : null,
+          dimension: endSnap.dimension,
           health: endSnap.health,
           food: endSnap.food,
           inventoryCounts: { ...(endSnap.inventoryCounts || {}) },
@@ -344,13 +347,14 @@ class Planner {
 
   selectToolCategories({ instruction, conversationHistory = [], recoveryHint = null, stateSnapshot = null } = {}) {
     if (this.config?.ai?.scopeToolsByIntent === false) return null;
-    if (recoveryHint) {
+    const construction = getStructureObjective(instruction);
+    if (recoveryHint && !construction) {
       return null;
     }
     const hadToolFailure = Array.isArray(conversationHistory) && conversationHistory.some(
       (m) => m?.role === 'tool' && typeof m.content === 'string' && m.content.includes('"ok":false')
     );
-    if (hadToolFailure) {
+    if (hadToolFailure && !construction) {
       return null;
     }
 
@@ -374,13 +378,13 @@ class Planner {
       }
       matchedDomain = true;
     }
-    if (/\b(craft|smelt|cook|furnace|make|pickaxe|axe|sword|shovel|hoe|armor|helmet|chestplate|leggings|boots|shield|torch|plank|stick|tool|gear|ingot|charcoal|bread|bed|chest|bucket|shears)\b/i.test(text)) {
+    if ((!isCreativeMode || !construction) && /\b(craft|smelt|cook|furnace|make|pickaxe|axe|sword|shovel|hoe|armor|helmet|chestplate|leggings|boots|shield|torch|plank|stick|tool|gear|ingot|charcoal|bread|bed|chest|bucket|shears)\b/i.test(text)) {
       cats.add('crafting');
       cats.add('mining');
       cats.add('storage');
       matchedDomain = true;
     }
-    if (/\b(build|house|home|cabin|shelter|cottage|tower|bridge|wall|roof|floor|door|window|stair|repair|fix|patch|restore|schem|tropica|blueprint|place|edit|extend|expand|upper|clear|remodel|finish|undo|rollback|revert|continue|resume)\b|roll\s+back/i.test(text)) {
+    if (getStructureObjective(text) || /\b(build|house|home|cabin|shelter|cottage|tower|bridge|wall|roof|floor|door|window|stair|repair|fix|patch|restore|schematics?|schem|tropica|blueprint|platform|box|bench|place|edit|extend|expand|upper|clear|remodel|finish|undo|rollback|revert|continue|resume)\b|roll\s+back/i.test(text)) {
       cats.add('building');
       if (!isCreativeMode) {
         cats.add('mining');
@@ -484,6 +488,17 @@ class Planner {
     onThought = null,
     onChecklistUpdate = null,
   }) {
+    if (task.progress?.localSchematicSetup && this.toolCaller?.registry?.has?.('setup_schematic')) {
+      const args={...task.progress.localSchematicSetup};
+      const result=await this.toolCaller.registry.executeTool('setup_schematic',args,{bot,task,abortSignal});
+      await onToolResult?.({toolCall:{name:'setup_schematic',arguments:args},result});
+      return {status:result.ok?'budget_exhausted':result.errorCode==='CANCELLED'?'cancelled':'blocked',errorCode:result.errorCode,
+        finalText:result.error||'Saved setup batch executed.',localContinuation:true,localStage:'schematic_setup',
+        executedTools:[{name:'setup_schematic',args,result}],messages:[...(conversationHistory||[])]};
+    }
+    const localSite = await runLocalSiteBatch({ task, bot, abortSignal, conversationHistory, onToolResult },
+      { config: this.config, registry: this.toolCaller?.registry, logger: this.logger });
+    if (localSite) return localSite;
     this.preload();
     const systemPrompt = this._preloadedSystemPrompt;
 
@@ -594,6 +609,9 @@ class Planner {
 
     const handleToolResult = async (event) => {
         task.progress = task.progress || {};
+        if (event.toolCall.name === 'prepare_creative_build_site') {
+          task.progress.localSitePreparationPending = event.result.ok === true && event.result.complete === false && event.result.status === 'in_progress';
+        }
         // Runtime tool intent covers arbitrary object names without maintaining
         // a separate list of every structure a player could request.
         if (!getTaskStructureObjective(task)) {
@@ -642,7 +660,7 @@ class Planner {
           task.progress.structureEditCount = (task.progress.structureEditCount || 0) + 1;
         }
         if ((event.toolCall.name === 'clear_area' && event.result.clearedCount > 0) ||
-            (event.toolCall.name === 'continue_project' && (event.result.placed > 0 || event.result.placedCount > 0 || event.result.clearedCount > 0 || event.result.complete))) {
+            (event.toolCall.name === 'continue_project' && (event.result.placed > 0 || event.result.placedCount > 0 || event.result.clearedCount > 0 || event.result.correctedStates > 0 || event.result.complete))) {
           task.progress.structureEditCount = (task.progress.structureEditCount || 0) + 1;
         }
         if (event.toolCall.name === 'scan_structure') {

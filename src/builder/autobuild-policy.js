@@ -6,6 +6,8 @@
 const { Vec3 } = require('vec3');
 const { goals } = require('mineflayer-pathfinder');
 const { normalizeMinecraftName } = require('../utils/validation');
+const { attachmentOffset, chestPartnerOffset, isSignChainReference, signClickOffset } = require('./state-policy');
+const { isCreative, flyNear } = require('../bot/creative');
 
 const CARDINAL_DIRS = [
   ['north', 0, -1],
@@ -180,12 +182,13 @@ function isInteractiveBlock(blockName) {
     clean.endsWith('_trapdoor') ||
     clean.endsWith('_fence_gate') ||
     clean.endsWith('_button') ||
+    clean.endsWith('_sign') ||
     clean.endsWith('_bed') ||
     clean.endsWith('_shulker_box')
   );
 }
 
-async function placeBlockSafely(bot, reference, face, { options = null, usePlaceOptions = false } = {}) {
+async function placeBlockSafely(bot, reference, face, { options = null, usePlaceOptions = false, waitForBlockUpdate = true } = {}) {
   const needsSneak = isInteractiveBlock(reference?.name) && typeof bot?.setControlState === 'function';
   if (needsSneak) {
     try {
@@ -195,7 +198,10 @@ async function placeBlockSafely(bot, reference, face, { options = null, usePlace
     }
   }
   try {
-    if ((usePlaceOptions || typeof bot.placeBlock !== 'function') && bot._placeBlockWithOptions) {
+    if (!waitForBlockUpdate) {
+      if (typeof bot._genericPlace !== 'function') throw Object.assign(new Error('Native item-on-block interaction is unavailable.'), { code: 'SETUP_API_UNAVAILABLE' });
+      await bot._genericPlace(reference, face, options || { swingArm: 'right' });
+    } else if ((usePlaceOptions || typeof bot.placeBlock !== 'function') && bot._placeBlockWithOptions) {
       await bot._placeBlockWithOptions(reference, face, options || { swingArm: 'right' });
     } else {
       await bot.placeBlock(reference, face);
@@ -211,9 +217,18 @@ async function placeBlockSafely(bot, reference, face, { options = null, usePlace
   }
 }
 
-function getSupportConstraint(blockName, properties = {}) {
+function getSupportConstraint(blockName, properties = {}, bot = null, target = null) {
   const clean = String(blockName || '').replace(/^minecraft:/, '').replace(/\[.*\]$/, '').toLowerCase();
   if (!clean) return { bottomOnly: false, validBaseBlocks: null, phase: 0 };
+  const partnerOffset = chestPartnerOffset(clean, properties);
+  const partner = bot && target && partnerOffset ? bot.blockAt(target.offset(...partnerOffset)) : null;
+  // A sneaking placement on the designated partner's side joins the intended
+  // pair even when the floor is air or unrelated chests touch the next row.
+  const referenceOffset = partner?.name === clean && partner.getProperties?.().facing === properties.facing
+    ? partnerOffset : attachmentOffset(clean, properties);
+  if (referenceOffset) {
+    return { bottomOnly: false, validBaseBlocks: null, phase: 0, referenceOffset };
+  }
   if (/(^|_)chain$/.test(clean) || (clean === 'lantern' && String(properties?.hanging) === 'true') ||
       (clean === 'soul_lantern' && String(properties?.hanging) === 'true')) {
     return { bottomOnly: false, validBaseBlocks: null, phase: 100 };
@@ -232,6 +247,7 @@ function getSupportConstraint(blockName, properties = {}) {
   }
   if (
     FLOOR_ONLY_FIXTURES.has(clean) ||
+    (clean.endsWith('_sign') && !clean.includes('_wall_') && !clean.endsWith('_hanging_sign')) ||
     clean.endsWith('_door') ||
     clean.endsWith('_bed') ||
     clean.endsWith('_carpet') ||
@@ -246,11 +262,27 @@ function getSupportConstraint(blockName, properties = {}) {
 // Offsets point from the destination to the support. Mineflayer clicks the
 // opposite face. Restrict supports before pathfinding so the goal and click agree.
 function placementGoal(bot, target, props, block) {
-  if (!bot.world?.getBlock || !bot.world.raycast) return null;
   const half = props.half || props.type;
-  const support = getSupportConstraint(block, props);
+  const support = getSupportConstraint(block, props, bot, target);
+  if (support.referenceOffset) {
+    const offset = new Vec3(...support.referenceOffset), ref = target.plus(offset), reference = bot.blockAt(ref);
+    if (isSignChainReference(reference, block, props)) {
+      const to = ref.offset(...signClickOffset(props.facing));
+      const goal = new goals.GoalNear(target.x, target.y, target.z, 2);
+      goal.getFaceAndRef = eye => {
+        const delta=to.minus(eye),distance=delta.norm();
+        if (distance>3.9 || distance<0.01) return null;
+        const obstruction=bot.world?.raycast?.(eye,delta.scaled(1/distance),distance-0.01);
+        if (obstruction?.position && !obstruction.position.equals(ref)) return null;
+        return { face:offset, to, ref };
+      };
+      return goal;
+    }
+  }
+  if (!bot.world?.getBlock || !bot.world.raycast) return null;
   const faces = [new Vec3(0,-1,0), new Vec3(0,1,0), new Vec3(1,0,0),
     new Vec3(-1,0,0), new Vec3(0,0,1), new Vec3(0,0,-1)].filter(dir => {
+    if (support.referenceOffset) return dir.equals(new Vec3(...support.referenceOffset));
     if (support.bottomOnly || block.endsWith('_door') || block.endsWith('_bed')) return dir.y === -1;
     if (props.axis && /_(log|wood|stem|hyphae|pillar)$/.test(block)) return !!dir[props.axis];
     if (half === 'top' && dir.y < 0) return false;
@@ -279,7 +311,7 @@ function visibleReference(bot, goal, blockName = null, properties = {}) {
     if (hit.face.y !== -1) return null;
     const baseName = String(referenceBlock.name || '').replace(/^minecraft:/, '').toLowerCase();
     if (!support.validBaseBlocks.has(baseName)) return null;
-  } else if (referenceBlock.boundingBox === 'empty') {
+  } else if (referenceBlock.boundingBox === 'empty' && !isSignChainReference(referenceBlock, blockName, properties)) {
     return null;
   }
   return { referenceBlock, faceVector: hit.face.scaled(-1), delta: hit.to.minus(hit.ref) };
@@ -325,7 +357,7 @@ async function placeWithState(bot, reference, face, step, properties = {}, delta
     } else if (['north', 'south', 'east', 'west'].includes(facing)) {
       // Vanilla stairs, doors, fence gates, and beds align with look direction.
       // Most functional/orientable blocks (furnaces, chests, dispensers, observers, trapdoors) face toward the player.
-      const same = /_(stairs|door|fence_gate|bed)$/.test(blockName) || ['repeater', 'comparator'].includes(blockName);
+      const same = /_(stairs|door|fence_gate|bed)$/.test(blockName) || ['repeater', 'comparator', 'campfire', 'soul_campfire'].includes(blockName);
       const yaw = { north: 0, south: Math.PI, east: -Math.PI / 2, west: Math.PI / 2 }[facing];
       let rawYaw = yaw + (same ? 0 : Math.PI);
       while (rawYaw > Math.PI) rawYaw -= 2 * Math.PI;
@@ -363,13 +395,13 @@ async function placeWithState(bot, reference, face, step, properties = {}, delta
     usePlaceOptions: Boolean(bot._placeBlockWithOptions),
   });
 
-  if (props.open === 'true' && typeof bot.activateBlock === 'function' && reference?.position && face) {
+  if (!(placementOptions.deferInteractions && blockName.endsWith('_fence_gate')) && String(props.open) === 'true' && typeof bot.activateBlock === 'function' && reference?.position && face) {
     const targetPos = reference.position.plus(face);
     const live = bot.blockAt?.(targetPos);
     const liveProps = live?.getProperties?.() || {};
     if (live && live.name === blockName && liveProps.open === false) {
       try {
-        await bot.activateBlock(live);
+        await setOpenState(bot, live, props, { abortSignal });
       } catch (_err) {
         // Best-effort open state toggle
       }
@@ -377,7 +409,64 @@ async function placeWithState(bot, reference, face, step, properties = {}, delta
   }
 }
 
+// Interaction acknowledgements are asynchronous. Gate opening also follows the
+// player's approach direction, so looking before activateBlock is insufficient:
+// Mineflayer looks at the clicked block again inside activateBlock.
+async function setOpenState(bot, block, props, { config, abortSignal, deadlineAt = null } = {}) {
+  const deadline = Math.min(deadlineAt || Infinity, Date.now() + 6000);
+  const pos = block.position;
+  const desired = String(props.open);
+  const gate = block.name.endsWith('_fence_gate');
+  const facing = props.facing;
+  const matches = live => live?.name === block.name && String(live.getProperties?.().open) === desired &&
+    (!gate || !facing || live.getProperties?.().facing === facing);
+  if (matches(bot.blockAt(pos))) return true;
+  if (gate && facing && isCreative(bot)) {
+    const [dx, dz] = { north: [0,-1], south: [0,1], east: [1,0], west: [-1,0] }[facing] || [0,0];
+    let reached = false;
+    for (const dy of [1.5, 0, 2]) {
+      if (abortSignal?.aborted || Date.now() >= deadline) break;
+      try {
+        await flyNear(bot, pos.offset(0.5 - dx * 1.7, dy, 0.5 - dz * 1.7), {
+          range: 0.35, abortSignal, timeoutMs: Math.min(1800, deadline - Date.now()),
+          maxDistance: config?.safety?.maxNavigationDistance || 150,
+        });
+        reached = true; break;
+      } catch (err) { if (abortSignal?.aborted || err.code === 'CANCELLED') return false; }
+    }
+    if (!reached) return false;
+  }
+  const wasSneaking = bot.getControlState?.('sneak') || false;
+  try {
+    bot.setControlState?.('sneak', false);
+    // At most close -> open (to correct opposite facing) -> close if needed.
+    for (let attempt = 0; attempt < 3 && Date.now() < deadline && !abortSignal?.aborted; attempt++) {
+      const live = bot.blockAt(pos);
+      if (matches(live)) return true;
+      if (live?.name !== block.name) return false;
+      const before = { ...(live.getProperties?.() || {}) };
+      await bot.activateBlock(live);
+      const ackDeadline = Math.min(deadline, Date.now() + 1200);
+      let changed = false;
+      do {
+        if (abortSignal?.aborted) return false;
+        const after = bot.blockAt(pos);
+        if (matches(after)) return true;
+        const state = after?.getProperties?.() || {};
+        changed = String(state.open) !== String(before.open) || state.facing !== before.facing;
+        if (changed) break;
+        await sleep(25, abortSignal);
+      } while (Date.now() < ackDeadline);
+      if (!changed || !gate || !facing) return false; // Never queue duplicate clicks while awaiting an acknowledgement.
+    }
+    return matches(bot.blockAt(pos));
+  } finally { bot.setControlState?.('sneak', wasSneaking); }
+}
+
 function checkFixtureSupport(bot, target, blockName) {
+  // Chests do not require a floor to survive. Farm schematics legitimately
+  // attach them to neighboring blocks with air underneath.
+  if (['chest', 'trapped_chest', 'ender_chest'].includes(blockName)) return { ok: true };
   if (!/^(?:crafting_table|(?:trapped_|ender_)?chest|(?:blast_)?furnace|smoker|barrel|(?:chipped_|damaged_)?anvil)$/.test(blockName || '')) return { ok: true };
   const below = bot.blockAt(target.offset(0, -1, 0));
   return below && below.boundingBox === 'block'
@@ -436,6 +525,7 @@ module.exports = {
   orderBuildBlocks,
   sleep,
   placeWithState,
+  setOpenState,
   placeBlockSafely,
   isInteractiveBlock,
   snapshotBlock,

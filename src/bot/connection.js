@@ -6,6 +6,8 @@ const { loadBotPlugins, configureBotMovements } = require('./plugins');
 const { attachBotEvents } = require('./events');
 const { bindConnection, scopeFor } = require('./runtime-context');
 
+const STABLE_CONNECTION_MS = 120000;
+
 /**
  * Manages the Mineflayer client lifecycle, offline Aternos authentication,
  * downtime detection, and exponential-backoff reconnection.
@@ -100,7 +102,8 @@ class BotConnectionManager extends EventEmitter {
         username: mc.username,
         auth: 'offline', // Enforced offline/cracked mode for Aternos
         hideErrors: false,
-        checkTimeoutInterval: Math.max(30000, mc.connectTimeoutMs),
+        // Aternos can pause packet delivery while loading chunks or under load.
+        checkTimeoutInterval: Math.max(90000, mc.connectTimeoutMs),
       };
       if (mc.version) {
         botOptions.version = mc.version;
@@ -139,7 +142,6 @@ class BotConnectionManager extends EventEmitter {
 
       bot.once('spawn', () => {
         clearTimeout(connectTimeout);
-        this.reconnectAttempt = 0;
         this.nextReconnectAt = null;
         this.connectedAt = new Date().toISOString();
         this.lastDisconnectReason = null;
@@ -203,8 +205,8 @@ class BotConnectionManager extends EventEmitter {
       bot.on('error', (err) => {
         const msg = err?.message || String(err);
         this.lastError = msg;
-        if (this._isServerOfflineError(msg)) {
-          this.logger.warn(`Server appears offline or unreachable (${msg}).`);
+        if (this._isConnectionInterruption(msg)) {
+          this.logger.warn(`Minecraft connection was interrupted (${msg}). Check the server and network path.`);
         } else {
           this.logger.error(`Mineflayer connection error: ${msg}`);
         }
@@ -220,7 +222,13 @@ class BotConnectionManager extends EventEmitter {
 
       bot.on('end', (reason) => {
         clearTimeout(connectTimeout);
-        const endReason = reason || this.lastDisconnectReason || 'connection_closed';
+        const connectedForMs = this.connectedAt ? Date.now() - Date.parse(this.connectedAt) : 0;
+        if (connectedForMs >= STABLE_CONNECTION_MS) {
+          this.reconnectAttempt = 0;
+        }
+        const endReason = this.lastDisconnectReason?.startsWith('Kicked:')
+          ? this.lastDisconnectReason
+          : reason || this.lastDisconnectReason || 'connection_closed';
         this.lastDisconnectReason = String(endReason);
         this.connectedAt = null;
         this.logger.warn(`Disconnected from server: ${endReason}`);
@@ -246,7 +254,7 @@ class BotConnectionManager extends EventEmitter {
     });
   }
 
-  _isServerOfflineError(message) {
+  _isConnectionInterruption(message) {
     const lower = String(message || '').toLowerCase();
     return (
       lower.includes('econnrefused') ||
@@ -277,7 +285,10 @@ class BotConnectionManager extends EventEmitter {
 
     const exp = mc.reconnectInitialDelayMs * Math.pow(2, attemptIndex);
     const jitter = Math.floor(Math.random() * 1500);
-    const delayMs = Math.min(mc.reconnectMaxDelayMs, exp + jitter);
+    const throttled = /throttl|too many connections|wait before reconnecting/i.test(String(reason));
+    const delayMs = throttled
+      ? Math.max(60000, Math.min(mc.reconnectMaxDelayMs, exp + jitter))
+      : Math.min(mc.reconnectMaxDelayMs, exp + jitter);
 
     this.nextReconnectAt = new Date(Date.now() + delayMs).toISOString();
     this._setStatus('reconnecting');

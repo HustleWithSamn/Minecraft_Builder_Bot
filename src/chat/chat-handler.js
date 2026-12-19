@@ -28,6 +28,7 @@ class ChatHandler extends EventEmitter {
     autoLearner = null,
     experienceBrain = null,
     companionChat = null,
+    autonomyDirector = null,
   } = {}) {
     super();
     this.config = config;
@@ -36,6 +37,7 @@ class ChatHandler extends EventEmitter {
     this.registry = registry;
     this.connectionManager = connectionManager;
     this.memoryManager = memoryManager;
+    this.autonomyDirector = autonomyDirector;
     this.openrouter = openrouter;
     this.autoLearner = autoLearner;
     this.experienceBrain = experienceBrain || memoryManager?.experienceBrain || null;
@@ -216,10 +218,9 @@ class ChatHandler extends EventEmitter {
 
     const shouldAnnounce = (task) => {
       if (!task) return false;
-      if (['terminal', 'dashboard', 'system'].includes(task.requestedBy)) {
-        return false; // Never show terminal or dashboard prompts in public Minecraft chat
-      }
-      return Boolean(this.config.chat.announceTasks);
+      return Boolean(this.config.chat.announceTasks &&
+        !['terminal', 'dashboard', 'system', 'autonomy'].includes(task.requestedBy) &&
+        ['chat', 'whisper'].includes(task.progress?.sourceChannel));
     };
 
     this.taskManager.on('task_started', (task) => {
@@ -387,8 +388,9 @@ class ChatHandler extends EventEmitter {
     if (!authorized) {
       const lowerText = addr.text.toLowerCase();
       const isControlCmd =
+        Boolean(require('../utils/build-controls').buildControl(addr.text)) ||
         /^(?:say|chat)\s*:/i.test(addr.text) ||
-        ['stop', 'cancel', 'abort', 'halt', 'rerun', 'retry', 'status', 'inventory', 'inv', 'what is in your inventory?', 'stop following', 'unfollow', 'eat', 'come here', 'return to base', 'go home', 'help', 'tpaccept', 'tpyes'].includes(lowerText) ||
+        ['stop', 'cancel', 'abort', 'halt', 'kill', 'emergency stop', 'rerun', 'retry', 'status', 'inventory', 'inv', 'what is in your inventory?', 'stop following', 'unfollow', 'eat', 'come here', 'return to base', 'go home', 'help', 'tpaccept', 'tpyes'].includes(lowerText) ||
         /^(?:follow|come\s+(?:to\s+)?)/i.test(lowerText) ||
         /^(?:please\s+|pls\s+|can\s+you\s+|could\s+you\s+|would\s+you\s+)?(?:accept\s+(?:my\s+|the\s+|this\s+)?(?:tp|tpa|tpahere|teleport)(?:\s+request)?|tpaccept|tpyes)(?:\s+(?:please|pls))?[?!.]*$/i.test(addr.text);
       const canPublicChat =
@@ -465,6 +467,26 @@ class ChatHandler extends EventEmitter {
       }
     };
 
+    const buildControl=require('../utils/build-controls').buildControl(clean);
+    if(buildControl){
+      if(!isRemoteOperator&&!isPlayerAuthorized(requestedBy,this.config))return{handled:false,reason:'unauthorized'};
+      if(buildControl==='terminate'){
+        this.autonomyDirector?.stop();this.taskManager.terminateAllBuilds(`Builds terminated by ${requestedBy}`);
+        replyInGame('Build work terminated. Construction disabled; existing world blocks preserved.');
+      }else{this.taskManager.enableBuilds();replyInGame('New build requests enabled. Cancelled tasks stay cancelled.');}
+      return{handled:true,mode:'instant',command:buildControl==='terminate'?'terminatebuilds':'enablebuilds'};
+    }
+    if (['kill', 'emergency stop'].includes(lower)) {
+      if (!isRemoteOperator && !isPlayerAuthorized(requestedBy, this.config)) {
+        return { handled: false, reason: 'unauthorized' };
+      }
+      this.taskManager.emergencyStop(`Emergency stop by ${requestedBy}`);
+      return { handled: true, mode: 'instant', command: 'kill' };
+    }
+    if (this.taskManager?.emergencyStopped && !['status', 'help'].includes(lower)) {
+      return { handled: true, mode: 'instant', command: 'emergency_blocked' };
+    }
+
     // Literal chat write shortcut: "say: hello" (0 LLM tokens)
     const literalSayMatch = clean.match(/^(?:say|chat)\s*:\s*(.+)$/i);
     if (literalSayMatch) {
@@ -490,7 +512,8 @@ class ChatHandler extends EventEmitter {
     }
 
     // 1. Instant local control commands (zero LLM tokens, instant response)
-    if (['stop', 'cancel', 'abort', 'halt'].includes(lower)) {
+    if (['stop', 'cancel', 'abort', 'halt'].includes(lower) || /^clear active builds?$/.test(lower)) {
+      this.autonomyDirector?.stop();
       this.taskManager.cancelAllTasks(`Stopped by ${requestedBy}`);
       replyInGame('Stopped all tasks and movement.');
       return { handled: true, mode: 'instant', command: 'stop' };
@@ -601,7 +624,7 @@ class ChatHandler extends EventEmitter {
 
     if (lower === 'help') {
       replyInGame(
-        `Commands: ${this.config.chat.prefix} <goal or chat> | stop | status | inventory | follow me | come to me | return to base`
+        `Commands: ${this.config.chat.prefix} <goal or chat> | stop | kill | status | inventory | follow me | come to me | return to base`
       );
       return { handled: true, mode: 'instant', command: 'help' };
     }
@@ -637,6 +660,7 @@ class ChatHandler extends EventEmitter {
     const task = this.taskManager.enqueueTask({
       instruction: clean,
       requestedBy,
+      sourceChannel: isRemoteOperator ? null : effectiveChannel,
       priority: 5,
       replaceCurrent: true,
     });

@@ -4,6 +4,7 @@ const { Vec3 } = require('vec3');
 const { goals } = require('mineflayer-pathfinder');
 const { checkBlockBreakPermission, evaluateSurvivalState } = require('../utils/safety');
 const { normalizeMinecraftName } = require('../utils/validation');
+const { resolveHarvestSourceBlock } = require('../utils/resource-target');
 const { stopPathfinder } = require('../bot/plugins');
 const {
   findConnectedVein,
@@ -919,7 +920,7 @@ function createMiningTools({ config, memoryManager, logger }) {
             error: 'Creative breaking normally produces no item drops. Use creative_get_item to select resources, or excavate_pattern/edit_structure for intentional clearing.',
           };
         }
-        const targetBlock = normalizeMinecraftName(blockType);
+        const targetBlock = resolveHarvestSourceBlock(blockType, bot);
         const candidates = [targetBlock];
         if (targetBlock.endsWith('_ore') && !targetBlock.startsWith('deepslate_')) {
           candidates.push(`deepslate_${targetBlock}`);
@@ -1193,13 +1194,17 @@ function createMiningTools({ config, memoryManager, logger }) {
           return {
             ok: false,
             errorCode: stopReason || 'RESOURCE_NOT_FOUND',
-            error: `Could not collect "${targetBlock}" (${stopReason || 'no reachable blocks found within range'}).`,
+            error: `Could not collect "${dropName}" from "${targetBlock}" (${stopReason || 'no reachable blocks found within range'}).`,
+            requestedBlockType: normalizeMinecraftName(blockType),
+            harvestSourceBlock: targetBlock,
           };
         }
 
         return {
           ok: true,
           blockType: targetBlock,
+          requestedBlockType: normalizeMinecraftName(blockType),
+          harvestSourceBlock: targetBlock,
           requestedCount: count,
           minedCount,
           dropItem: dropName,

@@ -2,7 +2,7 @@
 
 const { Vec3 } = require('vec3');
 const { matchesBlock } = require('../builder/schematic-library');
-const { activeComponents, pendingComponents, isFlatFloorOnlyProject } = require('../memory/project-state');
+const { activeComponents, pendingComponents, isFlatFloorOnlyProject, isSchematicSourceRequest } = require('../memory/project-state');
 const { checkFixtureSupport } = require('../builder/autobuild-policy');
 
 const air = name => ['air', 'cave_air', 'void_air'].includes(name);
@@ -76,7 +76,12 @@ function verifyProject(project, bot, { instruction = project.instruction } = {})
     } else if (!p.clear) materialCounts[p.block] = (materialCounts[p.block] || 0) + 1;
   }
   const bounds = constructionBounds(project), pending = pendingComponents(project).length;
+  const setupPending = activeComponents(project).some(c => c.data.blueprint?.staged && c.data.blueprint.setupManifest?.some(entry => entry.status === 'pending'));
   let issue = missingCount ? `${missingCount} saved target(s) do not match the live world. First blocker: ${JSON.stringify(failedSample[0])}.` : pending ? `${pending} saved component(s) still need execution and verification.` : null;
+  if (setupPending) issue = 'Entity/configuration setup remains pending. Structural blocks alone do not verify this farm.';
+  if (!issue && isSchematicSourceRequest(instruction) && !activeComponents(project).some(c => c.kind === 'schematic')) {
+    issue = 'No component from the requested schematic was built. Verified generic blocks do not establish a schematic-based structure.';
+  }
   if (!issue && excludedBlocks && /\b(?:clear|flatten|excavate)\b/i.test(instruction) && /\b(?:area|region|plot|site|footprint|everything|all)\b/i.test(instruction) && !/\b(?:only|except|preserve|keep)\b/i.test(instruction)) issue = `${excludedBlocks} unlisted blocks remain in the requested area, including any ores excluded by the old filter. Use an unfiltered clearing plan in the same bounds; filtered success is not full area clearance.`;
   const size = String(instruction || '').match(/\b(\d{1,3})\s*[x×]\s*(\d{1,3})\b/i);
   if (!issue && size && bounds) {
@@ -149,8 +154,8 @@ function refreshProjectVerification(task, bot, memoryManager) {
 }
 
 function claimsCompletion(message) {
-  const text = String(message || '').replace(/\b(?:not|isn['’]?t|aren['’]?t|never)\s+(?:(?:yet|fully)\s+)?(?:complete|done|finished|verified|intact)\b/gi, '');
-  return /\b(?:complete[ds]?|finished|done|built|verified|intact)\b|100\s*%/i.test(text);
+  const text = String(message || '').replace(/\b(?:not|isn['’]?t|aren['’]?t|never)\s+(?:(?:yet|fully)\s+)?(?:complete|done|finished|verified|intact|successful|succeeded|working|operational|functional)\b/gi, '');
+  return /\b(?:complete[ds]?|finished|done|built|verified|intact|successful(?:ly)?|succeed(?:ed|s)?|working|operational|functional)\b|100\s*%/i.test(text);
 }
 
 module.exports = { projectTargets, constructionBounds, scanCoversProject, verifyProject, refreshProjectVerification, reopenChangedComponents, claimsCompletion, verificationSummary, verificationInstruction };

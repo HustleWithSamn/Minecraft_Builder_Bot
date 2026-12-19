@@ -14,3 +14,6 @@ priority: 2
 3. **Return to chosen base site:** After gathering what you need, call `return_to_base()` to walk straight back to your saved base/build location in multi-leg hops even if 100-300+ blocks away.
 4. **Drops & safety:** Call `collect_items` after mining/combat; bring food and weapons before long treks.
 5. **Arrival:** Check the reported position after travel or following. If the destination was not reached, use the reported blocker and a new waypoint before retrying.
+6. **Exact destination:** Use `move_to({x,y,z,range})` for a named coordinate, and verify `arrivedAt` or the reported distance before claiming arrival. A blocked destination needs a nearby safe waypoint.
+7. **Escaping underground:** Use `go_to_surface` when trapped below ground or underwater; check the result before continuing the original route.
+8. **Following:** Use `follow_player({username,comeOnce:true})` to come to someone once. For continuous following, omit `comeOnce`, and use `stop_following` when asked to stop.

@@ -6,9 +6,23 @@ const path = require('node:path');
 const fs = require('node:fs');
 const { SkillLoader } = require('../src/skills/skill-loader');
 
+test('every requested category maps to a loadable skill without claiming unverified capabilities', () => {
+  const root = path.join(__dirname, '..');
+  const inventory = JSON.parse(fs.readFileSync(path.join(root, 'docs', 'SKILL_TARGET_COVERAGE.json'), 'utf8'));
+  const loader = new SkillLoader(path.join(root, 'skills'));
+  assert.equal(inventory.categories.length, 42);
+  assert.equal(inventory.categories.reduce((sum, category) => sum + category.capabilities.length, 0), 1256);
+  for (const category of inventory.categories) {
+    assert.ok(fs.existsSync(path.join(root, category.skillFile)), category.category);
+    assert.ok(loader.getSkill(path.basename(path.dirname(category.skillFile))), category.category);
+    assert.ok(category.capabilities.every((capability) => capability.status === 'unverified'));
+  }
+});
+
 test('repair request loads complete conservative repair guidance first', () => {
   const loader = new SkillLoader(path.join(__dirname, '..', 'skills'));
-  assert.equal(loader.listSkills().filter(skill => skill.enabled).length, 19);
+  assert.equal(loader.listSkills().filter(skill => skill.enabled).length, 36);
+  assert.equal(loader.listSkills().length, 43);
   const selected = loader.getRelevantSkills('fix this house', { maxSkills: 2, maxCharsPerSkill: 1700 });
   assert.equal(selected[0].name, 'structure-repair');
   assert.match(selected[0].body, /REPAIR_DESIGN_UNVERIFIED/);

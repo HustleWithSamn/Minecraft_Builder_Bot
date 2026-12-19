@@ -270,6 +270,14 @@ function extractPortableSteps(task, intent) {
   return extracted.slice(0, 12);
 }
 
+function patternSignature(steps) {
+  return JSON.stringify((steps || []).map((step) => {
+    const args = { ...(step.args || {}) };
+    if (step.countArgKey) args[step.countArgKey] = '<requested_count>';
+    return { tool: step.tool, args, countArgKey: step.countArgKey || null };
+  }));
+}
+
 /**
  * Persistent SQLite + memory cache of verified thought processes & tool plans.
  * Allows repeated or predictable commands to execute immediately locally with zero LLM API wait,
@@ -325,7 +333,15 @@ class LocalThoughtCache {
       .prepare('SELECT * FROM brain_thought_processes WHERE scope = ? AND thought_key = ?')
       .get(this.scope, intent.thoughtKey);
 
-    let avgDuration = Math.max(0, Number(durationMs) || 0);
+    // A failed local replay followed by model recovery is evidence that the old
+    // recipe needs review, but the combined tool history is not a fresh proof
+    // that a replacement recipe works from the original starting state.
+    if (task.progress?.localReplayFailed) {
+      return { thoughtKey: intent.thoughtKey, skipped: 'recovered_after_failed_replay' };
+    }
+
+    const candidateDuration = Math.max(0, Number(durationMs) || 0);
+    let avgDuration = candidateDuration;
     if (existing) {
       const total = (existing.success_count || 1) + 1;
       avgDuration = existing.avg_duration_ms > 0 && avgDuration > 0
@@ -333,43 +349,62 @@ class LocalThoughtCache {
         : existing.avg_duration_ms || avgDuration;
     }
 
+    const stepsJson = JSON.stringify(steps);
+    const preconditionsJson = JSON.stringify(preconditions);
+    const samePattern = existing &&
+      patternSignature(JSON.parse(existing.steps_json || '[]')) === patternSignature(steps) &&
+      existing.preconditions_json === preconditionsJson;
+    const previousSteps = existing ? JSON.parse(existing.steps_json || '[]') : [];
+    const comparable = existing && existing.preconditions_json === preconditionsJson;
+    const promote = comparable && !samePattern && (
+      steps.length < previousSteps.length ||
+      existing.fail_count >= 2 ||
+      (candidateDuration > 0 && existing.avg_duration_ms > 0 &&
+        candidateDuration < existing.avg_duration_ms * 0.8 && steps.length <= previousSteps.length)
+    );
+    const nextVersion = existing
+      ? (this.db.prepare('SELECT MAX(version) AS max_version FROM brain_thought_versions WHERE scope = ? AND thought_key = ?')
+        .get(this.scope, intent.thoughtKey)?.max_version || existing.version || 1) + 1
+      : 1;
+
     const tx = this.db.transaction(() => {
-      this.db
-        .prepare(`
-          INSERT INTO brain_thought_processes (
-            scope, thought_key, instruction_sample, goal_kind, target_item, requested_count,
-            thought_summary, steps_json, preconditions_json, success_count, fail_count,
-            avg_duration_ms, last_used_at, updated_at
-          ) VALUES (
-            @scope, @thought_key, @instruction_sample, @goal_kind, @target_item, @requested_count,
-            @thought_summary, @steps_json, @preconditions_json, 1, 0,
-            @avg_duration_ms, @last_used_at, @updated_at
-          )
-          ON CONFLICT(scope, thought_key) DO UPDATE SET
-            instruction_sample = @instruction_sample,
-            requested_count = COALESCE(@requested_count, brain_thought_processes.requested_count),
-            thought_summary = @thought_summary,
-            steps_json = @steps_json,
-            preconditions_json = @preconditions_json,
-            success_count = brain_thought_processes.success_count + 1,
-            avg_duration_ms = @avg_duration_ms,
-            last_used_at = @last_used_at,
-            updated_at = @updated_at
-        `)
-        .run({
-          scope: this.scope,
-          thought_key: intent.thoughtKey,
-          instruction_sample: String(task.instruction).slice(0, 200),
-          goal_kind: intent.kind,
-          target_item: intent.target || '',
-          requested_count: intent.count ?? null,
-          thought_summary: thoughtSummary,
-          steps_json: JSON.stringify(steps),
-          preconditions_json: JSON.stringify(preconditions),
-          avg_duration_ms: avgDuration,
-          last_used_at: nowIso,
-          updated_at: nowIso,
-        });
+      if (existing) this._ensureVersionRow(existing);
+      if (!existing) {
+        this.db.prepare(`INSERT INTO brain_thought_processes (
+          scope, thought_key, instruction_sample, goal_kind, target_item, requested_count,
+          thought_summary, steps_json, preconditions_json, success_count, fail_count,
+          avg_duration_ms, version, last_used_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, ?, 1, ?, ?)`)
+          .run(this.scope, intent.thoughtKey, String(task.instruction).slice(0, 200), intent.kind,
+            intent.target || '', intent.count ?? null, thoughtSummary, stepsJson, preconditionsJson,
+            avgDuration, nowIso, nowIso);
+      } else if (samePattern) {
+        this.db.prepare(`UPDATE brain_thought_processes SET success_count = success_count + 1,
+          avg_duration_ms = ?, last_used_at = ?, updated_at = ? WHERE scope = ? AND thought_key = ?`)
+          .run(avgDuration, nowIso, nowIso, this.scope, intent.thoughtKey);
+        this.db.prepare(`UPDATE brain_thought_versions SET success_count = success_count + 1,
+          avg_duration_ms = ? WHERE scope = ? AND thought_key = ? AND version = ?`)
+          .run(avgDuration, this.scope, intent.thoughtKey, existing.version || 1);
+      } else if (promote) {
+        this.db.prepare(`UPDATE brain_thought_versions SET status = 'superseded'
+          WHERE scope = ? AND thought_key = ? AND version = ?`)
+          .run(this.scope, intent.thoughtKey, existing.version || 1);
+        this.db.prepare(`UPDATE brain_thought_processes SET instruction_sample = ?, requested_count = ?,
+          thought_summary = ?, steps_json = ?, preconditions_json = ?, success_count = 1,
+          fail_count = 0, avg_duration_ms = ?, version = ?, last_used_at = ?, updated_at = ?
+          WHERE scope = ? AND thought_key = ?`)
+          .run(String(task.instruction).slice(0, 200), intent.count ?? null, thoughtSummary,
+            stepsJson, preconditionsJson, candidateDuration, nextVersion, nowIso, nowIso, this.scope, intent.thoughtKey);
+      }
+
+      if (!samePattern) {
+        this.db.prepare(`INSERT INTO brain_thought_versions (
+          scope, thought_key, version, steps_json, preconditions_json, thought_summary,
+          success_count, fail_count, avg_duration_ms, status, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, 1, 0, ?, ?, ?)`)
+          .run(this.scope, intent.thoughtKey, nextVersion, stepsJson, preconditionsJson,
+            thoughtSummary, candidateDuration, !existing || promote ? 'active' : 'rejected', nowIso);
+      }
 
       const tokStmt = this.db.prepare(
         'INSERT OR IGNORE INTO brain_thought_tokens (scope, token, thought_key) VALUES (?, ?, ?)'
@@ -385,7 +420,18 @@ class LocalThoughtCache {
       thoughtKey: intent.thoughtKey,
       stepsCount: steps.length,
       thoughtSummary,
+      version: !existing || promote ? nextVersion : existing.version || 1,
+      promoted: Boolean(promote),
     };
+  }
+
+  _ensureVersionRow(row) {
+    this.db.prepare(`INSERT OR IGNORE INTO brain_thought_versions (
+      scope, thought_key, version, steps_json, preconditions_json, thought_summary,
+      success_count, fail_count, avg_duration_ms, status, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?)`)
+      .run(this.scope, row.thought_key, row.version || 1, row.steps_json, row.preconditions_json,
+        row.thought_summary, row.success_count, row.fail_count, row.avg_duration_ms, row.updated_at);
   }
 
   recordOutcome(thoughtKey, { ok, durationMs = 0 } = {}) {
@@ -395,6 +441,7 @@ class LocalThoughtCache {
       .prepare('SELECT * FROM brain_thought_processes WHERE scope = ? AND thought_key = ?')
       .get(this.scope, thoughtKey);
     if (!existing) return null;
+    this._ensureVersionRow(existing);
 
     if (ok) {
       const total = (existing.success_count || 0) + 1;
@@ -408,6 +455,9 @@ class LocalThoughtCache {
           WHERE scope = ? AND thought_key = ?
         `)
         .run(avgDuration, nowIso, nowIso, this.scope, thoughtKey);
+      this.db.prepare(`UPDATE brain_thought_versions SET success_count = success_count + 1,
+        avg_duration_ms = ? WHERE scope = ? AND thought_key = ? AND version = ?`)
+        .run(avgDuration, this.scope, thoughtKey, existing.version || 1);
     } else {
       this.db
         .prepare(`
@@ -416,6 +466,30 @@ class LocalThoughtCache {
           WHERE scope = ? AND thought_key = ?
         `)
         .run(nowIso, this.scope, thoughtKey);
+      this.db.prepare(`UPDATE brain_thought_versions SET fail_count = fail_count + 1
+        WHERE scope = ? AND thought_key = ? AND version = ?`)
+        .run(this.scope, thoughtKey, existing.version || 1);
+      if (existing.fail_count + 1 >= 2) {
+        const previous = this.db.prepare(`SELECT * FROM brain_thought_versions
+          WHERE scope = ? AND thought_key = ? AND version < ? AND status = 'superseded'
+            AND success_count > fail_count
+          ORDER BY version DESC LIMIT 1`)
+          .get(this.scope, thoughtKey, existing.version || 1);
+        if (previous) {
+          this.db.prepare(`UPDATE brain_thought_versions SET status = 'rolled_back'
+            WHERE scope = ? AND thought_key = ? AND version = ?`)
+            .run(this.scope, thoughtKey, existing.version || 1);
+          this.db.prepare(`UPDATE brain_thought_versions SET status = 'active'
+            WHERE scope = ? AND thought_key = ? AND version = ?`)
+            .run(this.scope, thoughtKey, previous.version);
+          this.db.prepare(`UPDATE brain_thought_processes SET version = ?, steps_json = ?,
+            preconditions_json = ?, thought_summary = ?, success_count = ?, fail_count = ?,
+            avg_duration_ms = ?, updated_at = ? WHERE scope = ? AND thought_key = ?`)
+            .run(previous.version, previous.steps_json, previous.preconditions_json,
+              previous.thought_summary, previous.success_count, previous.fail_count,
+              previous.avg_duration_ms, nowIso, this.scope, thoughtKey);
+        }
+      }
     }
     return this.db
       .prepare('SELECT * FROM brain_thought_processes WHERE scope = ? AND thought_key = ?')
@@ -424,7 +498,21 @@ class LocalThoughtCache {
 
   _buildFastThought(intent, { requestedBy } = {}) {
     if (this.config?.ai?.localFastThoughts === false) return null;
-    if (!intent.cacheable || !intent.isSingleClause) return null;
+    const freeRoamExplore = requestedBy === 'autonomy' && intent.kind === 'explore' &&
+      !intent.tokens.some(token => ['find', 'locate', 'identify', 'record', 'collect', 'gather', 'mine', 'chop', 'craft', 'build', 'repair'].includes(token));
+    if (!intent.cacheable || (!intent.isSingleClause && !freeRoamExplore)) return null;
+
+    if (freeRoamExplore) {
+      return {
+        source: 'deterministic_fast_thought',
+        thoughtKey: 'fast:autonomy_explore',
+        goalKind: 'explore',
+        targetItem: '',
+        thoughtSummary: 'Scout fresh terrain while preserving normal navigation and survival checks.',
+        successCount: 1,
+        steps: [{ title: 'Scout a fresh area', tool: 'explore_area', args: { distance: 64, direction: 'random', avoidBacktrack: true } }],
+      };
+    }
 
     if (intent.kind === 'eat') {
       return {
@@ -539,6 +627,7 @@ class LocalThoughtCache {
             return {
               source: 'cached_thought_process',
               thoughtKey: row.thought_key,
+              version: row.version || 1,
               goalKind: row.goal_kind,
               targetItem: row.target_item,
               thoughtSummary: row.thought_summary,
@@ -560,7 +649,7 @@ class LocalThoughtCache {
     if (!this.isEnabled()) return [];
     return this.db
       .prepare(`
-        SELECT thought_key, instruction_sample, goal_kind, target_item, requested_count,
+        SELECT thought_key, instruction_sample, goal_kind, target_item, requested_count, version,
                thought_summary, steps_json, success_count, fail_count, avg_duration_ms, last_used_at
         FROM brain_thought_processes
         WHERE scope = ?
@@ -570,6 +659,7 @@ class LocalThoughtCache {
       .all(this.scope, Math.max(1, Number(limit) || 20))
       .map((row) => ({
         thoughtKey: row.thought_key,
+        version: row.version || 1,
         instruction: row.instruction_sample,
         goalKind: row.goal_kind,
         targetItem: row.target_item,
@@ -580,6 +670,23 @@ class LocalThoughtCache {
         failCount: row.fail_count,
         avgDurationMs: row.avg_duration_ms,
         lastUsedAt: row.last_used_at,
+      }));
+  }
+
+  listVersions(thoughtKey) {
+    if (!this.isEnabled() || !thoughtKey) return [];
+    return this.db.prepare(`SELECT version, status, steps_json, preconditions_json,
+      success_count, fail_count, avg_duration_ms, created_at
+      FROM brain_thought_versions WHERE scope = ? AND thought_key = ? ORDER BY version DESC`)
+      .all(this.scope, thoughtKey).map((row) => ({
+        version: row.version,
+        status: row.status,
+        steps: JSON.parse(row.steps_json || '[]'),
+        preconditions: JSON.parse(row.preconditions_json || '{}'),
+        successCount: row.success_count,
+        failCount: row.fail_count,
+        avgDurationMs: row.avg_duration_ms,
+        createdAt: row.created_at,
       }));
   }
 

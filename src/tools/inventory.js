@@ -249,6 +249,15 @@ function createInventoryTools({ config }) {
           };
         }
         await bot.equip(item, destination);
+        const equippedItem = getEquippedSlots(bot)[destKey];
+        if (!equippedItem || normalizeMinecraftName(equippedItem.name) !== target) {
+          return {
+            ok: false,
+            errorCode: 'EQUIP_NOT_OBSERVED',
+            error: `Equipping "${target}" to ${destination} was not observed in the equipment slot.`,
+            destination,
+          };
+        }
         return {
           ok: true,
           equipped: target,
@@ -321,7 +330,18 @@ function createInventoryTools({ config }) {
               unequipped,
             };
           }
+          const beforeCount = countItem(bot, entry.name);
           await bot.unequip(entry.destination);
+          const stillEquipped = getEquippedGearEntries(bot, [entry.destination]).length > 0;
+          const movedToInventory = countItem(bot, entry.name) - beforeCount;
+          if (stillEquipped || movedToInventory < entry.count) {
+            return {
+              ok: false,
+              errorCode: 'UNEQUIP_NOT_OBSERVED',
+              error: `Unequipping "${entry.name}" from ${entry.destination} was not observed in the equipment slot and inventory.`,
+              unequipped,
+            };
+          }
           unequipped.push({ slot: entry.destination, name: entry.name, count: entry.count });
         }
 

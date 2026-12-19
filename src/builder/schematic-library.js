@@ -6,9 +6,13 @@ const zlib = require('zlib');
 const nbt = require('prismarine-nbt');
 const { Schematic } = require('prismarine-schematic');
 const { blockStateToSurvivalItem } = require('./skill-adapter');
+const { setupManifest } = require('./staged-schematic');
+const { isNeighborProperty, isDeferredInteraction } = require('./state-policy');
 
 const LIBRARY = path.resolve(__dirname, '../../schematics');
 const AIR = new Set(['air', 'cave_air', 'void_air']);
+const MAX_SCHEMATIC_AXIS = 256;
+const MAX_SCHEMATIC_CELLS = 100000;
 
 const LEGACY_BLOCK_IDS = {
   0: 'air', 1: 'stone', 2: 'grass_block', 3: 'dirt', 4: 'cobblestone', 5: 'oak_planks',
@@ -117,9 +121,9 @@ async function loadSchematic(filename, version) {
   const root = await fs.realpath(LIBRARY);
   const file = await fs.realpath(path.join(root, filename));
   if (path.dirname(file) !== root) throw new Error('Schematic must be inside the local library.');
-  if ((await fs.stat(file)).size > 4 * 1024 * 1024) throw new Error('Schematic file exceeds 4 MiB.');
+  if ((await fs.stat(file)).size > 16 * 1024 * 1024) throw new Error('Schematic file exceeds 16 MiB.');
   let bytes = await fs.readFile(file);
-  if (bytes[0] === 0x1f && bytes[1] === 0x8b) bytes = zlib.gunzipSync(bytes, { maxOutputLength: 16 * 1024 * 1024 });
+  if (bytes[0] === 0x1f && bytes[1] === 0x8b) bytes = zlib.gunzipSync(bytes, { maxOutputLength: 64 * 1024 * 1024 });
   const tree = nbt.parseUncompressed(bytes);
   let data = nbt.simplify(tree);
   if (data.Schematic && !data.Regions) data = data.Schematic;
@@ -130,8 +134,8 @@ async function loadSchematic(filename, version) {
   // 1. Vanilla Minecraft Structure (.nbt)
   if (ext === '.nbt' || (Array.isArray(data.size) && Array.isArray(data.palette) && Array.isArray(data.blocks))) {
     const [width, height, length] = (data.size || []).map(Number);
-    if (![width, height, length].every((n) => Number.isInteger(n) && n > 0 && n <= 64) || width * height * length > 32768) {
-      throw new Error('Structure dimensions exceed the supported 64-axis / 32768-volume limit.');
+    if (![width, height, length].every((n) => Number.isInteger(n) && n > 0 && n <= MAX_SCHEMATIC_AXIS) || width * height * length > MAX_SCHEMATIC_CELLS) {
+      throw new Error(`Structure dimensions exceed the supported ${MAX_SCHEMATIC_AXIS}-axis / ${MAX_SCHEMATIC_CELLS}-volume limit.`);
     }
     const blocks = [];
     const air = [];
@@ -146,6 +150,9 @@ async function loadSchematic(filename, version) {
     const dimensions = { width, height, length };
     const result = { name: filename, template: 'schematic', format: 'vanilla_nbt', source: 'Minecraft Structure (.nbt)', dimensions, blocks, air, unsupported: [...unsupported] };
     result.compatibility = buildCompatibilityReport({ filename, format: result.format, ...result });
+    result.compatibility.entityCount = data.entities?.length || 0;
+    result.compatibility.blockEntityCount = (data.blocks || []).filter(cell => cell.nbt).length;
+    result.setupManifest = setupManifest(data.entities, (data.blocks || []).filter(cell => cell.nbt).map(cell => ({ ...cell.nbt, x: cell.pos[0], y: cell.pos[1], z: cell.pos[2] })));
     return result;
   }
 
@@ -157,8 +164,10 @@ async function loadSchematic(filename, version) {
     const width = Math.abs(Number(region.Size?.x || 0));
     const height = Math.abs(Number(region.Size?.y || 0));
     const length = Math.abs(Number(region.Size?.z || 0));
-    if (![width, height, length].every((n) => Number.isInteger(n) && n > 0 && n <= 64) || width * height * length > 32768) {
-      throw new Error('Litematica region dimensions exceed the supported 64-axis / 32768-volume limit.');
+    if (![width, height, length].every((n) => Number.isInteger(n) && n > 0 && n <= MAX_SCHEMATIC_AXIS) || width * height * length > MAX_SCHEMATIC_CELLS) {
+      const error = new Error(`Litematica region is ${width}x${height}x${length} (${width * height * length} cells), exceeding the supported ${MAX_SCHEMATIC_AXIS}-axis / ${MAX_SCHEMATIC_CELLS}-volume limit.`);
+      error.code = 'SCHEMATIC_TOO_LARGE';
+      throw error;
     }
     const palette = Array.isArray(region.BlockStatePalette) ? region.BlockStatePalette : [];
     const indices = decodeLitematicaBlockStates(region.BlockStates, width * height * length, palette.length);
@@ -181,6 +190,11 @@ async function loadSchematic(filename, version) {
     const dimensions = { width, height, length };
     const result = { name: filename, template: 'schematic', format: 'litematica', source: 'Litematica (.litematic)', dimensions, blocks, air, unsupported: [...unsupported] };
     result.compatibility = buildCompatibilityReport({ filename, format: result.format, ...result });
+    result.compatibility.entityCount = region.Entities?.length || 0;
+    result.compatibility.blockEntityCount = region.TileEntities?.length || 0;
+    result.setupManifest = setupManifest(region.Entities, region.TileEntities, {
+      x: Math.max(0, -Number(region.Size.x) - 1), y: Math.max(0, -Number(region.Size.y) - 1), z: Math.max(0, -Number(region.Size.z) - 1),
+    });
     return result;
   }
 
@@ -189,8 +203,8 @@ async function loadSchematic(filename, version) {
     const width = Number(data.Width);
     const height = Number(data.Height);
     const length = Number(data.Length);
-    if (![width, height, length].every((n) => Number.isInteger(n) && n > 0 && n <= 64) || width * height * length > 32768) {
-      throw new Error('Legacy schematic dimensions exceed the supported 64-axis / 32768-volume limit.');
+    if (![width, height, length].every((n) => Number.isInteger(n) && n > 0 && n <= MAX_SCHEMATIC_AXIS) || width * height * length > MAX_SCHEMATIC_CELLS) {
+      throw new Error(`Legacy schematic dimensions exceed the supported ${MAX_SCHEMATIC_AXIS}-axis / ${MAX_SCHEMATIC_CELLS}-volume limit.`);
     }
     const blockBytes = Array.from(data.Blocks || []);
     const blocks = [];
@@ -212,14 +226,17 @@ async function loadSchematic(filename, version) {
     const dimensions = { width, height, length };
     const result = { name: filename, template: 'schematic', format: 'mcedit_legacy', source: 'Legacy MCEdit (.schematic)', dimensions, blocks, air, unsupported: [...unsupported] };
     result.compatibility = buildCompatibilityReport({ filename, format: result.format, ...result });
+    result.compatibility.entityCount = data.Entities?.length || 0;
+    result.compatibility.blockEntityCount = data.TileEntities?.length || 0;
+    result.setupManifest = setupManifest(data.Entities, data.TileEntities);
     return result;
   }
 
   // 4. WorldEdit Sponge (.schem v2/v3)
   if (![2, 3].includes(data.Version)) throw new Error('Supported formats: Sponge .schem (v2/v3), Minecraft .nbt, Litematica .litematic, and legacy .schematic.');
   const { Width: width, Height: height, Length: length } = data;
-  if (![width, height, length].every(n => Number.isInteger(n) && n > 0 && n <= 64) || width * height * length > 32768) {
-    throw new Error('Schematic dimensions exceed the supported 64-axis / 32768-volume limit.');
+  if (![width, height, length].every(n => Number.isInteger(n) && n > 0 && n <= MAX_SCHEMATIC_AXIS) || width * height * length > MAX_SCHEMATIC_CELLS) {
+    throw new Error(`Schematic dimensions exceed the supported ${MAX_SCHEMATIC_AXIS}-axis / ${MAX_SCHEMATIC_CELLS}-volume limit.`);
   }
   const palette = data.Version === 3 ? data.Blocks?.Palette : data.Palette;
   const blockData = data.Version === 3 ? data.Blocks?.Data : data.BlockData;
@@ -259,6 +276,9 @@ async function loadSchematic(filename, version) {
   const dimensions = { width, height, length };
   const result = { name: filename, template: 'schematic', format: `sponge_v${data.Version}`, source: 'WorldEdit Sponge / PrismarineJS', dimensions, blocks, air, unsupported: [...unsupported] };
   result.compatibility = buildCompatibilityReport({ filename, format: result.format, ...result });
+  result.compatibility.entityCount = data.Entities?.length || 0;
+  result.compatibility.blockEntityCount = (data.BlockEntities?.length || 0) + (data.Blocks?.BlockEntities?.length || 0);
+  result.setupManifest = setupManifest(data.Entities, [...(data.BlockEntities || []), ...(data.Blocks?.BlockEntities || [])]);
   return result;
 }
 
@@ -270,15 +290,9 @@ function matchesBlock(actual, expected, { ignoreProperties = false, placement = 
   return Object.entries(properties).every(([key, value]) => {
     // Neighbor-computed properties (stair corners, fence/wall/pane connections)
     // settle once adjacent blocks exist. Defer them during placement; verify strictly at the end.
-    if (placement && isNeighborProperty(expected.block, key)) return true;
+    if (placement && (isNeighborProperty(expected.block, key) || isDeferredInteraction(expected.block, key))) return true;
     return String(found[key]) === String(value);
   });
-}
-
-function isNeighborProperty(block, key) {
-  if (block.endsWith('_stairs')) return key === 'shape';
-  if (/(?:_fence|_pane|_wall)$/.test(block) || block === 'iron_bars') return ['north', 'south', 'east', 'west', 'up'].includes(key);
-  return false;
 }
 
 function parseProperties(state) {

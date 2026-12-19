@@ -3,6 +3,7 @@
 const readline = require('readline');
 const { summarizeInventory, getEquippedSlots } = require('../tools/inventory');
 const { logEvents } = require('../utils/logger');
+const { classifyMessageIntent } = require('../chat/companion-chat');
 
 /**
  * Interactive terminal command/prompt REPL so the user can operate the bot
@@ -13,6 +14,7 @@ class TerminalPrompt {
     config,
     connectionManager,
     taskManager,
+    autonomyDirector,
     chatHandler,
     openrouter,
     memoryManager,
@@ -26,6 +28,7 @@ class TerminalPrompt {
     this.config = config;
     this.connectionManager = connectionManager;
     this.taskManager = taskManager;
+    this.autonomyDirector = autonomyDirector;
     this.chatHandler = chatHandler;
     this.openrouter = openrouter;
     this.memoryManager = memoryManager;
@@ -40,6 +43,7 @@ class TerminalPrompt {
     this.started = false;
     this._handlingLine = false;
     this._boundListeners = [];
+    this.verbose = false;
   }
 
   start() {
@@ -123,13 +127,13 @@ class TerminalPrompt {
     this.printLine('');
     this.printLine('=== Minecraft AI Terminal Prompt ===');
     this.printLine('Type any natural-language instruction (e.g. "collect 16 oak logs and return to base")');
-    this.printLine('Commands: /help  /status  /inv  /stop  /pause  /resume  /rerun  /thoughts  /skills  /learnings  /brain  /learn <rule>  /provider  /model  /usage  /say <msg>  /reconnect  /quit');
+    this.printLine('Commands: /help  /status  /inv  /autonomy start|pause|stop|status  /stop  /terminatebuilds  /builds enable  /kill  /resetkill  /pause  /resume  /rerun  /thoughts  /verbose on|off  /patterns  /skills  /learnings  /brain  /learn <rule>  /provider  /model  /usage  /say <msg>  /reconnect  /quit');
     this.printLine('====================================');
   }
 
   _bindEvents() {
     const bind = (emitter, event, fn) => {
-      if (!emitter) return;
+      if (typeof emitter?.on !== 'function') return;
       emitter.on(event, fn);
       this._boundListeners.push({ emitter, event, fn });
     };
@@ -162,7 +166,16 @@ class TerminalPrompt {
       this.printLine(`[TASK CANCELLED] "${task.instruction}"`);
     });
 
+    let previousAutonomyMode = this.autonomyDirector?.getStatus?.()?.mode;
+    bind(this.autonomyDirector, 'status_change', (status) => {
+      if (status.mode === 'paused' && previousAutonomyMode === 'running') {
+        this.printLine(`[AUTONOMY PAUSED] ${status.reason || 'Review the last task.'} Use /autonomy start to resume.`);
+      }
+      previousAutonomyMode = status.mode;
+    });
+
     bind(this.taskManager, 'bot_thought', (entry) => {
+      if (!this.verbose && entry.kind !== 'decision') return;
       const tag =
         entry.kind === 'skill'
           ? 'SKILL'
@@ -175,10 +188,12 @@ class TerminalPrompt {
     });
 
     bind(this.autoLearner, 'learned', (entry) => {
+      if (!this.verbose) return;
       const suffix = entry.reinforced ? ' (reinforced)' : '';
       this.printLine(`[LEARNED][${entry.category}]${suffix} ${entry.text}`);
     });
     bind(this.experienceBrain, 'experience', (entry) => {
+      if (!this.verbose) return;
       if (entry.kind === 'workflow') return;
       this.printLine(`[BRAIN] ${entry.tool}: reward ${entry.reward >= 0 ? '+' : ''}${entry.reward}` +
         `${entry.diamonds ? ` | earned diamonds +${entry.diamonds}` : ''}${entry.healthLost ? ` | HP lost ${entry.healthLost}` : ''}${entry.deaths ? ' | DEATH' : ''}`);
@@ -223,6 +238,74 @@ class TerminalPrompt {
     if (!line) return { handled: false };
 
     const lower = line.toLowerCase();
+    const buildControl=require('../utils/build-controls').buildControl(line);
+    if(buildControl){
+      if(buildControl==='terminate'){
+        this.autonomyDirector?.stop();
+        if(this.taskManager?.terminateAllBuilds)this.taskManager.terminateAllBuilds('Builds terminated from terminal');
+        else this.taskManager?.cancelAllTasks('Builds terminated from terminal');
+        this.printLine('Terminated active, queued and saved unfinished work. Construction is disabled until /builds enable. World blocks and saved projects were not cleared.');
+      }else{this.taskManager?.enableBuilds?.();this.printLine('Construction enabled for new requests. Terminated tasks remain cancelled; free roam stays off.');}
+      return{handled:true,command:buildControl==='terminate'?'terminatebuilds':'enablebuilds'};
+    }
+    if (/^\/setup(?:\s|$)/.test(lower)) {
+      const { setupSummary } = require('../builder/staged-schematic');
+      const store = this.taskManager?.projects;
+      const id = line.split(/\s+/)[1];
+      const project = id ? store?.get(id) : store?.recent(20).find(p => p.components.some(c => !c.supersededBy && c.data.blueprint?.staged));
+      if (!project) this.printLine('No staged schematic project found. Use /setup <projectId> after a staged inspection.');
+      else {
+        this.printLine(`Setup checklist for project ${project.id}:`);
+        for (const component of project.components.filter(c => !c.supersededBy && c.data.blueprint?.staged)) {
+          const setup = setupSummary(component.data.blueprint, component.data.origin);
+          this.printLine(`${setup.pendingCount} pending | ${JSON.stringify(setup.counts)}`);
+          for (const entry of setup.requirements) this.printLine(`  ${entry.id}: ${entry.type || entry.kind} at (${entry.position.x}, ${entry.position.y}, ${entry.position.z}) — ${entry.reason}`);
+        }
+      }
+      return { handled: true, command: 'setup' };
+    }
+    const verboseMatch = lower.match(/^\/verbose(?:\s+(on|off))?$/);
+    if (verboseMatch) {
+      if (verboseMatch[1]) this.verbose = verboseMatch[1] === 'on';
+      this.printLine(`Detailed thoughts and learning logs: ${this.verbose ? 'on' : 'off'}. Use /verbose on|off; /thoughts shows recent reasoning.`);
+      return { handled: true, command: 'verbose' };
+    }
+
+    if (['/kill', 'kill', '/emergency', 'emergency'].includes(lower)) {
+      this.taskManager?.emergencyStop?.('Emergency stop from terminal');
+      this.printLine('EMERGENCY STOP ACTIVE. Tasks, movement, connection, and API requests halted. Use /resetkill to clear it.');
+      return { handled: true, command: 'kill' };
+    }
+    if (lower === '/resetkill') {
+      this.taskManager?.clearEmergencyStop?.();
+      this.printLine('Emergency stop cleared. Use /reconnect to rejoin; saved tasks will not auto-resume.');
+      return { handled: true, command: 'resetkill' };
+    }
+    if (this.taskManager?.emergencyStopped && !['/help', 'help', '?', '/status', 'status', '/autonomy status', '/autonomy', '/quit', 'quit', '/exit', 'exit'].includes(lower)) {
+      this.printLine('Emergency stop is active. Use /resetkill before issuing commands.');
+      return { handled: true, command: 'emergency_blocked' };
+    }
+
+    const autonomyMatch = lower.match(/^\/autonomy(?:\s+(start|pause|stop|status))?$/);
+    if (autonomyMatch) {
+      const action = autonomyMatch[1] || 'status';
+      if (!this.autonomyDirector) {
+        this.printLine('Free roam is unavailable in this runtime.');
+        return { handled: true, command: 'autonomy' };
+      }
+      try {
+        const status = action === 'start' ? this.autonomyDirector.start()
+          : action === 'pause' ? this.autonomyDirector.pause()
+            : action === 'stop' ? this.autonomyDirector.stop()
+              : this.autonomyDirector.getStatus();
+        this.printLine(`Free roam: ${status.mode} | goals ${status.goalsCompleted}/${status.goalsAttempted} (limit ${status.maxGoals > 0 ? status.maxGoals : 'unlimited'}) | API requests ${status.requestsUsed}/${status.maxRequests > 0 ? status.maxRequests : 'unlimited'}${status.reason ? ` | ${status.reason}` : ''}`);
+        if (action === 'stop') this.printLine('All active and queued tasks stopped. World blocks and saved projects were not cleared.');
+        if (status.currentGoal?.task) this.printLine(`Current goal (${status.goalSource || 'local'}${status.decisionRule ? `/${status.decisionRule}` : ''}): ${status.currentGoal.task}${status.decisionReason ? ` | Why: ${status.decisionReason}` : ''}`);
+      } catch (err) {
+        this.printLine(`Free roam could not ${action}: ${err.message}`);
+      }
+      return { handled: true, command: `autonomy_${action}` };
+    }
 
     if (lower === '/help' || lower === 'help' || lower === '?') {
       this.printLine(
@@ -232,11 +315,20 @@ class TerminalPrompt {
           '  /chat <message>     Chat conversationally with the AI without stopping the active task',
           '  /status             Show connection, position, health, hunger, and active task',
           '  /inv                Show bot inventory & equipped items',
-          '  /stop               Cancel all tasks and halt movement/combat',
+          '  /stop               Stop free roam and all tasks; leave world blocks untouched',
+          '  /terminatebuilds    Cancel active/queued/saved work and disable construction across restarts',
+          '  /builds enable      Allow new construction requests without restarting cancelled tasks',
+          '  /autonomy start     Enable persistent, budgeted Survival free roam',
+          '  /autonomy pause|stop|status   Pause free roam or stop all bot work',
+          '  /kill               Latch emergency stop, disconnect, and block all API requests',
+          '  /resetkill          Clear emergency stop (then use /reconnect)',
           '  /pause              Pause current task (resumable later)',
           '  /resume             Resume paused or unfinished tasks',
           '  /rerun              Rerun the last failed or completed command',
           '  /thoughts           Show recent LLM reasoning and action decisions',
+          '  /verbose on|off     Toggle detailed thought and learning logs (default off)',
+          '  /setup [projectId]  Show saved staged schematic setup requirements',
+          '  /patterns [key]     Show verified replay patterns and version history',
           '  /skills [name]      List loaded Markdown skills (or /skills reload, /skills <name>)',
           '  /learnings          Show saved survival & shortcut lessons from learnings.md',
           '  /brain [curve|skills|voyager] Show experience stats, learning curve, Q-skills, or Voyager skills',
@@ -335,7 +427,9 @@ class TerminalPrompt {
       const hpStr = bot?.entity ? `HP ${Math.round(bot.health ?? 20)}/20 | Food ${Math.round(bot.food ?? 20)}/20` : 'offline';
 
       this.printLine(`Connection: ${conn?.status || 'unknown'} (${conn?.host}:${conn?.port} as ${conn?.username})`);
+      if (snap?.emergencyStopped) this.printLine('EMERGENCY STOP ACTIVE: /resetkill to clear; /reconnect to rejoin.');
       this.printLine(`State: ${hpStr} | Pos: ${posStr} | Model: ${this.openrouter?.getModel()}`);
+      if (this.autonomyDirector) this.printLine(`Free roam: ${this.autonomyDirector.getStatus().mode}`);
       if (snap?.activeTask) {
         this.printLine(
           `Active Task: [${snap.activeTask.status}] "${snap.activeTask.instruction}" (cycle ${snap.activeTask.progress?.cycleCount || 0})`
@@ -368,9 +462,10 @@ class TerminalPrompt {
       return { handled: true, command: 'inventory' };
     }
 
-    if (lower === '/stop' || lower === 'stop') {
+    if (lower === '/stop' || lower === 'stop' || /^clear active builds?$/.test(lower)) {
+      this.autonomyDirector?.stop();
       this.taskManager?.cancelAllTasks('Stopped from terminal');
-      this.printLine('Stopped all tasks and movement.');
+      this.printLine('Stopped free roam, tasks, and movement. World blocks and saved projects were not cleared.');
       return { handled: true, command: 'stop' };
     }
 
@@ -381,7 +476,7 @@ class TerminalPrompt {
     }
 
     if (lower === '/resume' || lower === 'resume') {
-      const resumed = this.taskManager?.resumePersistedTasks() || [];
+      const resumed = this.taskManager?.resumePersistedTasks({ manual: true }) || [];
       this.printLine(resumed.length > 0 ? `Resumed ${resumed.length} task(s).` : 'No paused or unfinished tasks found.');
       return { handled: true, command: 'resume' };
     }
@@ -419,6 +514,23 @@ class TerminalPrompt {
         }
       }
       return { handled: true, command: 'thoughts' };
+    }
+
+    if (lower === '/patterns' || lower.startsWith('/patterns ')) {
+      const cache = this.experienceBrain?.localThoughts;
+      const key = line.slice('/patterns'.length).trim();
+      if (!cache?.isEnabled?.()) {
+        this.printLine('Local pattern learning is unavailable.');
+      } else if (key) {
+        const versions = cache.listVersions(key);
+        this.printLine(versions.length ? `Pattern ${key}:` : `No pattern found for ${key}.`);
+        for (const v of versions) this.printLine(`  v${v.version} ${v.status}: ${v.successCount} success, ${v.failCount} failure; ${v.steps.map(s => s.tool).join(' -> ')}`);
+      } else {
+        const patterns = cache.listThoughts(15);
+        this.printLine(patterns.length ? `Verified patterns (${patterns.length}):` : 'No verified patterns yet.');
+        for (const p of patterns) this.printLine(`  ${p.thoughtKey} v${p.version}: ${p.successCount} success, ${p.failCount} failure; ${p.steps.map(s => s.tool).join(' -> ')}`);
+      }
+      return { handled: true, command: 'patterns' };
     }
 
     if (lower === '/skills' || lower === 'skills' || lower.startsWith('/skills ')) {
@@ -564,6 +676,14 @@ class TerminalPrompt {
     if (line.startsWith('/')) {
       this.printLine(`Unknown terminal command "${line}". Type /help for available commands.`);
       return { handled: false, command: 'unknown' };
+    }
+
+    // A bare greeting is not a gameplay objective. Reply locally so it cannot
+    // start a build or spend an AI request just to say hello.
+    if (classifyMessageIntent(line).isGreeting) {
+      const botName = this.connectionManager?.getBot?.()?.username || this.config?.minecraft?.username || 'AI_Bot';
+      this.printLine(`[CHAT] ${botName}: Hey! Give me a task, or use /chat to talk.`);
+      return { handled: true, command: 'greeting' };
     }
 
     // Terminal bare lines always run as autonomous objectives (companion chat is restricted to Minecraft chat unless /chat is explicit).

@@ -9,7 +9,8 @@ priority: 4
 
 # Schematic Selection and Compatibility
 
-1. Decide whether the request concerns a new build or an existing structure. For repair or continuation, use the saved blueprint or `planId` at its original coordinates. A similarly sized file from `list_schematics` is not evidence of the structure's original design. Do not create a new plan for a damaged house just because a file is available.
-2. For a new build, use `list_schematics` to compare local filenames, dimensions, format, `compatibility`, and `recommendedMode` with the requested style and size. The tool lists local files only; report when no suitable schematic is present.
-3. For a candidate file, use `find_flat_build_site(filename)` and then `inspect_schematic(filename, originX, originY, originZ, mode)` at that site. Check `architecture`, `unsupported`, `stateIssues`, `conflictCount`, `area`, and `materials.missing` before placing blocks. Do not clear an occupied structure to make a candidate fit.
-4. Use the returned `planId` with `build_schematic`. Keep the same file, mode, origin, and plan ID while resuming. In survival, `survival_best_effort` can leave wrong directional states; report them instead of claiming an exact build.
+1. For repair/continuation use the original saved design and coordinates. A similarly sized file is not evidence of the original structure.
+2. New build: `list_schematics({})`, select a filename matching the requested design, compare dimensions and compatibility. Report if no matching file exists.
+3. Use `find_flat_build_site({filename})` if coordinates are unknown, then `inspect_schematic({filename,originX,originY,originZ,mode:"auto"})`. Check conflicts, hazards, materials and unsupported features. Preserve occupied structures.
+4. Execute `build_schematic({planId})` with the returned planId. Keep the same file and origin. Survival best-effort placement can leave incorrect states: report those honestly.
+5. Creative `staged_creative` files: pass `staged:true` to site search and inspection. Build the structure; entities, NBT and special blocks remain saved in a setup manifest. Stop at `SCHEMATIC_SETUP_REQUIRED`. `get_schematic_setup({projectId})` or terminal `/setup` shows requirements. Never claim a functional farm or blindly repeat spawning attempts.

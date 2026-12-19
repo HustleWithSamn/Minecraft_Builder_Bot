@@ -3,6 +3,8 @@
 const crypto = require('crypto');
 const { getTaskStructureObjective, isGameplayObjective } = require('./objective');
 const { assertTaskContext, liveContext } = require('../bot/runtime-context');
+const { validateWithSchema } = require('../utils/validation');
+const { ModeToolPolicy } = require('./mode-tool-policy');
 
 function ensureEfficiencyState(progress) {
   const efficiency = (progress.efficiency && typeof progress.efficiency === 'object')
@@ -36,6 +38,7 @@ const ONE_SHOT_SETUP_TOOLS = new Set([
   'inspect_schematic',
   'find_flat_build_site',
 ]);
+const FATAL_SCHEMATIC_ERRORS = new Set(['SCHEMATIC_TOO_LARGE', 'SCHEMATIC_SOURCE_REQUIRED', 'SCHEMATIC_FEATURE_UNSUPPORTED', 'SCHEMATIC_SETUP_REQUIRED', 'CREATIVE_SITE_UNAVAILABLE']);
 
 /**
  * Executes an LLM tool-calling reasoning cycle with bounded iterations,
@@ -73,8 +76,9 @@ class ToolCaller {
       ? (toolContext.task.progress ||= {})
       : {};
     if (toolContext?.task) progress.executionContext ||= liveContext(toolContext.bot, this.config);
+    const modePolicy = new ModeToolPolicy(toolContext, this.registry);
     const efficiency = ensureEfficiencyState(progress);
-    const requestLimit = this.config?.ai?.maxRequestsPerTask ?? 40;
+    const requestLimit = this.config?.ai?.maxRequestsPerTask ?? 0;
     const observationLimit = this.config?.ai?.maxObservationCalls ?? 6;
     const structureObjective = getTaskStructureObjective(toolContext?.task);
     const providerConfig = this.openrouter.getProviderConfig?.() || this.config?.openrouter || {};
@@ -151,6 +155,8 @@ class ToolCaller {
         observationCache.clear();
         efficiency.observations = 0;
         efficiency.repeatedObservations = 0;
+        efficiency.failures = {};
+        if (efficiency.construction) efficiency.construction.failures = {};
       }
 
       if (isBuildMutation && explicitZeroBuild && !madeBuildChange) {
@@ -201,7 +207,7 @@ class ToolCaller {
         efficiency.repeatedObservations = 0;
         observationCache.clear();
       }
-      if (result?.ok === false) {
+      if (result?.ok === false && !(isBuildMutation && hasBuildDelta)) {
         const key = JSON.stringify([name, args, result.errorCode]);
         efficiency.failures[key] = (efficiency.failures[key] || 0) + 1;
         if (efficiency.failures[key] >= 3) {
@@ -228,7 +234,7 @@ class ToolCaller {
         };
       }
 
-      if (toolContext?.task?.progress?.localProjectPending) {
+      if (toolContext?.task?.progress?.localProjectPending || toolContext?.task?.progress?.localSitePreparationPending) {
         return {
           status: 'budget_exhausted',
           finalText: 'Saved work can continue locally without another model decision.',
@@ -240,7 +246,7 @@ class ToolCaller {
       if (actionObjective && efficiency.observations >= observationLimit) {
         return blocked('NO_PROGRESS', `Stopped after ${efficiency.observations} inspection calls without a successful action. Repair/build remains unverified; review the last scan and target bounds before rerunning.`);
       }
-      if (efficiency.requests >= requestLimit) {
+      if (requestLimit > 0 && efficiency.requests >= requestLimit) {
         return blocked('TASK_REQUEST_LIMIT', `Stopped at the task limit of ${requestLimit} AI requests. Objective remains incomplete.`);
       }
       if (actionObjective && efficiency.observations >= 3) {
@@ -252,6 +258,8 @@ class ToolCaller {
 
       rounds += 1;
       const outboundMessages = this._trimConversation(systemPrompt, workingMessages);
+      const modeDirective = modePolicy.directive?.();
+      if (modeDirective) outboundMessages.push({ role: 'user', content: modeDirective });
       const outboundSig = crypto
         .createHash('sha256')
         .update(JSON.stringify(outboundMessages))
@@ -264,7 +272,7 @@ class ToolCaller {
       efficiency.requests += 1;
       const completion = await this.openrouter.chatCompletion({
         messages: outboundMessages,
-        tools,
+        tools: modePolicy.tools(tools),
         // Keep 'auto' universally; providers like Meta reject tool_choice: 'none'
         toolChoice: 'auto',
         maxTokens: Math.min(efficiency.outputTokens || baseOutputTokens, maxOutputTokens),
@@ -375,6 +383,7 @@ class ToolCaller {
         };
       }
 
+      let fatalToolFailure = null;
       for (const tc of completion.toolCalls) {
         if (toolContext?.abortSignal?.aborted) {
           return {
@@ -383,6 +392,13 @@ class ToolCaller {
             executedTools,
             messages: workingMessages,
           };
+        }
+
+        if (fatalToolFailure) {
+          workingMessages.push({ role: 'tool', tool_call_id: tc.id,
+            content: JSON.stringify({ ok: false, errorCode: 'NOT_EXECUTED_AFTER_FATAL',
+              error: `Skipped because ${fatalToolFailure.errorCode} stopped this task.` }) });
+          continue;
         }
 
         if (totalToolCallsExecuted >= limit) {
@@ -411,8 +427,16 @@ class ToolCaller {
             error: tc.parseError,
           };
         } else {
+          const prepared = modePolicy.prepare(tc.name, tc.arguments);
+          if (prepared.args) tc.arguments = prepared.args;
+          const schema = this.registry.get?.(tc.name)?.parameters;
+          if (schema) {
+            const normalized = validateWithSchema(schema, tc.arguments);
+            if (normalized.valid) tc.arguments = normalized.value;
+          }
           if (this.logger) {
-            this.logger.info(`Executing tool "${tc.name}" args=${JSON.stringify(tc.arguments)}`);
+            const argsText = JSON.stringify(tc.arguments);
+            this.logger.info(`Executing tool "${tc.name}" args=${argsText?.length > 700 ? `${argsText.slice(0, 700)}... [${argsText.length} chars; output shortened]` : argsText}`);
           }
           const enrichedContext = {
             ...toolContext,
@@ -444,9 +468,11 @@ class ToolCaller {
           if (blockedReason) {
             result = { ok: false, errorCode: 'NO_PROGRESS', error: blockedReason };
           } else {
-            result = await executeCached(tc.name, tc.arguments, enrichedContext);
+            result = prepared.error || await executeCached(tc.name, tc.arguments, enrichedContext);
           }
         }
+        modePolicy.observe(tc.name, tc.arguments, result);
+        if (result?.errorCode === 'SCHEMATIC_SITE_CONFLICT') observationCache.clear();
         trackResult(tc.name, tc.arguments, result);
         if (result?.ok === false) {
           this.logger?.warn?.(`Tool "${tc.name}" blocked (${result.errorCode || 'FAILED'}): ${result.error || result.hint || 'See tool result.'}${result.suggestedProjectId ? ` Suggested saved project: ${result.suggestedProjectId}.` : ''}`);
@@ -467,7 +493,12 @@ class ToolCaller {
           tool_call_id: tc.id,
           content: this._truncateToolOutput(result),
         });
+        if (FATAL_SCHEMATIC_ERRORS.has(result?.errorCode)) {
+          fatalToolFailure = { errorCode: result.errorCode, error: result.error };
+        }
       }
+
+      if (fatalToolFailure) return blocked(fatalToolFailure.errorCode, fatalToolFailure.error);
 
       if (blockedReason) return blocked('NO_PROGRESS', blockedReason);
       if (totalToolCallsExecuted >= limit) {
@@ -555,11 +586,17 @@ class ToolCaller {
   _truncateToolOutput(result) {
     const serialized = JSON.stringify(result);
     if (serialized.length <= 10000) return serialized;
+    const progress = {};
+    for (const key of ['ok', 'tool', 'planId', 'projectId', 'componentId', 'status', 'pauseReason',
+      'remainingBlocks', 'verifiedCount', 'placedCount', 'pendingComponents', 'complete', 'errorCode']) {
+      if (result[key] !== undefined) progress[key] = result[key];
+    }
+    if (result.error) progress.error = String(result.error).slice(0, 400);
+    if (result.hint) progress.hint = String(result.hint).slice(0, 400);
     return JSON.stringify({
-      ok: result.ok,
-      tool: result.tool,
+      ...progress,
       truncated: true,
-      summary: serialized.slice(0, 9400) + '... [truncated]',
+      summary: serialized.slice(0, 8000) + '... [truncated; full plan saved locally]',
     });
   }
 }

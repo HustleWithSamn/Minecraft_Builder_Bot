@@ -1368,7 +1368,7 @@ async function executeStructureEdits(
   { operations, authorizedStructureBreak = false },
   { config, memoryManager, logger, abortSignal, allowedProtectionNames = [], expandedPlan = null } = {}
 ) {
-  const maxOpBlocks = Math.max(1500, config?.safety?.maxBuildBlocks || 2500);
+  const maxOpBlocks = Math.max(1500, Math.min(4000, config?.safety?.maxBuildBlocks || 2500));
   const { clearTargets, placeTargets, stairFlights, warnings } = expandedPlan || expandEditOperations(bot, operations, { maxOpBlocks });
   if ((clearTargets.length || placeTargets.length) && warnings.some(w => /^Skipped /i.test(w))) return { ok: false, complete: false, errorCode: 'INVALID_STRUCTURE_EDITS', error: warnings.filter(w => /^Skipped /i.test(w)).join(' '), warnings };
   if (clearTargets.length === 0 && placeTargets.length === 0) {

@@ -7,6 +7,34 @@ const path = require('path');
 const os = require('os');
 const { AutoLearner } = require('../src/memory/auto-learner');
 
+test('unsupported schematic failure does not become a retry lesson', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mc-schematic-lesson-'));
+  try {
+    const file = path.join(tmpDir, 'learnings.md');
+    const learner = new AutoLearner(file);
+    const task = { status: 'failed', instruction: 'make an iron farm from schematics',
+      errorCode: 'SCHEMATIC_FEATURE_UNSUPPORTED', errorMessage: 'Entities cannot be reproduced.' };
+    assert.equal(learner.observeTaskFailure(task), null);
+    learner.recordLesson({ category: 'failures', text: 'Task "make an iron farm from schematics" failed: inspect_schematic failed (SCHEMATIC_FEATURE_UNSUPPORTED) — check prerequisites/location before retrying.' });
+    const reloaded = new AutoLearner(file);
+    assert.ok(!reloaded.getRelevantLearnings(task.instruction, 10).some(text => text.includes('SCHEMATIC_FEATURE_UNSUPPORTED')));
+  } finally { fs.rmSync(tmpDir, { recursive: true, force: true }); }
+});
+
+test('unrelated build failures do not enter a new task prompt', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mc-lesson-scope-'));
+  try {
+    const learner = new AutoLearner(path.join(tmpDir, 'learnings.md'));
+    learner.recordLesson({ category: 'failures', text: 'When build_blueprint failed (BUILD_INCOMPLETE), fix the stone platform with edit_structure.' });
+    const unrelated = learner.getRelevantLearnings('collect oak logs', 5, { stateSnapshot: { gameMode: 'creative' } });
+    assert.ok(!unrelated.some((lesson) => lesson.includes('build_blueprint')));
+    const related = learner.getRelevantLearnings('build stone platform', 5, { stateSnapshot: { gameMode: 'creative' } });
+    assert.ok(related.some((lesson) => lesson.includes('build_blueprint')));
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
 test('deterministically verified upper floors learn locally without another AI reflection', async () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mc-local-floor-review-'));
   try {
@@ -255,6 +283,15 @@ test('AutoLearner prevents API error loops, blind self-retry rules, death spam, 
   });
   assert.equal(apiRes, null);
   assert.doesNotMatch(fs.readFileSync(mdPath, 'utf8'), /missing tags/);
+  assert.equal(learner.recordLesson({ category: 'shortcuts',
+    text: 'For "build iron farm using schematics": fastest path was edit_structure({}) -> continue_project().',
+  }), null);
+  for (const errorCode of ['CRAFT_SYNC_TIMEOUT', 'CRAFT_NOT_VERIFIED']) {
+    assert.equal(learner.observeTaskFailure({
+      status: 'failed', instruction: 'craft wooden pickaxe', errorCode,
+      errorMessage: 'Craft output was not confirmed', _toolHistory: [],
+    }), null);
+  }
 
   // 2. Mid-task self-retry (collect_blocks -> send_chat -> collect_blocks) must not teach retrying the same tool
   const review = learner.observeTaskCompletion({
@@ -270,14 +307,18 @@ test('AutoLearner prevents API error loops, blind self-retry rules, death spam, 
   assert.equal(review.recoveredFailures.length, 0);
   assert.doesNotMatch(fs.readFileSync(mdPath, 'utf8'), /When "collect_blocks" failed .* fixed it by running collect_blocks/);
 
-  // 3. Anti-loop tool outcomes are learned directly
+  // 3. A failed search alone is not proof that exploration fixes it.
   learner.observeToolOutcome({
     instruction: 'collect 8 birch_log',
     toolName: 'collect_blocks',
     args: { blockType: 'birch_log' },
     result: { ok: false, errorCode: 'NO_REACHABLE_BLOCKS', error: 'No reachable birch_log' },
   });
-  assert.match(fs.readFileSync(mdPath, 'utf8'), /explore_area/);
+  assert.doesNotMatch(fs.readFileSync(mdPath, 'utf8'), /call explore_area\(distance=32\)/);
+  assert.equal(learner.recordLesson({
+    category: 'failures',
+    text: 'When collect_blocks returns NO_REACHABLE_BLOCKS for "birch_log", call explore_area(distance=32) to move to new terrain instead of retrying the same spot.',
+  }), null);
 
   // 4. Nearby deaths in same 16x16 region deduplicate and do not crowd out shortcuts/fixes
   learner.observeSurvivalEvent({ type: 'bot_death', position: { x: -4, y: 65, z: 9 } });
@@ -293,7 +334,7 @@ test('AutoLearner prevents API error loops, blind self-retry rules, death spam, 
 
   const forBirch = reloaded.getRelevantLearnings('collect 8 birch_log', 4);
   assert.equal(forBirch.filter((l) => l.includes('Died near')).length, 1);
-  assert.ok(forBirch.some((l) => l.includes('explore_area')));
+  assert.ok(forBirch.every((l) => !l.includes('call explore_area(distance=32)')));
 
   fs.rmSync(tmpDir, { recursive: true, force: true });
 });

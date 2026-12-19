@@ -68,6 +68,15 @@ test('TerminalPrompt executes slash commands, switches model, and routes natural
   };
   fakeTaskManager.pauseCurrentTask = () => false;
   fakeTaskManager.resumePersistedTasks = () => [];
+  fakeTaskManager.emergencyStop = () => { fakeTaskManager.emergencyStopped = true; };
+  fakeTaskManager.clearEmergencyStop = () => { fakeTaskManager.emergencyStopped = false; };
+  let autonomyMode = 'off';
+  const autonomyDirector = {
+    getStatus: () => ({ mode: autonomyMode, goalsCompleted: 0, goalsAttempted: 0, requestsUsed: 0, maxRequests: 30 }),
+    start: () => { autonomyMode = 'running'; return autonomyDirector.getStatus(); },
+    pause: () => { autonomyMode = 'paused'; return autonomyDirector.getStatus(); },
+    stop: () => { autonomyMode = 'off'; return autonomyDirector.getStatus(); },
+  };
 
   const fakeChatHandler = {
     executeCommand: async ({ instruction, requestedBy }) => {
@@ -84,6 +93,7 @@ test('TerminalPrompt executes slash commands, switches model, and routes natural
     config: cfg,
     connectionManager: fakeConnectionManager,
     taskManager: fakeTaskManager,
+    autonomyDirector,
     chatHandler: fakeChatHandler,
     openrouter,
     autoLearner,
@@ -96,6 +106,8 @@ test('TerminalPrompt executes slash commands, switches model, and routes natural
   });
 
   cli.start();
+  fakeTaskManager.emit('bot_thought', { kind: 'thought', thought: 'quiet reasoning example' });
+  assert.ok(!printed.includes('quiet reasoning example'));
 
   await cli.handleLine('/status');
   assert.match(printed, /Connection: connected/);
@@ -113,13 +125,21 @@ test('TerminalPrompt executes slash commands, switches model, and routes natural
   assert.equal(routed[0].requestedBy, 'terminal');
   assert.equal(routed[0].instruction, 'collect 32 oak logs and return to base');
 
+  await cli.handleLine('hey');
+  assert.equal(routed.length, 1);
+  assert.match(printed, /\[CHAT\] AI_Bot: Hey!/);
+
   await cli.handleLine('/stop');
   assert.equal(stopCalled, true);
+  await cli.handleLine('clear active builds');
+  assert.equal(routed.length, 1, 'control request must not reach the AI as a nuke objective');
+  assert.match(printed, /World blocks and saved projects were not cleared/);
 
   await cli.handleLine('/rerun');
   assert.equal(rerunCalled, true);
   assert.match(printed, /Rerunning command/);
 
+  await cli.handleLine('/verbose on');
   await cli.handleLine('/learn Always keep torches in hotbar');
   assert.match(printed, /Saved to playbook/);
 
@@ -143,6 +163,20 @@ test('TerminalPrompt executes slash commands, switches model, and routes natural
   });
   assert.match(printed, /\[SUMMARY\] "store armor"/);
   assert.match(printed, /\[CHECK\] Verified: 1 action\(s\) succeeded\./);
+
+  await cli.handleLine('/autonomy start');
+  assert.equal(autonomyMode, 'running');
+  await cli.handleLine('/autonomy pause');
+  assert.equal(autonomyMode, 'paused');
+  await cli.handleLine('/autonomy stop');
+  assert.equal(autonomyMode, 'off');
+
+  await cli.handleLine('/kill');
+  assert.equal(fakeTaskManager.emergencyStopped, true);
+  await cli.handleLine('mine diamond');
+  assert.equal(routed.length, 1);
+  await cli.handleLine('/resetkill');
+  assert.equal(fakeTaskManager.emergencyStopped, false);
 
   await cli.handleLine('/quit');
   assert.equal(exitCalled, true);

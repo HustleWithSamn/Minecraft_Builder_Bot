@@ -49,6 +49,32 @@ function verifyTaskCompletion(task, { strictQuantity = true } = {}) {
     };
   }
 
+  const instruction = String(task?.instruction || '');
+  const returnToStart = /\b(?:return|go back|head back|come back)\s+to\s+(?:the\s+|my\s+|your\s+)?(?:start|starting\s+(?:location|position|point|place))\b/i.test(instruction) ||
+    /\b(?:return|go back|head back|come back)\s+to\s+where\s+(?:you|i|we)\s+started\b/i.test(instruction);
+  if (returnToStart) {
+    const start = task?._startSnapshot;
+    const end = task?._endSnapshot;
+    const startPos = start?.position;
+    const endPos = end?.position;
+    const hasPositions = [startPos?.x, startPos?.y, startPos?.z, endPos?.x, endPos?.y, endPos?.z]
+      .every(Number.isFinite);
+    const distance = hasPositions
+      ? Math.hypot(endPos.x - startPos.x, endPos.y - startPos.y, endPos.z - startPos.z)
+      : Infinity;
+    if (distance > 3 || (start?.dimension && end?.dimension !== start.dimension)) {
+      return {
+        ok: false,
+        verified: false,
+        errorCode: 'RETURN_NOT_VERIFIED',
+        retrySuggested: true,
+        critique: hasPositions
+          ? `Bot is ${distance.toFixed(1)} blocks from the task's starting position; return within 3 blocks before finishing.`
+          : 'The task has no observed start and end positions to verify the requested return.',
+      };
+    }
+  }
+
   const criticVerdict = new VoyagerCritic().evaluate(task, { strictQuantity });
   if (!criticVerdict.success) {
     return {

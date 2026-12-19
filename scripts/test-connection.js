@@ -8,6 +8,7 @@
 const { defaultConfig, validateConfig } = require('../src/utils/config');
 const { createLogger } = require('../src/utils/logger');
 const { BotConnectionManager } = require('../src/bot/connection');
+const mineflayer = require('mineflayer');
 
 async function main() {
   const logger = createLogger({ logDir: defaultConfig.logging.dir, level: 'info' });
@@ -18,6 +19,12 @@ async function main() {
     process.exit(1);
   }
 
+  const { version } = defaultConfig.minecraft;
+  if (version && !mineflayer.testedVersions.includes(version)) {
+    logger.error(`MC_VERSION=${version} is unsupported by this Mineflayer install (latest: ${mineflayer.latestSupportedVersion}). Set a supported protocol version only if the server accepts it.`);
+    process.exitCode = 1;
+    return;
+  }
   logger.info(
     `Testing offline connection to ${defaultConfig.minecraft.host}:${defaultConfig.minecraft.port} as "${defaultConfig.minecraft.username}"...`
   );

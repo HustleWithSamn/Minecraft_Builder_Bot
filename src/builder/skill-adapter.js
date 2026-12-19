@@ -159,7 +159,7 @@ async function listSkillGenerators() {
 }
 
 async function generateSkillBlueprint(generatorName, spec = {}, version = '1.21.11') {
-  const { generators, lint, blockstate, blockinfo, structure } = await loadSkillModules();
+  const { generators, structure } = await loadSkillModules();
   const cleanName = String(generatorName || '').trim().toLowerCase();
   const gen = generators.getGenerator(cleanName);
   if (!gen) {
@@ -182,6 +182,12 @@ async function generateSkillBlueprint(generatorName, spec = {}, version = '1.21.
     struct = rotated;
   }
 
+  return blueprintFromStructure(struct, spec, version, cleanName, 'minecraft-builder-skill');
+}
+
+// All declarative input formats share this conversion and survival item mapping.
+async function blueprintFromStructure(struct, spec, version, template, source) {
+  const { lint, blockstate, blockinfo } = await loadSkillModules();
   struct = struct.normalized();
   const lintReport = lint.lintStructure(struct, { fix: true, version });
   const bounds = struct.bounds();
@@ -210,9 +216,9 @@ async function generateSkillBlueprint(generatorName, spec = {}, version = '1.21.
     : { width: 1, height: 1, length: 1 };
 
   return {
-    name: spec.name || `${cleanName}_${dims.width}x${dims.length}`,
-    template: cleanName,
-    source: 'minecraft-builder-skill',
+    name: spec.name || `${template}_${dims.width}x${dims.length}`,
+    template,
+    source,
     dimensions: dims,
     lint: {
       ok: lintReport.ok,
@@ -231,4 +237,5 @@ module.exports = {
   listSkillGenerators,
   generateSkillBlueprint,
   blockStateToSurvivalItem,
+  blueprintFromStructure,
 };

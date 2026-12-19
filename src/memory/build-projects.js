@@ -8,7 +8,16 @@ const { scopeFor } = require('../bot/runtime-context');
 const { activeComponents, pendingComponents, componentBounds, reconcileProject, intentScore, requestedTemplates, isUnbuildableComponent } = require('./project-state');
 const canonical = value => Array.isArray(value) ? value.map(canonical) : value && typeof value === 'object' ? Object.fromEntries(Object.keys(value).sort().map(k => [k, canonical(value[k])])) : value;
 const hash = value => crypto.createHash('sha256').update(JSON.stringify(canonical(value))).digest('hex').slice(0, 24);
-const explicitNew = text => /\b(?:new|another|different|second)\s+(?:\w+\s+){0,3}(?:house|home|building|build|project|structure|site|tower|castle|bridge)|\bnew\s+one\b|\bsomewhere\s+else\b|\bstart\s+(?:over|from scratch)\b/i.test(text);
+const explicitNew = text => {
+  text = String(text || '');
+  const requests = /\b(?:new|another|different|second)\s+(?:\w+\s+){0,3}(?:house|home|building|build|project|structure|site|tower|castle|bridge)\b|\bnew\s+one\b|\bsomewhere\s+else\b|\bstart\s+(?:over|from scratch)\b/gi;
+  return [...text.matchAll(requests)].some(match => {
+    // A negative clause is a constraint, not authorization to relocate. Keep
+    // later positive clauses ("don't resume; build a new house") independent.
+    const clause = text.slice(0, match.index).split(/[.!?;,\n]|\b(?:but|however|instead)\b/i).at(-1);
+    return !/\b(?:not|never|no|don['’]?t|avoid|without)\b/i.test(clause);
+  });
+};
 const resumeRequest = text => !explicitNew(text) && !(/\b(?:mining|farming|hunting|following)\b/i.test(text) && !/\b(?:build|building|house|project)\b/i.test(text)) && /\b(?:resume|continue|restart|finish|complete|carry\s+on|go\s+on|keep\s+building|(?:make|build|finish|complete)\s+the\s+(?:rest|full)|(?:build|building)\b[^.!?]{0,100}\bagain)\b/i.test(text);
 
 class BuildProjects {
@@ -36,9 +45,15 @@ class BuildProjects {
       site: this.bounds(project) || project.site, componentCount: activeComponents(project).length, supersededCount: project.components.length - activeComponents(project).length, components: activeComponents(project).slice(-8).map(c => ({ id: c.id, kind: c.kind, name: c.data.blueprint?.name || c.kind,
         complete: c.complete === true, remainingBlocks: c.result?.remainingBlocks, blockedBy: c.result?.errorCode || null })), updatedAt: project.updatedAt };
   }
+  terminateAll(reason){
+    const ids=this.db.prepare('SELECT id FROM build_projects WHERE scope=?').all(this.scope);
+    for(const {id}of ids){const project=this.get(id);for(const c of project.components)c.data.operatorTerminated={at:new Date().toISOString(),reason};this.save(project);}
+    return ids.length;
+  }
   findResume(instruction, { dimension, version } = {}) {
     if (explicitNew(instruction)) return null;
-    const candidates = this.recent(20).filter(p => (!dimension || p.dimension === dimension) && (!version || p.version === version) && Number.isFinite(intentScore(p, instruction)));
+    const candidates = this.recent(20).filter(p => !require('../utils/build-controls').buildControl(p.instruction)&&(!dimension || p.dimension === dimension) && (!version || p.version === version) && Number.isFinite(intentScore(p, instruction))&&
+      (!p.components.some(c=>c.data.operatorTerminated)||(resumeRequest(instruction)&&(String(instruction).includes(p.id)||p.components.some(c=>c.data.filename&&String(instruction).toLowerCase().includes(c.data.filename.toLowerCase()))))));
     let unfinished = candidates.filter(p => p.status !== 'completed');
     if (!unfinished.length && resumeRequest(instruction)) unfinished = candidates;
     if (resumeRequest(instruction)) {
@@ -96,7 +111,7 @@ class BuildProjects {
   update(projectId, componentId, result, task) {
     const project = this.get(projectId); if (!project) return;
     const component = project.components.find(c => c.id === componentId); if (!component) return;
-    component.complete = result.complete === true || (result.ok === true && result.remainingBlocks === 0 && !result.failedCount);
+    component.complete = result.complete === true || (result.complete === undefined && result.ok === true && result.remainingBlocks === 0 && !result.failedCount);
     component.result = Object.fromEntries(['ok', 'complete', 'status', 'remainingBlocks', 'verifiedCount', 'placed', 'placedCount', 'clearedCount', 'failedCount', 'errorCode', 'error', 'pauseReason'].filter(k => result[k] !== undefined).map(k => [k, result[k]]));
     project.status = task ? 'unfinished' : pendingComponents(project).length === 0 ? 'completed' : 'unfinished'; this.save(project);
     if (task) { task.progress ||= {}; task.progress.projectId = project.id;
@@ -108,16 +123,20 @@ class BuildProjects {
   migrateLegacy(task, bot) {
     if (!bot?.entity) return null;
     const targets = task?.progress?.latestBlueprintTargets;
-    if (!targets?.length || targets.length > 10000) return null;
+    if (!targets?.length || targets.length > 100000) return null;
     const evidence = this.db.prepare('SELECT scope,before_json,after_json FROM brain_experiences WHERE task_id=? ORDER BY id DESC LIMIT 1').get(task.id);
     const recorded = task.progress.scope || evidence?.scope;
     if (recorded !== this.scope) return null;
     const before = JSON.parse(evidence?.before_json || '{}'), after = JSON.parse(evidence?.after_json || '{}');
     const dimension = task.progress.projectDimension || task.progress.selectedBuildSite?.dimension || after.dimension || before.dimension;
     if (!dimension || dimension !== (bot.game?.dimension || 'overworld')) return null;
-    const min = new Vec3(Math.min(...targets.map(p => p.x)), Math.min(...targets.map(p => p.y)), Math.min(...targets.map(p => p.z)));
+    const bounds = targets.reduce((box, p) => ({
+      minX: Math.min(box.minX, p.x), minY: Math.min(box.minY, p.y), minZ: Math.min(box.minZ, p.z),
+      maxX: Math.max(box.maxX, p.x), maxY: Math.max(box.maxY, p.y), maxZ: Math.max(box.maxZ, p.z),
+    }), { minX: Infinity, minY: Infinity, minZ: Infinity, maxX: -Infinity, maxY: -Infinity, maxZ: -Infinity });
+    const min = new Vec3(bounds.minX, bounds.minY, bounds.minZ);
     const blueprint = { name: 'recovered_saved_build', template: 'custom', blocks: targets.map(p => ({ dx: p.x - min.x, dy: p.y - min.y, dz: p.z - min.z, block: p.block, ...(p.item ? { item: p.item } : {}) })),
-      dimensions: { width: Math.max(...targets.map(p => p.x)) - min.x + 1, height: Math.max(...targets.map(p => p.y)) - min.y + 1, length: Math.max(...targets.map(p => p.z)) - min.z + 1 } };
+      dimensions: { width: bounds.maxX - min.x + 1, height: bounds.maxY - min.y + 1, length: bounds.maxZ - min.z + 1 } };
     return this.register(task, bot, 'blueprint', { origin: min, blueprint }).project;
   }
 }

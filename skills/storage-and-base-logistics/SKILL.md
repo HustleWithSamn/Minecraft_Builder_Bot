@@ -15,3 +15,4 @@ priority: 2
 4. **Full inventory cleanup:** When `inventorySlotsFree <= 4`, `return_to_base` and call `store_items(itemName="excess")` to deposit non-protected surplus while keeping `PROTECTED_ITEMS` (tools, armor, food, torches, crafting table, furnace).
 5. **Armor/off-hand:** `store_items(itemName="armor")` or `store_items(itemName="shield")` automatically unequips before depositing.
 6. **World notes:** Save recurring base/farm tips with `remember_fact`.
+7. **Verify transfers:** Read `deposited` or `withdrawnCount` and recheck inventory. If the count is zero or below the requested amount, retry or investigate the chest before using those items.

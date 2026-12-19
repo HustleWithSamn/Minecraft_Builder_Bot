@@ -56,6 +56,14 @@ test('a completion chat is withheld when stale flags claim missing planned block
   assert.equal(pending.ok, true); assert.equal(f.sent.length, 1);
 });
 
+test('an unverified iron farm cannot be announced as previously successful', async t => {
+  const f = fixture(t);
+  f.task.instruction = 'build an iron farm using schematics';
+  const result = await f.execute('send_chat', { message: 'Previous iron farm succeeded with 800 blocks. Rebuild there?' });
+  assert.equal(result.errorCode, 'UNVERIFIED_COMPLETION_CLAIM');
+  assert.equal(f.sent.length, 0);
+});
+
 test('executor independently rejects a model completion backed only by stale project flags', async t => {
   const f = fixture(t);
   const saved = f.store.register(f.task, f.bot, 'edit', { placeTargets: [{ x: 2, y: 65, z: 0, block: 'stone' }] });
@@ -89,7 +97,7 @@ test('occupied floor targets and mixed invalid operations cannot be counted as c
   const result = await f.execute('edit_structure', { operations: [{ op: 'floor', block: 'oak_planks', minX: 2, maxX: 2, minY: 65, maxY: 65, minZ: 0, maxZ: 0 }] });
   assert.equal(result.complete, false); assert.equal(result.remainingBlocks, 1); assert.equal(result.occupiedSkipped, 1);
   const invalid = await f.execute('edit_structure', { operations: [{ op: 'clear', x: 2, y: 65, z: 0 }, { op: 'floor', block: 'oak_planks', minX: 0, maxX: 100, minY: 65, maxY: 65, minZ: 0, maxZ: 100 }] });
-  assert.equal(invalid.errorCode, 'INVALID_STRUCTURE_EDITS'); assert.equal(f.dug.length, 0); assert.equal(f.placed.length, 0);
+  assert.equal(invalid.errorCode, 'INVALID_STRUCTURE_EDITS', JSON.stringify(invalid)); assert.equal(f.dug.length, 0); assert.equal(f.placed.length, 0);
 });
 
 test('own protected walls can be remodeled and later resumed without restoring old wall blocks', async t => {

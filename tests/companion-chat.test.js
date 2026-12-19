@@ -393,6 +393,7 @@ test('Public conversation and aliases allow chatting in-game without granting co
   const sentChats = [];
   let enqueued = 0;
   let stopped = false;
+  let emergencyStopped = false;
   const fakeBot = {
     username: 'DimpyKhurana',
     health: 20,
@@ -414,6 +415,7 @@ test('Public conversation and aliases allow chatting in-game without granting co
       cancelAllTasks: () => {
         stopped = true;
       },
+      emergencyStop: () => { emergencyStopped = true; },
       getStatusSnapshot: () => ({ activeTask: null, queuedCount: 0 }),
     },
     connectionManager: { getBot: () => fakeBot, isConnected: () => true, getStatus: () => ({ status: 'connected' }) },
@@ -450,6 +452,13 @@ test('Public conversation and aliases allow chatting in-game without granting co
   assert.equal(stopCmd.handled, false);
   assert.equal(stopCmd.reason, 'unauthorized');
   assert.equal(stopped, false);
+
+  const deniedKill = await handler.handleIncomingMessage({ username: 'suzuu', message: '@Dimpy kill' });
+  assert.equal(deniedKill.reason, 'unauthorized');
+  assert.equal(emergencyStopped, false);
+  const allowedKill = await handler.handleIncomingMessage({ username: 'Samn_7', message: '@Dimpy kill' });
+  assert.equal(allowedKill.command, 'kill');
+  assert.equal(emergencyStopped, true);
 });
 
 test('ChatHandler auto-accepts TPA from authorized players only and handles tpaccept commands', async () => {

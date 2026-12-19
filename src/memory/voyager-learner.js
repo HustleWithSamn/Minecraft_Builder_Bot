@@ -83,12 +83,9 @@ const CURRICULUM_NODES = [
   {
     key: 'stone_tools_furnace',
     tier: 3,
-    title: 'Mine 16 cobblestone and craft stone pickaxe, stone axe, stone sword, and furnace',
-    context: 'Dig stone for cobblestone, craft a stone_pickaxe, stone_axe, stone_sword, and a furnace.',
-    isSatisfied: (inv) =>
-      (['stone', 'iron', 'diamond', 'netherite'].some((t) => (inv[`${t}_pickaxe`] || 0) >= 1) && (inv.furnace || 0) >= 1) ||
-      (inv.iron_pickaxe || 0) >= 1 ||
-      (inv.diamond_pickaxe || 0) >= 1,
+    title: 'Obtain a stone pickaxe using available materials',
+    context: 'Use cobblestone already in inventory first; mine natural stone only if more is needed. A furnace can be crafted when smelting becomes necessary.',
+    isSatisfied: (inv) => ['stone', 'iron', 'diamond', 'netherite'].some((t) => (inv[`${t}_pickaxe`] || 0) >= 1),
   },
   {
     key: 'coal_fuel',
@@ -351,7 +348,15 @@ class VoyagerCritic {
       }
     }
 
-    const achievedCount = strictQuantity ? invGainForTarget : Math.max(invGainForTarget, toolReportedForTarget);
+    const currentStockForTarget = goalSpec.aliases.reduce((sum, alias) => sum + Math.max(0, Number(endInv[alias]) || 0), 0);
+    const instruction = String(task?.instruction || '');
+    const legacyStoneMilestone = task?.requestedBy === 'autonomy' &&
+      /mine\s+16\s+cobblestone\s+and\s+craft\s+stone\s+pickaxe,\s*stone\s+axe,\s*stone\s+sword,\s*and\s+furnace/i.test(instruction);
+    const autonomousStockGoal = task?.requestedBy === 'autonomy' &&
+      (legacyStoneMilestone || (['gather', 'craft', 'smelt'].includes(goalSpec.kind) &&
+        !/\band\s+(?:craft|smelt|build|place)\b/i.test(instruction)));
+    const achievedCount = autonomousStockGoal ? currentStockForTarget
+      : (strictQuantity ? invGainForTarget : Math.max(invGainForTarget, toolReportedForTarget));
     if (goalSpec.count != null && goalSpec.count > 1 && ['gather', 'craft', 'smelt'].includes(goalSpec.kind)) {
       if (achievedCount < goalSpec.count) {
         const remaining = goalSpec.count - achievedCount;
@@ -361,10 +366,23 @@ class VoyagerCritic {
           score: Number((achievedCount / goalSpec.count).toFixed(2)),
           partialDeficit: true,
           remainingCount: remaining,
-          critique: `Inventory confirms ${achievedCount}/${goalSpec.count} ${goalSpec.target} (${remaining} remaining). Tool reports claimed ${toolReportedForTarget}; continue or explain where the items went.`,
+          critique: autonomousStockGoal
+            ? `Inventory currently holds ${achievedCount}/${goalSpec.count} ${goalSpec.target} (${remaining} remaining). Continue from the available stock.`
+            : `Inventory confirms ${achievedCount}/${goalSpec.count} ${goalSpec.target} (${remaining} remaining). Tool reports claimed ${toolReportedForTarget}; continue or explain where the items went.`,
           goalSpec,
           deltas,
           verifiedSteps: [],
+        };
+      }
+    }
+    if (legacyStoneMilestone) {
+      const missing = ['stone_pickaxe', 'stone_axe', 'stone_sword', 'furnace']
+        .filter(item => (Number(endInv[item]) || 0) < 1);
+      if (missing.length > 0) {
+        return {
+          success: false, safe: !harmful, score: 0, partialDeficit: true,
+          critique: `Autonomous stone milestone still needs ${missing.join(', ')}; use current materials before mining more.`,
+          goalSpec, deltas, verifiedSteps: [],
         };
       }
     }
@@ -514,25 +532,30 @@ class VoyagerLearner extends EventEmitter {
       ...steps.map((s) => s.tool),
     ])];
     const description = `Verified ${criticResult.goalSpec.kind} workflow for "${skillName}" (${steps.map((s) => s.tool).join(' -> ')})`;
-    const codePreview = buildVoyagerCodePreview(skillName, steps);
 
     let version = 1;
     let chosenSteps = steps;
+    let chosenPreconditions = preconditions;
+    let chosenDeltas = criticResult.deltas || {};
+    let chosenDescription = description;
     let bestReward = reward;
     let avgDuration = durationMs > 0 ? durationMs : 0;
 
     if (existing) {
       const prevSteps = JSON.parse(existing.steps_json || '[]');
+      const prevPreconditions = JSON.parse(existing.preconditions_json || '{}');
+      const comparable = prevPreconditions.gameMode === preconditions.gameMode &&
+        prevPreconditions.dimension === preconditions.dimension;
+      if (!comparable) return null;
       const totalRuns = (existing.success_count || 1) + 1;
       avgDuration = existing.avg_duration_ms > 0 && durationMs > 0
         ? Math.round((existing.avg_duration_ms * existing.success_count + durationMs) / totalRuns)
         : durationMs || existing.avg_duration_ms;
 
       const isUpgrade =
-        JSON.parse(existing.preconditions_json || '{}').gameMode !== preconditions.gameMode ||
-        reward > existing.best_reward ||
         steps.length < prevSteps.length ||
-        (durationMs > 0 && existing.avg_duration_ms > 0 && durationMs < existing.avg_duration_ms * 0.85);
+        (durationMs > 0 && existing.avg_duration_ms > 0 && durationMs < existing.avg_duration_ms * 0.85 && steps.length <= prevSteps.length) ||
+        (existing.fail_count >= 2 && JSON.stringify(steps) !== JSON.stringify(prevSteps));
 
       if (isUpgrade) {
         version = existing.version + 1;
@@ -542,6 +565,9 @@ class VoyagerLearner extends EventEmitter {
         version = existing.version;
         bestReward = existing.best_reward;
         chosenSteps = prevSteps;
+        chosenPreconditions = prevPreconditions;
+        chosenDeltas = JSON.parse(existing.expected_deltas_json || '{}');
+        chosenDescription = existing.description;
       }
     }
 
@@ -551,11 +577,11 @@ class VoyagerLearner extends EventEmitter {
       const payload = {
         name: skillName,
         version,
-        description,
-        preconditions,
+        description: chosenDescription,
+        preconditions: chosenPreconditions,
         steps: chosenSteps,
-        expectedDeltas: criticResult.deltas,
-        codePreview,
+        expectedDeltas: chosenDeltas,
+        codePreview: buildVoyagerCodePreview(skillName, chosenSteps),
         updatedAt: now,
       };
       const tmp = `${skillPath}.tmp`;
@@ -594,11 +620,11 @@ class VoyagerLearner extends EventEmitter {
           scope: this.scope,
           skill_name: skillName,
           version,
-          description,
+          description: chosenDescription,
           keywords: keywords.join(' '),
-          preconditions_json: JSON.stringify(preconditions),
+          preconditions_json: JSON.stringify(chosenPreconditions),
           steps_json: JSON.stringify(chosenSteps),
-          expected_deltas_json: JSON.stringify(criticResult.deltas || {}),
+          expected_deltas_json: JSON.stringify(chosenDeltas),
           critic_score: criticResult.score,
           best_reward: bestReward,
           avg_duration_ms: avgDuration,

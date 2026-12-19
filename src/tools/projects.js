@@ -35,7 +35,10 @@ function createProjectTools({ config, memoryManager, logger }) {
         return { ok: true, complete: true, projectId: id, remainingBlocks: 0, knownComponentsComplete: true, hint: 'All saved components are complete. Check the original objective for any further requested components; do not create another building.' };
       }
       const allowedProtectionNames = project.components.filter(c => c.data.blueprint && c.data.origin).map(c => ownedZone(c.data));
+      logger?.info?.(`Continuing saved project ${id} at its recorded site (${component.kind} batch).`);
       const result = await runComponent(bot, component, { config, memoryManager, logger, abortSignal, allowedProtectionNames, project });
+      logger?.info?.(`Saved project batch: ${result.placed || 0} placed, ${result.verifiedCount ?? 'unknown'} verified, ${result.remainingBlocks ?? 'unknown'} remaining; ${result.pauseReason || result.errorCode || result.status || 'returned'}.`);
+      if (task && result.staged) task.progress.schematicSetup = result.setup;
       projects.update(id, component.id, result, task);
       const after = projects.get(id);
       let complete = pendingComponents(after).length === 0;
@@ -51,7 +54,7 @@ function createProjectTools({ config, memoryManager, logger }) {
       const flatFloorOnly = complete && isFlatFloorOnlyProject(after, task?.instruction || project.instruction);
       if (task) {
         task.progress ||= {}; task.progress.projectId = id;
-        const advanced = result.complete || result.placed > 0 || result.placedCount > 0 || result.clearedCount > 0;
+        const advanced = result.complete || result.placed > 0 || result.placedCount > 0 || result.clearedCount > 0 || result.correctedStates > 0;
         task.progress.localProjectPending = result.ok === true && !complete && Boolean(advanced);
         if (activeComponents(after).filter(c => c.kind === 'clear').every(c => c.complete)) {
           for (const state of Object.values(task.progress.clearAreaPlans || {})) state.complete = true;
@@ -68,7 +71,7 @@ function createProjectTools({ config, memoryManager, logger }) {
         if (task.id && task.status) memoryManager.saveTask(task);
       }
       return { ...result, complete, projectId: id, componentId: component.id,
-        status: complete ? 'complete' : result.ok ? 'in_progress' : 'blocked',
+        status: complete ? 'complete' : result.errorCode === 'SCHEMATIC_SETUP_REQUIRED' ? 'setup_required' : result.ok ? 'in_progress' : 'blocked',
         pendingComponents: pendingComponents(after).length,
         hint: flatFloorOnly
           ? 'Only a flat floor/base layer is built so far. Build the requested walls, doors, windows, and roof on top before claiming completion.'

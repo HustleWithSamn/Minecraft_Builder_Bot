@@ -8,8 +8,9 @@ const { clickWithinReach, checkDoorPlacement, getSupportConstraint, placeBlockSa
 const { executeStructureEdits, expandEditOperations, previewStructureEdits, isStrongArchitecturalBlock } = require('../planning/structure-inspector');
 const { projectsFor } = require('../memory/build-projects');
 const { runBlueprint } = require('../planning/project-runner');
-const { requestedTemplates, ownedZone } = require('../memory/project-state');
+const { requestedTemplates, ownedZone, schematicFarmMismatch } = require('../memory/project-state');
 const { loadSchematic } = require('../builder/schematic-library');
+const { prepareCreativeSite } = require('../planning/creative-site-preparation');
 const { findBuildSites } = require('../planning/build-site-planner');
 const { SKILL_GENERATOR_NAMES, listSkillGenerators } = require('../builder/skill-adapter');
 const { summarizeInventory } = require('./inventory');
@@ -18,6 +19,7 @@ const { verifyAdditions } = require('../planning/addition-verifier');
 const { getStructureObjective } = require('../ai/objective');
 const { validateArchitecture } = require('../builder/architecture-validator');
 const { isCreative, ensureBuildItem, reachBuildTarget, prepareCreativeBreak } = require('../bot/creative');
+const { COMPACT_SCHEMA } = require('../builder/compact-blueprint');
 const {
   sameOrigin,
   getActiveBuildSite,
@@ -82,7 +84,7 @@ function previewRollbackBatch(bot, batch) {
 function createBuildingTools({ config, memoryManager, logger }) {
   const projects = projectsFor(memoryManager, config);
   const applySavedEdits = async (bot, args, { task, abortSignal }) => {
-    const maxOpBlocks = Math.max(1500, config?.safety?.maxBuildBlocks || 2500);
+    const maxOpBlocks = Math.max(1500, Math.min(4000, config?.safety?.maxBuildBlocks || 2500));
     const expanded = expandEditOperations(bot, args.operations, { maxOpBlocks });
     if ((expanded.clearTargets.length || expanded.placeTargets.length) && expanded.warnings.some(w => /^Skipped /i.test(w))) return { ok: false, complete: false, errorCode: 'INVALID_STRUCTURE_EDITS', error: expanded.warnings.filter(w => /^Skipped /i.test(w)).join(' '), warnings: expanded.warnings };
     if (expanded.clearTargets.length === 0 && expanded.placeTargets.length === 0) {
@@ -102,6 +104,10 @@ function createBuildingTools({ config, memoryManager, logger }) {
     return { ...result, complete, ...(saved ? { projectId: saved.project.id } : {}) };
   };
   return [
+    { name: 'prepare_creative_build_site', category: 'building', timeoutMs: 180000,
+      description: 'Creative fallback when no flat site exists. Scout along a random axis, preserve existing builds, then clear natural terrain and fill a foundation in saved batches. Repeat the same filename until complete.',
+      parameters: { type: 'object', properties: { filename: { type: 'string' } }, required: ['filename'], additionalProperties: false },
+      execute: (args, context) => prepareCreativeSite(args, context, { config, memoryManager, logger }) },
     {
       name: 'add_upper_floor',
       category: 'building',
@@ -551,7 +557,7 @@ function createBuildingTools({ config, memoryManager, logger }) {
     {
       name: 'inspect_build_area',
       category: 'building',
-      description: `Inspect terrain suitability and calculate exact materials for a structure blueprint (${ALL_BUILD_TEMPLATES.join(', ')}).`,
+      description: `Inspect terrain suitability and calculate exact materials for a structure blueprint (${ALL_BUILD_TEMPLATES.join(', ')}). For compact designs use template="custom" and compact={p,l}, identical to build_blueprint.`,
       parameters: {
         type: 'object',
         properties: {
@@ -563,8 +569,8 @@ function createBuildingTools({ config, memoryManager, logger }) {
           originX: { type: 'integer' },
           originY: { type: 'integer' },
           originZ: { type: 'integer' },
-          width: { type: 'integer', minimum: 2, maximum: 64 },
-          length: { type: 'integer', minimum: 2, maximum: 64 },
+          width: { type: 'integer', minimum: 1, maximum: 64 },
+          length: { type: 'integer', minimum: 1, maximum: 64 },
           height: { type: 'integer', minimum: 1, maximum: 64 },
           radius: { type: 'integer', minimum: 2, maximum: 32 },
           facing: { type: 'string', enum: ['north', 'south', 'east', 'west'] },
@@ -577,6 +583,7 @@ function createBuildingTools({ config, memoryManager, logger }) {
           floorMaterial: { type: 'string' },
           roofMaterial: { type: 'string' },
           params: { type: 'object', additionalProperties: true },
+          compact: COMPACT_SCHEMA,
         },
         additionalProperties: false,
       },
@@ -615,7 +622,7 @@ function createBuildingTools({ config, memoryManager, logger }) {
     {
       name: 'build_blueprint',
       category: 'building',
-      description: `Generate and build any architectural structure (${ALL_BUILD_TEMPLATES.join(', ')}) with lint validation, material checking, and verification.`,
+      description: `Generate and build any architectural structure (${ALL_BUILD_TEMPLATES.join(', ')}) with lint validation, material checking, and verification. Custom designs accept either blocks or compact={p,l}; compact is data compiled into the same verified builder. It does not replace a named schematic.`,
       timeoutMs: 180000,
       parameters: {
         type: 'object',
@@ -629,8 +636,8 @@ function createBuildingTools({ config, memoryManager, logger }) {
           originX: { type: 'integer' },
           originY: { type: 'integer' },
           originZ: { type: 'integer' },
-          width: { type: 'integer', minimum: 2, maximum: 64 },
-          length: { type: 'integer', minimum: 2, maximum: 64 },
+          width: { type: 'integer', minimum: 1, maximum: 64 },
+          length: { type: 'integer', minimum: 1, maximum: 64 },
           height: { type: 'integer', minimum: 1, maximum: 64 },
           radius: { type: 'integer', minimum: 2, maximum: 32 },
           facing: { type: 'string', enum: ['north', 'south', 'east', 'west'] },
@@ -674,6 +681,8 @@ function createBuildingTools({ config, memoryManager, logger }) {
           },
           blocks: {
             type: 'array',
+            minItems: 1,
+            maxItems: 100000,
             description: 'Custom block offsets when template="custom".',
             items: {
               type: 'object',
@@ -687,7 +696,9 @@ function createBuildingTools({ config, memoryManager, logger }) {
               additionalProperties: false,
             },
           },
+          compact: COMPACT_SCHEMA,
         },
+        allOf: [{ if: { properties: { template: { const: 'custom' } }, required: ['template'] }, then: { oneOf: [{ required: ['blocks'] }, { required: ['compact'] }] } }],
         additionalProperties: false,
       },
       async execute(args, { bot, abortSignal, task }) {
@@ -772,7 +783,9 @@ function createBuildingTools({ config, memoryManager, logger }) {
 
         if (task) {
           task.progress ||= {};
-          task.progress.latestBlueprintTargets = blueprint.blocks.length <= (config?.safety?.maxBuildBlocks || 400)
+          // Large geometry lives in build_projects SQLite; keep only a small legacy
+          // inline copy so task progress does not duplicate a 100k-block design.
+          task.progress.latestBlueprintTargets = blueprint.blocks.length <= 10000
             ? blueprint.blocks.filter((b) => !b.skipPlacement).map((b) => ({
                 x: origin.x + b.dx,
                 y: origin.y + b.dy,
@@ -966,6 +979,7 @@ function createBuildingTools({ config, memoryManager, logger }) {
             type: 'string',
             description: 'Optional local .schem filename (e.g. tropica-3.schem) to auto-read width/length/height.',
           },
+          staged: { type: 'boolean', default: false, description: 'Survey for a creative structure-first schematic build with entities/configuration left pending.' },
           width: { type: 'integer', minimum: 2, maximum: 64, default: 10 },
           length: { type: 'integer', minimum: 2, maximum: 64, default: 10 },
           height: { type: 'integer', minimum: 1, maximum: 64, default: 8 },
@@ -983,6 +997,9 @@ function createBuildingTools({ config, memoryManager, logger }) {
         additionalProperties: false,
       },
       async execute(args, { bot, task, abortSignal }) {
+        const requestedFarm = schematicFarmMismatch(task?.progress?.command || task?.instruction, args.filename);
+        if (requestedFarm) return { ok: false, errorCode: 'SCHEMATIC_SOURCE_MISMATCH',
+          error: `Requested ${requestedFarm} farm, but "${args.filename}" is a different schematic. Select a file containing ${requestedFarm}_farm from list_schematics.` };
         const dimension = bot.game?.dimension || 'overworld';
         const activeSite = getActiveBuildSite({ task, memoryManager, dimension });
         if (activeSite && (activeSite.remainingBlocks === undefined || activeSite.remainingBlocks > 0) && activeSite.origin) {
@@ -1005,6 +1022,14 @@ function createBuildingTools({ config, memoryManager, logger }) {
         let siteHeight = args.height || 8;
         if (args.filename) {
           const loaded = await loadSchematic(args.filename, bot.version || '1.21.11');
+          if (!args.staged && loaded.unsupported.includes('entity or block-entity data') &&
+              /\b(?:iron|raid)[_ -]+farm(?:\b|_)/i.test(`${args.filename} ${task?.instruction || ''}`)) {
+            return {
+              ok: false,
+              errorCode: 'SCHEMATIC_FEATURE_UNSUPPORTED',
+              error: `Schematic "${args.filename}" contains ${loaded.compatibility.entityCount || 0} entities and ${loaded.compatibility.blockEntityCount || 0} block entities that the bot cannot reproduce. No build site was selected; its blocks alone would not make a functional farm.`,
+            };
+          }
           siteWidth = loaded.dimensions.width;
           siteLength = loaded.dimensions.length;
           siteHeight = loaded.dimensions.height;
@@ -1016,6 +1041,7 @@ function createBuildingTools({ config, memoryManager, logger }) {
           centerY: args.centerY ?? playerPos.y,
           centerZ: args.centerZ ?? playerPos.z,
           radius: args.radius || 48, memoryManager, abortSignal,
+          excludedSites: task?.progress?.creativeSchematic?.rejectedSites || [],
         });
         if (!report.ok) return report;
         const eligible = args.allowTerraforming ? report.sites

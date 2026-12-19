@@ -84,9 +84,9 @@ test('house repair cannot clear an existing wall block through the edit tool', a
   assert.equal(world.get(new Vec3(3, 65, 0).toString()), 'oak_planks');
 });
 
-test('blueprint builder reports unsupported cells before attempting placement', async () => {
+test('blueprint builder reports cells beyond the bounded support-path range before attempting placement', async () => {
   const { bot, config } = fixture();
-  const result = await BlueprintEngine.executeBlueprint(bot, new Vec3(2, 68, 0), {
+  const result = await BlueprintEngine.executeBlueprint(bot, new Vec3(2, 90, 0), {
     name: 'floating_test', blocks: [{ dx: 0, dy: 0, dz: 0, block: 'stone' }],
   }, { config });
   assert.equal(result.pauseReason, 'NO_REFERENCE_BLOCK');

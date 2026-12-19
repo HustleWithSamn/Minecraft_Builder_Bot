@@ -54,6 +54,9 @@ const EXPECTED_TOOLS = [
   'list_schematics',
   'inspect_schematic',
   'build_schematic',
+  'get_schematic_setup',
+  'setup_schematic',
+  'prepare_creative_build_site',
   'inspect_build_area',
   'find_flat_build_site',
   'list_build_generators',
@@ -148,9 +151,12 @@ test('DashboardServer exposes state, model switching, and chat APIs without expo
       return task;
     },
     cancelAllTasks: () => {},
+    emergencyStopped: false,
+    emergencyStop() { this.emergencyStopped = true; },
+    clearEmergencyStop() { this.emergencyStopped = false; },
     pauseCurrentTask: () => false,
     resumePersistedTasks: () => [],
-    getStatusSnapshot: () => ({ activeTask: null, queuedCount: queued.length, queue: queued, recentTasks: [] }),
+    getStatusSnapshot: () => ({ emergencyStopped: fakeTaskManager.emergencyStopped, activeTask: null, queuedCount: queued.length, queue: queued, recentTasks: [] }),
     on: () => {},
   };
   const fakeConnectionManager = {
@@ -166,12 +172,20 @@ test('DashboardServer exposes state, model switching, and chat APIs without expo
     connectionManager: fakeConnectionManager,
     memoryManager,
   });
+  let autonomyMode = 'off';
+  const autonomyDirector = {
+    getStatus: () => ({ mode: autonomyMode, goalsCompleted: 0, goalsAttempted: 0, requestsUsed: 0, maxRequests: 30 }),
+    start: () => { autonomyMode = 'running'; return autonomyDirector.getStatus(); },
+    pause: () => { autonomyMode = 'paused'; return autonomyDirector.getStatus(); },
+    stop: () => { autonomyMode = 'off'; return autonomyDirector.getStatus(); },
+  };
 
   const server = new DashboardServer({
     config: cfg,
     logger,
     connectionManager: fakeConnectionManager,
     taskManager: fakeTaskManager,
+    autonomyDirector,
     openrouter,
     memoryManager,
     chatHandler,
@@ -204,6 +218,22 @@ test('DashboardServer exposes state, model switching, and chat APIs without expo
     assert.equal(chatJson.ok, true);
     assert.equal(queued.length, 1);
     assert.equal(queued[0].instruction, 'Collect 16 oak logs');
+
+    const autonomyRes = await fetch('http://127.0.0.1:39147/api/control/autonomy/start', { method: 'POST' });
+    assert.equal((await autonomyRes.json()).data.mode, 'running');
+    assert.equal((await (await fetch('http://127.0.0.1:39147/api/autonomy')).json()).data.mode, 'running');
+    await fetch('http://127.0.0.1:39147/api/control/autonomy/stop', { method: 'POST' });
+    assert.equal(autonomyMode, 'off');
+
+    const killRes = await fetch('http://127.0.0.1:39147/api/control/emergency-stop', { method: 'POST' });
+    assert.equal((await killRes.json()).emergencyStopped, true);
+    const blocked = await fetch('http://127.0.0.1:39147/api/chat', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: 'mine diamond' }),
+    });
+    assert.equal(blocked.status, 423);
+    assert.equal(queued.length, 1);
+    const resetRes = await fetch('http://127.0.0.1:39147/api/control/emergency-reset', { method: 'POST' });
+    assert.equal((await resetRes.json()).emergencyStopped, false);
   } finally {
     await server.stop();
     memoryManager.close();

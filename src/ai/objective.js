@@ -22,7 +22,7 @@ function getStructureObjective(instruction) {
   const actionClause = text.split(/\b(?:and|then)\b|[.;]/i).slice(1)
     .some(clause => /^\s*(?:please\s+)?(?:(?:start|begin|resume|continue|restart)\s+)?(?:fix|repair|patch|finish|restore|build|construct|rebuild|add|make|install|extend|expand|upgrade|put|place)/i.test(clause));
   if (/^(what|where|why|how|list|show|tell)\b/i.test(text) && !actionClause) return null;
-  const wholeTarget = /\b(house|home|building|structure|shelter|cottage|bridge|tower|castle|schematics?)\b/i;
+  const wholeTarget = /\b(house|home|building|structure|shelter|cottage|cabin|bridge|tower|castle|platform|box|bench|arch|dome|fountain|lamppost|lighthouse|obelisk|pyramid|road|skyscraper|sphere|cylinder|cone|windmill|schematics?)\b/i;
   const addonTarget = /\b(roofs?|walls?|floors?|stairs?|staircase|storeys?|stories|ceiling|balcony|doors?|windows?|porch|ladder|rooms?|wings?|extensions?)\b/i;
   const structureTarget = wholeTarget.test(text) || addonTarget.test(text);
   const repairVerb = /\b(complete|completing|fix(?:es|ed|ing)?|repair(?:s|ed|ing)?|patch(?:es|ed|ing)?|finish(?:es|ed|ing)?|restor(?:e[sd]?|ing)|remodel(?:s|ed|ing)?)\b/i;
@@ -56,6 +56,7 @@ function isGameplayObjective(instruction) {
 }
 
 function getStructureCompletionIssue(task) {
+  if (task?.progress?.schematicSetup?.pendingCount > 0) return 'Schematic structure setup is incomplete: entities and block configuration remain pending.';
   if (task?.progress?.projectWorldVerification?.complete === false) return task.progress.projectWorldVerification.issue || 'The live project targets have not been verified.';
   if (task?.progress?.projectPendingComponents > 0) return 'The saved project still has unfinished components. Continue the same project and coordinates; do not start a new building.';
   if (Object.values(task?.progress?.clearAreaPlans || {}).some(plan => !plan.complete)) return 'Requested clearing is incomplete. Resume the same clear_area planId until every requested cell is verified clear, or report its exact blocker.';
@@ -93,7 +94,7 @@ function isVerifiedBlueprint(result) {
 }
 
 function isVerifiedSchematic(result) {
-  return result?.ok === true && result.remainingBlocks === 0 && (result.conflictCount || 0) === 0;
+  return result?.ok === true && result.complete !== false && !result.setup?.pendingCount && result.remainingBlocks === 0 && (result.conflictCount || 0) === 0;
 }
 
 module.exports = {

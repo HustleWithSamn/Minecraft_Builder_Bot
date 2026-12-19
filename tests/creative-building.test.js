@@ -17,6 +17,11 @@ const { Planner } = require('../src/ai/planner');
 const { ToolRegistry } = require('../src/tools/registry');
 const { createSchematicTools } = require('../src/tools/schematics');
 const { createMiningTools, equipBestToolForBlock } = require('../src/tools/mining');
+const { ToolCaller } = require('../src/ai/tool-caller');
+const { TaskExecutor } = require('../src/planning/executor');
+const { RecoveryEngine } = require('../src/planning/recovery');
+const { TaskManager } = require('../src/planning/task-manager');
+const { ChatHandler } = require('../src/chat/chat-handler');
 
 function fixture() {
   const bot = new EventEmitter(), world = new Map(), config = buildConfig();
@@ -25,7 +30,7 @@ function fixture() {
     entity: { position: new Vec3(0.5, 65, 0.5), velocity: new Vec3(0, 0, 0) }, health: 20, food: 20, entities: {},
     inventory: { slots, items: () => slots.slice(9, 45).filter(Boolean) }, physics: { gravity: 0.08 },
     creative: {
-      async setInventorySlot(slot, item) { slots[slot] = item; item.slot = slot; bot.granted++; },
+      async setInventorySlot(slot, item) { slots[slot] = item; if (item) item.slot = slot; bot.granted++; },
       startFlying() { bot.physics.gravity = 0; }, stopFlying() { bot.physics.gravity = 0.08; },
     }, granted: 0, walked: 0, sent: 0,
     blockAt(p) {
@@ -44,6 +49,405 @@ function fixture() {
   });
   return { bot, world, config };
 }
+
+test('tiny build prompts recover invalid schema, place exact blocks, and verify completion', async () => {
+  for (const design of [
+    { instruction: 'make a 1x1 stone platform', args: { template: 'platform', width: 1, length: 1, material: 'stone' }, expected: 1 },
+    { instruction: 'make a small wall', args: { template: 'wall', width: 3, height: 1, material: 'bricks' }, expected: 3 },
+    { instruction: 'make a hollow box', args: { template: 'box', width: 3, length: 3, height: 3, material: 'stone' }, expected: 26 },
+    { instruction: 'make a custom structure', args: { template: 'custom', blocks: JSON.stringify([
+      { dx: 0, dy: 0, dz: 0, block: 'stone' }, { dx: 0, dy: 1, dz: 0, block: 'bricks' },
+    ]) }, expected: 2 },
+  ]) {
+    const { bot, config, world } = fixture();
+    config.ai.decisionIntervalMs = 0;
+    config.ai.llmDecompose = false;
+    const registry = new ToolRegistry({ config }); registry.registerMany(createBuildingTools({ config }));
+    let requests = 0;
+    const args = { ...design.args, originX: 3, originY: 65, originZ: 0 };
+    const caller = new ToolCaller({ config, registry, openrouter: { chatCompletion: async ({ messages, tools }) => {
+      requests++;
+      assert.ok(tools.some(t => t.function.name === 'build_blueprint'), design.instruction);
+      if (requests === 1) return { toolCalls: [{ id: 'bad', name: 'build_blueprint', arguments: { ...args, blueprint: 'invented_design' } }] };
+      if (requests === 2) {
+        const failure = JSON.parse(messages.findLast(m => m.role === 'tool').content);
+        assert.equal(failure.errorCode, 'INVALID_ARGUMENTS');
+        assert.match(failure.error, /blueprint: unknown argument/);
+        assert.ok(failure.expectedArguments.properties.template);
+        assert.equal(world.size, 0, 'validation must happen before placement');
+        return { toolCalls: [{ id: 'build', name: 'build_blueprint', arguments: args }] };
+      }
+      return { content: 'Build verified complete.', toolCalls: [] };
+    } } });
+    const planner = new Planner({ config, toolCaller: caller });
+    const executor = new TaskExecutor({ config, planner, recovery: new RecoveryEngine({ config }) });
+    const connectionManager = { getBot: () => bot };
+    const taskManager = new TaskManager({ config, executor, connectionManager });
+    const handler = new ChatHandler({ config, taskManager, connectionManager });
+    const finished = new Promise(resolve => {
+      taskManager.once('task_completed', resolve);
+      taskManager.once('task_failed', resolve);
+    });
+    await handler.executeCommand({ instruction: design.instruction, requestedBy: 'terminal', mode: 'task' });
+    const task = await finished;
+    assert.equal(task.status, 'completed', `${design.instruction}: ${task.errorMessage}`);
+    assert.equal(world.size, design.expected, design.instruction);
+    if (design.args.template === 'custom') {
+      const executed = task._toolHistory.find(entry => entry.name === 'build_blueprint' && entry.ok);
+      assert.ok(Array.isArray(executed.args.blocks), 'verification and learning must receive the executed array, not its JSON encoding');
+    }
+    assert.ok(requests <= 4, `${design.instruction}: expected bounded repair and verified completion, got ${requests} requests`);
+  }
+});
+
+test('unsupported schematic preflight never clears terrain before reporting failure', async t => {
+  const fs = require('node:fs/promises'), path = require('node:path'), nbt = require('prismarine-nbt');
+  const { LIBRARY } = require('../src/builder/schematic-library');
+  const filename = `preflight-${process.pid}.schem`, file = path.join(LIBRARY, filename);
+  await fs.writeFile(file, nbt.writeUncompressed({ type: 'compound', name: 'Schematic', value: {
+    Version: { type: 'int', value: 2 }, DataVersion: { type: 'int', value: 4189 },
+    Width: { type: 'short', value: 1 }, Height: { type: 'short', value: 1 }, Length: { type: 'short', value: 1 },
+    Palette: { type: 'compound', value: { 'minecraft:stone': { type: 'int', value: 0 } } },
+    BlockData: { type: 'byteArray', value: [0] },
+    Entities: { type: 'list', value: { type: 'compound', value: [{ id: { type: 'string', value: 'minecraft:pig' } }] } },
+  } }));
+  t.after(() => fs.unlink(file));
+  const { bot, config, world } = fixture();
+  world.set(new Vec3(3, 65, 0).toString(), 'dirt');
+  let digs = 0; bot.dig = async () => { digs++; };
+  const tools = createSchematicTools({ config });
+  const inspection = await tools.find(tool => tool.name === 'inspect_schematic').execute({ filename, originX: 3, originY: 65, originZ: 0 }, { bot });
+  assert.equal(inspection.creativeBuildable, false);
+  const result = await tools.find(tool => tool.name === 'build_schematic').execute({ planId: inspection.planId, clearArea: true }, { bot });
+  assert.equal(result.ok, false);
+  assert.match(result.error, /NBT cannot be reproduced/);
+  assert.equal(digs, 0);
+  assert.equal(world.get(new Vec3(3, 65, 0).toString()), 'dirt');
+  world.clear();
+  const { MemoryManager } = require('../src/memory/memory-manager');
+  const { verifyProject } = require('../src/planning/construction-verifier');
+  const { projectsFor } = require('../src/memory/build-projects');
+  const os = require('node:os');
+  const folder = await fs.mkdtemp(path.join(os.tmpdir(), 'staged-project-'));
+  let memory = new MemoryManager(path.join(folder, 'memory.sqlite'));
+  t.after(async () => { memory.close(); await fs.rm(folder, { recursive: true, force: true }); });
+  let stagedTools = createSchematicTools({ config, memoryManager: memory });
+  const task = { id: 'staged-test', instruction: 'build from the schematic', status: 'running', progress: {} };
+  world.set(new Vec3(3, 65, 0).toString(), 'dark_oak_stairs');
+  const occupied = await stagedTools.find(t => t.name === 'inspect_schematic').execute({ filename, originX: 3, originY: 65, originZ: 0, staged: true }, { bot, task });
+  assert.equal(occupied.errorCode, 'SCHEMATIC_SITE_CONFLICT');
+  assert.equal(projectsFor(memory, config).recent().length, 0, 'an occupied preview must not lock the task to a saved project');
+  assert.equal(task.progress.projectId, undefined);
+  world.clear();
+  const beforeInspectionPosition = bot.entity.position.clone();
+  bot.entity.position = new Vec3(-80, 65, 0);
+  const staged = await stagedTools.find(t => t.name === 'inspect_schematic').execute({ filename, originX: 3, originY: 65, originZ: 0, staged: true }, { bot, task });
+  assert.equal(bot.entity.position.x, -80, 'loaded creative inspection must not fly into the build origin');
+  bot.entity.position = beforeInspectionPosition;
+  assert.equal(staged.staged, true);
+  assert.equal(staged.setup.pendingCount, 1);
+  const built = await stagedTools.find(t => t.name === 'build_schematic').execute({ planId: staged.planId }, { bot, task });
+  assert.equal(built.structureComplete, true);
+  assert.equal(built.complete, false);
+  assert.equal(built.errorCode, 'SCHEMATIC_SETUP_REQUIRED');
+  assert.equal(world.get(new Vec3(3, 65, 0).toString()), 'stone');
+  const project = projectsFor(memory, config).get(staged.projectId);
+  assert.equal(project.components[0].complete, false);
+  assert.equal(verifyProject(project, bot).complete, false);
+  memory.close(); memory = new MemoryManager(path.join(folder, 'memory.sqlite'));
+  stagedTools = createSchematicTools({ config, memoryManager: memory });
+  const checklist = await stagedTools.find(t => t.name === 'get_schematic_setup').execute({ projectId: staged.projectId, includeConfiguration: true });
+  assert.equal(checklist.pendingCount, 1);
+  assert.equal(checklist.entries[0].configuration.id, 'minecraft:pig');
+  const { createProjectTools } = require('../src/tools/projects');
+  const continued = await createProjectTools({ config, memoryManager: memory }).find(t => t.name === 'continue_project')
+    .execute({ projectId: staged.projectId }, { bot, task });
+  assert.equal(continued.structureComplete, true);
+  assert.equal(continued.complete, false);
+  assert.equal(continued.errorCode, 'SCHEMATIC_SETUP_REQUIRED');
+  project.components[0].complete = true;
+  assert.equal(verifyProject(project, bot).complete, false, 'a stale complete flag cannot erase setup requirements');
+});
+
+test('invalid custom builds and schematic modes return actionable schemas before touching the world', async () => {
+  const { bot, config, world } = fixture();
+  const registry = new ToolRegistry({ config });
+  registry.registerMany(createBuildingTools({ config }));
+  registry.registerMany(createSchematicTools({ config }));
+  for (const blocks of [undefined, []]) {
+    const result = await registry.executeTool('build_blueprint', { template: 'custom', ...(blocks ? { blocks } : {}) }, { bot });
+    assert.equal(result.errorCode, 'INVALID_ARGUMENTS');
+    assert.ok(result.expectedArguments.properties.blocks.minItems === 1);
+  }
+  const invalidMode = await registry.executeTool('inspect_schematic', {
+    filename: 'starter-cabin.schem', originX: 3, originY: 65, originZ: 0, mode: 'creative_best_effort',
+  }, { bot });
+  assert.equal(invalidMode.errorCode, 'INVALID_ARGUMENTS');
+  assert.match(invalidMode.error, /choose one of auto, strict, survival_best_effort, creative/);
+  assert.equal(world.size, 0);
+  const planner = new Planner({ config });
+  const categories = planner.selectToolCategories({ instruction: 'make a platform', stateSnapshot: { gameMode: 'creative' },
+    recoveryHint: 'Fix invalid argument', conversationHistory: [{ role: 'tool', content: '{"ok":false}' }] });
+  assert.ok(categories.includes('building'));
+  assert.ok(!categories.includes('crafting'));
+});
+
+test('staged setup requirements pause execution for manual setup without retrying', async () => {
+  const { bot, config } = fixture(); let calls = 0;
+  const executor = new TaskExecutor({ config, planner: {
+    runReasoningCycle: async () => { calls++; return { status: 'blocked', errorCode: 'SCHEMATIC_SETUP_REQUIRED',
+      finalText: 'Structure verified; entities remain pending.', executedTools: [], messages: [] }; },
+  } });
+  const task = { instruction: 'build an iron farm', status: 'running', progress: {}, plan: [{ title: 'Build structure', status: 'in_progress' }] };
+  await executor.executeTask(task, { getBot: () => bot, abortController: new AbortController() });
+  assert.equal(task.status, 'paused');
+  assert.equal(task.progress.pauseKind, 'manual');
+  assert.equal(calls, 1);
+});
+
+test('local saved-project setup handoff pauses instead of reporting task failure', async () => {
+  const { bot, config } = fixture();
+  const executor = new TaskExecutor({ config, planner: {
+    runReasoningCycle: async () => ({ status: 'budget_exhausted', localContinuation: true, messages: [],
+      executedTools: [{ name: 'continue_project', result: { ok: false, structureComplete: true,
+        errorCode: 'SCHEMATIC_SETUP_REQUIRED', error: 'Structure verified; setup remains.', setup: { pendingCount: 1510 } } }] }),
+  } });
+  const task = { instruction: 'build an iron farm', status: 'running', progress: {}, plan: [{ title: 'Build structure', status: 'in_progress' }] };
+  await executor.executeTask(task, { getBot: () => bot, abortController: new AbortController() });
+  assert.equal(task.status, 'paused', task.errorMessage);
+  assert.equal(task.errorCode, 'SCHEMATIC_SETUP_REQUIRED');
+  assert.equal(task.progress.pauseKind, 'manual');
+  assert.equal(task.progress.schematicSetup.pendingCount, 1510);
+});
+
+test('creative site fallback clears natural terrain, fills foundation gaps, and preserves structures before any edit', async t => {
+  const { bot, config, world } = fixture();
+  const readBlock = bot.blockAt;
+  bot.blockAt = p => { const block = readBlock(p); if (block.name === 'short_grass') block.boundingBox = 'empty'; return block; };
+  world.set(new Vec3(5, 64, 0).toString(), 'short_grass');
+  const { MemoryManager } = require('../src/memory/memory-manager');
+  const memoryManager = new MemoryManager(':memory:'); t.after(() => memoryManager.close());
+  const tool = createBuildingTools({ config, memoryManager }).find(t => t.name === 'prepare_creative_build_site');
+  const filename = 'starter-cabin.schem';
+  const task = { instruction: 'prepare the site', progress: { creativeSitePreparation: {
+    filename, direction: 1, hops: 1, site: { originX: 3, originY: 65, originZ: 0 },
+  } } };
+  world.set(new Vec3(3, 65, 0).toString(), 'dirt');
+  world.set(new Vec3(4, 65, 0).toString(), 'stone_bricks');
+  const blocked = await tool.execute({ filename }, { bot, task });
+  assert.equal(blocked.errorCode, 'SITE_STRUCTURE_CONFLICT');
+  assert.equal(world.get(new Vec3(3, 65, 0).toString()), 'dirt', 'preflight must preserve all terrain when a structure is found');
+  world.delete(new Vec3(4, 65, 0).toString());
+  world.set(new Vec3(4, 64, 0).toString(), 'air');
+  world.set(new Vec3(4, 63, 0).toString(), 'air');
+  const cleared = await tool.execute({ filename }, { bot, task });
+  assert.equal(cleared.clearedCount, 2);
+  const filled = await tool.execute({ filename }, { bot, task });
+  assert.equal(filled.placed, 2);
+  const ready = await tool.execute({ filename }, { bot, task });
+  assert.equal(ready.complete, true);
+  assert.equal(ready.bestSite.originX, 3);
+  assert.equal(world.get(new Vec3(4, 64, 0).toString()), 'dirt');
+  assert.equal(world.get(new Vec3(5, 64, 0).toString()), 'dirt', 'grass-covered hole must become solid ground');
+  assert.equal(world.get(new Vec3(4, 63, 0).toString()), 'air', 'level pad should not require buried shaft filling');
+});
+
+test('partially verified foundation placement continues despite NO_REFERENCE_BLOCK on other cells', async () => {
+  const { bot, config, world } = fixture();
+  world.set(new Vec3(4, 64, 0).toString(), 'air'); world.set(new Vec3(5, 64, 0).toString(), 'air');
+  const filename = 'starter-cabin.schem';
+  const task = { progress: { creativeSitePreparation: { filename, direction: 0, hops: 1, site: { originX: 3, originY: 65, originZ: 0 } } } };
+  const tool = createBuildingTools({ config }).find(t => t.name === 'prepare_creative_build_site');
+  const execute = BlueprintEngine.executeBlueprint;
+  BlueprintEngine.executeBlueprint = async () => {
+    world.set(new Vec3(4, 64, 0).toString(), 'dirt');
+    return { ok: false, placed: 10, verifiedCount: 1, failedCount: 1, pauseReason: 'NO_REFERENCE_BLOCK', errorCode: 'BUILD_INCOMPLETE' };
+  };
+  try {
+    const result = await tool.execute({ filename }, { bot, task });
+    assert.equal(result.status, 'in_progress');
+    assert.equal(result.placed, 1, 'count actual filled cells, not claimed placement packets');
+    assert.equal(result.remainingBlocks, 1);
+  } finally { BlueprintEngine.executeBlueprint = execute; }
+});
+
+test('foundation filling never repeats zero-progress batches indefinitely', async () => {
+  const { bot, config, world } = fixture();
+  world.set(new Vec3(4, 64, 0).toString(), 'air');
+  const filename = 'starter-cabin.schem';
+  const task = { progress: { creativeSitePreparation: { filename, direction: 0, hops: 1, site: { originX: 3, originY: 65, originZ: 0 } } } };
+  const tool = createBuildingTools({ config }).find(t => t.name === 'prepare_creative_build_site');
+  const execute = BlueprintEngine.executeBlueprint;
+  BlueprintEngine.executeBlueprint = async (_bot, _origin, _blueprint, options) => {
+    assert.ok(options.deadlineAt - Date.now() <= 20000);
+    assert.ok(options.maxPlacements <= 64);
+    return { ok: true, status: 'in_progress', pauseReason: 'BATCH_LIMIT', placed: 0 };
+  };
+  try {
+    assert.equal((await tool.execute({ filename }, { bot, task })).status, 'in_progress');
+    assert.equal((await tool.execute({ filename }, { bot, task })).errorCode, 'FOUNDATION_STALLED');
+  } finally { BlueprintEngine.executeBlueprint = execute; }
+});
+
+test('unsupported surface pad retries bottom-up from natural ground at the same saved site', async t => {
+  const { bot, config, world } = fixture();
+  const tool = createBuildingTools({ config }).find(tool => tool.name === 'prepare_creative_build_site');
+  const filename = 'starter-cabin.schem';
+  const task = { instruction: 'prepare site', progress: { creativeSitePreparation: {
+    filename, site: { originX: 3, originY: 65, originZ: 0 }, direction: 0, hops: 1,
+  } } };
+  world.set(new Vec3(4, 64, 0).toString(), 'air');
+  world.set(new Vec3(4, 63, 0).toString(), 'air');
+  const execute = BlueprintEngine.executeBlueprint;
+  t.after(() => { BlueprintEngine.executeBlueprint = execute; });
+  BlueprintEngine.executeBlueprint = async () => ({ ok: false, pauseReason: 'NO_REFERENCE_BLOCK', placed: 0 });
+  const first = await tool.execute({ filename }, { bot, task });
+  assert.equal(first.status, 'in_progress');
+  assert.equal(task.progress.creativeSitePreparation.supportColumns, true);
+  BlueprintEngine.executeBlueprint = execute;
+  const next = await tool.execute({ filename }, { bot, task });
+  assert.ok(next.placed > 0, JSON.stringify(next));
+  assert.equal(world.get(new Vec3(4, 63, 0).toString()), 'dirt');
+  assert.equal(world.get(new Vec3(4, 64, 0).toString()), 'dirt');
+  assert.equal(task.progress.creativeSitePreparation.site.originX, 3);
+});
+
+test('foundation column preparation clears buried short grass before trying to navigate placement', async () => {
+  const { bot, config, world } = fixture();
+  const read = bot.blockAt;
+  bot.blockAt = p => { const b = read(p); if (b.name === 'short_grass') b.boundingBox = 'empty'; return b; };
+  const filename = 'starter-cabin.schem';
+  const task = { instruction: 'prepare site', progress: { creativeSitePreparation: {
+    filename, supportColumns: true, site: { originX: 3, originY: 65, originZ: 0 }, direction: 0, hops: 1,
+  } } };
+  world.set(new Vec3(4, 64, 0).toString(), 'air');
+  world.set(new Vec3(4, 63, 0).toString(), 'short_grass');
+  const tool = createBuildingTools({ config }).find(tool => tool.name === 'prepare_creative_build_site');
+  const result = await tool.execute({ filename }, { bot, task });
+  assert.equal(result.clearedCount, 1);
+  assert.equal(world.get(new Vec3(4, 63, 0).toString()), 'air');
+  assert.notEqual(world.get(new Vec3(4, 64, 0).toString()), 'dirt', 'cover is cleared before the filling batch');
+});
+
+test('existing project resume refuses preparation before any world access', async () => {
+  const { bot, config } = fixture();
+  bot.blockAt = () => { assert.fail('must not inspect or clear a resumed site'); };
+  const tool = createBuildingTools({ config }).find(tool => tool.name === 'prepare_creative_build_site');
+  const result = await tool.execute({ filename: 'starter-cabin.schem' }, { bot, task: {
+    progress: { resumeExistingProject: true, projectId: 'saved-farm' },
+  } });
+  assert.equal(result.errorCode, 'PROJECT_SITE_LOCKED');
+});
+
+test('hopper outlet follows the clicked support face and existing wrong hoppers can be corrected', async () => {
+  for (const [facing, dir] of Object.entries({ east: [1,0,0], west: [-1,0,0], north: [0,0,-1], south: [0,0,1], down: [0,-1,0] })) {
+    const { bot, config, world } = fixture(), states = new Map();
+    const origin = new Vec3(3, 65, 0), support = origin.offset(...dir);
+    world.set(support.toString(), 'smooth_stone');
+    const read = bot.blockAt;
+    bot.blockAt = p => { const b = read(p); b.getProperties = () => states.get(b.position.toString()) || {}; return b; };
+    bot.placeBlock = async (reference, face) => {
+      const target = reference.position.plus(face);
+      world.set(target.toString(), bot.heldItem.name);
+      const actualFacing = face.x === -1 ? 'east' : face.x === 1 ? 'west' : face.z === -1 ? 'south' : face.z === 1 ? 'north' : 'down';
+      states.set(target.toString(), { facing: actualFacing, enabled: true });
+    };
+    const cell = { dx: 0, dy: 0, dz: 0, block: 'hopper', properties: { facing, enabled: 'true' } };
+    const built = await BlueprintEngine.executeBlueprint(bot, origin, { name: 'hopper_test', blocks: [cell] }, { config });
+    assert.equal(built.complete, true, `${facing}: ${built.error}`);
+    assert.equal(bot.blockAt(origin).getProperties().facing, facing);
+    if (facing === 'east') {
+      states.set(origin.toString(), { facing: 'down', enabled: true });
+      const corrected = await BlueprintEngine.correctMismatchedStates(bot, origin, [{ cell, x: origin.x, y: origin.y, z: origin.z, reason: 'Different block state' }], { config });
+      assert.equal(corrected.correctedCount, 1);
+      assert.equal(bot.blockAt(origin).getProperties().facing, 'east');
+      states.set(origin.toString(), { facing: 'down', enabled: true });
+      const { runBlueprint } = require('../src/planning/project-runner');
+      const resumed = await runBlueprint(bot, { origin, blueprint: { name: 'saved_hopper', blocks: [cell] }, mode: 'creative' }, { config });
+      assert.equal(resumed.complete, true, resumed.error);
+      assert.equal(bot.blockAt(origin).getProperties().facing, 'east');
+    }
+  }
+});
+
+test('compact designs use the existing inspect/build tools and live block verification', async () => {
+  const { bot, config, world } = fixture();
+  const registry = new ToolRegistry({ config });
+  registry.registerMany(createBuildingTools({ config }));
+  const args = { template: 'custom', originX: 3, originY: 65, originZ: 0,
+    compact: { p: { S: 'stone' }, l: [{ y: 0, rows: ['S*2~2'] }] } };
+  const task = { instruction: 'Build a small stone pad', progress: {} };
+  const preview = await registry.executeTool('inspect_build_area', args, { bot, task });
+  assert.equal(preview.ok, true, JSON.stringify(preview));
+  assert.equal(world.size, 0, 'inspection must not place blocks');
+  const result = await registry.executeTool('build_blueprint', args, { bot, task });
+  assert.equal(result.ok, true, JSON.stringify(result));
+  assert.equal(result.complete, true, JSON.stringify(result));
+  for (const x of [3, 4]) for (const z of [0, 1]) assert.equal(world.get(new Vec3(x, 65, z).toString()), 'stone');
+});
+
+test('a timed batch with verified progress and transient reach failures stays resumable', async t => {
+  const { bot, config } = fixture();
+  const read = bot.blockAt;
+  const targets = new Set(['(10, 65, 0)', '(12, 65, 0)']);
+  bot.blockAt = p => {
+    const b=read(p);
+    if (p.x>=8 && p.y>=65 && p.y<=70 && !targets.has(p.floored().toString())) return { ...b, name:'stone',boundingBox:'block' };
+    return b;
+  };
+  const realNow=Date.now; let now=1000, navigations=0;
+  Date.now=()=>now; t.after(()=>{Date.now=realNow;});
+  bot.pathfinder.goto=async()=>{if(++navigations>=3)now=7000;};
+  const result=await BlueprintEngine.executeBlueprint(bot,new Vec3(0,65,0),{
+    name:'timed_reach',blocks:[3,10,12].map(dx=>({dx,dy:0,dz:0,block:'stone'})),
+  },{config,registerStructure:false,deadlineAt:6000});
+  assert.equal(result.pauseReason,'BATCH_LIMIT',JSON.stringify(result));
+  assert.ok(result.placed>0);
+  assert.ok(result.failedCount>0);
+  assert.equal(result.ok,true,JSON.stringify(result));
+  assert.equal(result.complete,false);
+  assert.equal(result.status,'in_progress');
+  assert.equal(result.failedSample[0].errorCode,'BUILD_UNREACHABLE');
+});
+
+test('failed temporary support is not placed and destroyed again when the neighborhood is unchanged', async () => {
+  const {bot,config,world}=fixture();
+  const place=bot.placeBlock;
+  let scaffolds=0;
+  bot.placeBlock=async(ref,face)=>{
+    const target=ref.position.plus(face);
+    if(target.y===66)throw Error('simulated placement rejection');
+    scaffolds++;return place(ref,face);
+  };
+  const run=()=>{
+    bot.entity.position=new Vec3(2.5,65,2.5);
+    return BlueprintEngine.executeBlueprint(bot,new Vec3(0,66,0),{name:'unsupported_test',blocks:[{dx:0,dy:0,dz:0,block:'stone'}]},{config,registerStructure:false});
+  };
+  await run();
+  const first=scaffolds;
+  assert.ok(first>0);
+  await run();
+  assert.equal(scaffolds,first,'unchanged support failure must not churn');
+  world.set(new Vec3(0,64,0).toString(),'smooth_stone');
+  await run();
+  assert.ok(scaffolds>first,'a changed support neighborhood permits a new attempt');
+});
+
+test('isolated soul sand is reached with a multi-block temporary path and every support is removed', async () => {
+  const {bot,config,world}=fixture();
+  let tempPlaced=0,tempRemoved=0;
+  const place=bot.placeBlock,dig=bot.dig;
+  bot.placeBlock=async(ref,face)=>{if(bot.heldItem.name==='cobblestone')tempPlaced++;return place(ref,face);};
+  bot.dig=async(block)=>{if(block.name==='cobblestone')tempRemoved++;return dig(block);};
+  const result=await BlueprintEngine.executeBlueprint(bot,new Vec3(0,69,0),{
+    name:'isolated_soul_sand',blocks:[{dx:0,dy:0,dz:0,block:'soul_sand'}],
+  },{config,registerStructure:false});
+  assert.equal(result.complete,true,JSON.stringify(result));
+  assert.ok(tempPlaced>=3,'must bridge a gap larger than the old one-block fallback');
+  assert.equal(tempRemoved,tempPlaced);
+  assert.equal(world.get(new Vec3(0,69,0).toString()),'soul_sand');
+  assert.equal([...world.values()].filter(name=>name==='cobblestone').length,0);
+});
 
 test('creative material preflight ignores stack shortages but validates item catalog; survival still counts', () => {
   const { bot } = fixture(), blueprint = { blocks: Array.from({ length: 200 }, (_, dx) => ({ dx, dy: 0, dz: 0, block: 'stone' })) };
@@ -69,13 +473,44 @@ test('creative uses one reusable scratch slot and preserves existing inventory',
   assert.equal(await ensureBuildItem(bot, 'bricks'), null); assert.equal(bot.granted, 2);
 });
 
+test('creative follows its temporary material after a hotbar equip swap even with full inventory', async () => {
+  const { bot } = fixture();
+  bot.inventory.slots[36] = { name: 'diamond_sword', count: 1 };
+  await ensureBuildItem(bot, 'stone');
+  [bot.inventory.slots[36], bot.inventory.slots[37]] = [bot.inventory.slots[37], bot.inventory.slots[36]];
+  for (let i = 38; i <= 44; i++) bot.inventory.slots[i] = { name: 'dirt', count: 64 };
+  for (let i = 9; i <= 35; i++) bot.inventory.slots[i] = { name: 'dirt', count: 64 };
+  const next = await ensureBuildItem(bot, 'oak_planks');
+  assert.equal(next.slot, 36);
+  assert.equal(bot.inventory.slots[37].name, 'diamond_sword');
+});
+
 test('full inventory and server-rejected creative grants do not fake success or overwrite gear', async () => {
   const { bot } = fixture();
-  for (let i = 9; i <= 44; i++) bot.inventory.slots[i] = { name: 'dirt', count: 64 };
+  for (let i = 9; i <= 44; i++) bot.inventory.slots[i] = { name: 'diamond_sword', count: 1 };
   await assert.rejects(ensureBuildItem(bot, 'stone'), { code: 'CREATIVE_INVENTORY_FULL' });
   assert.equal(bot.granted, 0);
   bot.inventory.slots[36] = null; bot.creative.setInventorySlot = async () => {};
   await assert.rejects(ensureBuildItem(bot, 'stone'), { code: 'CREATIVE_ITEM_REJECTED' });
+});
+
+test('creative deletes plain leftovers when full and discards its moved temporary stack without drops', async () => {
+  const { discardBuildItem } = require('../src/bot/creative');
+  const { bot } = fixture();
+  for (let i = 9; i <= 44; i++) bot.inventory.slots[i] = { name: 'diamond_sword', count: 1 };
+  bot.inventory.slots[12] = { name: 'dirt', count: 64 };
+  bot.inventory.slots[13] = { name: 'stone', count: 64, nbt: { custom: true } };
+  bot.tossStack = () => { throw new Error('must never drop items'); };
+  const material = await ensureBuildItem(bot, 'oak_planks');
+  assert.equal(material.slot, 12);
+  [bot.inventory.slots[12], bot.inventory.slots[36]] = [bot.inventory.slots[36], bot.inventory.slots[12]];
+  await discardBuildItem(bot);
+  assert.equal(bot.inventory.slots[36], null);
+  assert.equal(bot.inventory.slots[12].name, 'diamond_sword');
+  assert.ok(bot.inventory.slots[13].nbt);
+  bot.game.gameMode = 'survival';
+  await discardBuildItem(bot);
+  assert.equal(bot.inventory.slots[12].name, 'diamond_sword');
 });
 
 test('flight reaches an elevated destination without ground pathfinding', async () => {

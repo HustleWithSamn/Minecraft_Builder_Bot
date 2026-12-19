@@ -1,7 +1,7 @@
 'use strict';
 
 const { getStructureObjective } = require('../ai/objective');
-const { isCreative, flyTo } = require('../bot/creative');
+const { isCreative, flyNear } = require('../bot/creative');
 const { travelToPosition } = require('../tools/movement');
 
 const DISTINCT_STRUCTURE_WORDS = [
@@ -26,6 +26,22 @@ const DISTINCT_STRUCTURE_WORDS = [
   'windmill',
   'statue',
   'portal',
+  'farm',
+  'house',
+  'cottage',
+  'barn',
+  'shop',
+  'warehouse',
+  'base',
+  'village',
+  'bunker',
+  'greenhouse',
+  'stable',
+  'dock',
+  'pier',
+  'temple',
+  'church',
+  'mansion',
 ];
 
 function sameOrigin(a, b) {
@@ -39,7 +55,7 @@ function sameOrigin(a, b) {
 }
 
 function isRelocationRequested(instruction) {
-  return /\b(new\s+(?:spot|site|location|place|plot)|somewhere\s+else|different\s+(?:spot|site|location|place|plot)|move\s+(?:the\s+)?build|start\s+over|abandon\s+(?:the\s+|this\s+)?build|cancel\s+(?:the\s+|this\s+)?build|reset\s+(?:the\s+)?build)\b/i.test(
+  return /\b(new\s+(?:spot|site|location|place|plot)|somewhere\s+else|different\s+(?:spot|site|location|place|plot)|move\s+(?:the\s+)?build|start\s+over|abandon\s+(?:the\s+|this\s+)?build|cancel\s+(?:the\s+|this\s+)?build|reset\s+(?:the\s+)?build|(?:remove|clear|delete|drop|forget|ignore)\s+(?:all\s+)?(?:active|old|previous|saved|unfinished)\s+builds?)\b/i.test(
     String(instruction || '')
   );
 }
@@ -55,6 +71,19 @@ function shouldResumePersistedBuild(task, savedSite) {
   const explicitResume = /\b(resume|continue|keep\s+building|keep\s+going|finish|complete|back\s+to)\b/i.test(instruction);
   if (!savedSite.committed) {
     return explicitResume;
+  }
+
+  // If the user explicitly specifies a new location ("here", "standing on", or different coordinates),
+  // do not force them back to the old build anchor.
+  if (/\b(right\s+here|from\s+here|here|standing\s+on|this\s+(?:spot|location|place|area))\b/i.test(instruction) && !explicitResume) {
+    return false;
+  }
+  const coordMatch = instruction.match(/(-?\d+)\s+(-?\d+)\s+(-?\d+)/);
+  if (coordMatch) {
+    const [, cx, cy, cz] = coordMatch.map(Number);
+    if (!sameOrigin({ x: cx, y: cy, z: cz }, savedSite.origin)) {
+      return false;
+    }
   }
 
   if (explicitResume) return true;
@@ -189,7 +218,8 @@ async function ensureNearBuildOrigin(bot, origin, { config = {}, abortSignal = n
   const loaded = Boolean(bot.blockAt?.(origin));
   if (isCreative(bot)) {
     if (!loaded || dist > 32) {
-      await flyTo(bot, origin.offset(0.5, 1, 0.5), {
+      await flyNear(bot, origin.offset(0.5, 2, 0.5), {
+        range: 6,
         abortSignal,
         timeoutMs: Math.min(30000, config?.safety?.toolExecutionTimeoutMs || 25000),
         maxDistance: Math.max(dist + 16, config?.safety?.maxNavigationDistance || 250),

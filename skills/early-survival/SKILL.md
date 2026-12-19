@@ -9,9 +9,12 @@ priority: 2
 
 # Early-Game Survival Loop
 
-Follow strict priority: stay alive -> eat/defend -> tools -> shelter.
+Work in survival mode only. First call `get_player_status` and `get_inventory`; if the mode is creative or adventure, report the mismatch and stop this survival workflow. Follow the user's requested scope instead of automatically progressing to every milestone.
 
-1. **Immediate vitals:** Check `health` and `food` in LIVE PLAYER STATE. If `food <= 14`, call `eat_food`; if starving with no food, call `hunt_food`; if `health <= 5` near hostiles, `flee` first.
-2. **Wood milestone:** Inspect `nearbyBlocks` for available wood (`oak_log`, `birch_log`, `spruce_log`). Run `collect_blocks("<type>_log", 8)` (if `NO_REACHABLE_BLOCKS`, call `explore_area` first). Craft planks (1 log -> 4 planks), `stick`, and `crafting_table` via `craft_item`.
-3. **Stone upgrade:** Craft `wooden_pickaxe` + `wooden_axe` if chopping lots of wood, mine `cobblestone` (`16+`), then craft `stone_pickaxe`, `stone_sword`, `stone_axe`, and `furnace`.
-4. **Base & first night:** Save coords via `save_location(name="base", category="base")`. Before nightfall, craft a `bed` (3 wool + 3 planks) or build a shelter (`inspect_build_area` + `build_blueprint(template="shelter")`) with torches.
+1. **Stay alive:** Check health, food, threats and time. Use `eat_food` when hungry and food is available. If critically hurt near hostiles, use `flee`; seek food only when safe and hunting is allowed.
+2. **Wood:** Inspect nearby trees and choose a reachable log type. Use `collect_blocks({blockType:"oak_log",count:N})` with the requested quantity or the minimum needed for the next craft. On `NO_REACHABLE_BLOCKS`, use `explore_area` once in a new direction, then re-observe. Confirm the inventory count before crafting.
+3. **Crafting:** Use `plan_crafting_dependencies` for requested items. Craft planks, sticks and a crafting table with `craft_item` only as needed; verify each inventory change.
+4. **Stone:** Craft a wooden pickaxe before mining natural `stone`. Use `collect_blocks({blockType:"stone",count:N})`; ordinary stone drops `cobblestone`. Verify cobblestone count, then craft only the requested stone tools or furnace.
+5. **Night shelter:** Save a base with `save_location` if the user wants to return. Inspect a safe footprint before `build_blueprint({template:"shelter"})`. Use `sleep_in_bed` when a bed is available; do not claim night safety until shelter or sleep is verified.
+
+Stop and report partial progress when materials, access, server permissions or a safety check block the next step. Never claim collected items from mined block counts alone.

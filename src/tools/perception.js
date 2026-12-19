@@ -3,6 +3,7 @@
 const { Vec3 } = require('vec3');
 const { evaluateSurvivalState, HOSTILE_MOB_TYPES } = require('../utils/safety');
 const { normalizeMinecraftName } = require('../utils/validation');
+const { resolveHarvestSourceBlock } = require('../utils/resource-target');
 const { detectStructureBounds, scanStructureRegion, computeSavedBlueprintRepairDiff } = require('../planning/structure-inspector');
 const { getEquippedSlots } = require('./inventory');
 const { capabilities } = require('../bot/creative');
@@ -186,6 +187,7 @@ function createPerceptionTools({ config, memoryManager }) {
           diggable: block.diggable,
           hardness: block.hardness,
           boundingBox: block.boundingBox,
+            properties: block.getProperties?.() || {},
           canDig: bot.canDigBlock(block),
           protected: protectedInfo.protected,
           protectionReason: protectedInfo.reason || null,
@@ -305,7 +307,7 @@ function createPerceptionTools({ config, memoryManager }) {
         properties: {
           blockType: {
             type: 'string',
-            description: 'Block name to find (e.g. oak_log, iron_ore, coal_ore, cobblestone, crafting_table, furnace).',
+            description: 'Block name to find (e.g. oak_log, iron_ore, coal_ore, stone, crafting_table, furnace). In Survival, cobblestone requests search natural stone, which drops cobblestone.',
           },
           maxDistance: {
             type: 'integer',
@@ -324,7 +326,7 @@ function createPerceptionTools({ config, memoryManager }) {
         additionalProperties: false,
       },
       async execute({ blockType, maxDistance = 48, count = 5 }, { bot }) {
-        const targetName = normalizeMinecraftName(blockType);
+        const targetName = resolveHarvestSourceBlock(blockType, bot);
         const candidateNames = [targetName];
         // Automatically include deepslate variant for ores
         if (targetName.endsWith('_ore') && !targetName.startsWith('deepslate_')) {
@@ -384,6 +386,7 @@ function createPerceptionTools({ config, memoryManager }) {
         return {
           ok: true,
           blockType: targetName,
+          requestedBlockType: normalizeMinecraftName(blockType),
           countFound: matches.length,
           nearest: matches[0],
           matches,

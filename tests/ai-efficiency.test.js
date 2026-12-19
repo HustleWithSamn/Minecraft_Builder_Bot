@@ -77,6 +77,15 @@ test('task request cap stops successful action loops even when cycles reset', as
   assert.equal(s.client.sessionUsage.requests, 3);
 });
 
+test('unlimited task request setting does not reject a high saved request count', async () => {
+  const s = setup(() => response('edit_structure'), { maxRequestsPerTask: 0 });
+  s.register('edit_structure', 'building', async () => ({ ok: true }));
+  s.task.progress.efficiency = { requests: 500 };
+  const result = await s.run();
+  assert.notEqual(result.errorCode, 'TASK_REQUEST_LIMIT');
+  assert.ok(s.client.sessionUsage.requests > 0);
+});
+
 test('three identical failures stop within one cycle', async () => {
   const s = setup(() => response('edit_structure'));
   s.register('edit_structure', 'building', async () => ({ ok: false, errorCode: 'NO_PATH', error: 'Unreachable' }));
@@ -98,6 +107,20 @@ test('inspection guards also cover checklist substeps', async () => {
   assert.equal(result.status, 'blocked');
   assert.equal(scans, 1);
   assert.equal(s.client.sessionUsage.requests, 1);
+});
+
+test('partial schematic batches with placed blocks do not accumulate identical failure counts', async () => {
+  let batches = 0;
+  const s = setup(() => response('build_schematic', { planId: 'saved' }));
+  s.register('build_schematic', 'building', async () => ({
+    ok: false, errorCode: 'BUILD_INCOMPLETE', error: 'Next placement needs repair',
+    placed: 1, remainingBlocks: 100 - ++batches,
+  }), { type: 'object', properties: { planId: { type: 'string' } } });
+  for (let i = 0; i < 3; i++) {
+    const result = await s.run();
+    assert.notEqual(result.status, 'blocked', result.finalText);
+  }
+  assert.ok(batches >= 3);
 });
 
 test('replanning a checklist preserves verified steps and avoids repeating them', async () => {

@@ -1,0 +1,5408 @@
+{
+  "source": "User-provided original target inventory",
+  "statusMeaning": "unverified means no claim of executable or live support",
+  "categories": [
+    {
+      "number": 1,
+      "category": "Movement and Navigation",
+      "priority": "P0",
+      "capabilities": [
+        {
+          "name": "Walking",
+          "status": "unverified"
+        },
+        {
+          "name": "Sprinting",
+          "status": "unverified"
+        },
+        {
+          "name": "Sneaking",
+          "status": "unverified"
+        },
+        {
+          "name": "Jumping",
+          "status": "unverified"
+        },
+        {
+          "name": "Automatic jumping",
+          "status": "unverified"
+        },
+        {
+          "name": "Swimming",
+          "status": "unverified"
+        },
+        {
+          "name": "Diving",
+          "status": "unverified"
+        },
+        {
+          "name": "Ladder climbing",
+          "status": "unverified"
+        },
+        {
+          "name": "Vine climbing",
+          "status": "unverified"
+        },
+        {
+          "name": "Scaffolding navigation",
+          "status": "unverified"
+        },
+        {
+          "name": "Stair navigation",
+          "status": "unverified"
+        },
+        {
+          "name": "Slab navigation",
+          "status": "unverified"
+        },
+        {
+          "name": "Fence navigation",
+          "status": "unverified"
+        },
+        {
+          "name": "Gate navigation",
+          "status": "unverified"
+        },
+        {
+          "name": "Door interaction",
+          "status": "unverified"
+        },
+        {
+          "name": "Trapdoor navigation",
+          "status": "unverified"
+        },
+        {
+          "name": "Obstacle avoidance",
+          "status": "unverified"
+        },
+        {
+          "name": "Safe falling distance calculation",
+          "status": "unverified"
+        },
+        {
+          "name": "Ravine crossing",
+          "status": "unverified"
+        },
+        {
+          "name": "Parkour",
+          "status": "unverified"
+        },
+        {
+          "name": "Gap jumping",
+          "status": "unverified"
+        },
+        {
+          "name": "Underwater navigation",
+          "status": "unverified"
+        },
+        {
+          "name": "Oxygen management",
+          "status": "unverified"
+        },
+        {
+          "name": "Boat navigation",
+          "status": "unverified"
+        },
+        {
+          "name": "Minecart transportation",
+          "status": "unverified"
+        },
+        {
+          "name": "Horse riding",
+          "status": "unverified"
+        },
+        {
+          "name": "Elytra flight",
+          "status": "unverified"
+        },
+        {
+          "name": "Firework-assisted flight",
+          "status": "unverified"
+        },
+        {
+          "name": "Creative flight",
+          "status": "unverified"
+        },
+        {
+          "name": "Three-dimensional flight pathfinding",
+          "status": "unverified"
+        },
+        {
+          "name": "Landing position selection",
+          "status": "unverified"
+        },
+        {
+          "name": "Following players",
+          "status": "unverified"
+        },
+        {
+          "name": "Returning to base",
+          "status": "unverified"
+        },
+        {
+          "name": "Waypoint navigation",
+          "status": "unverified"
+        },
+        {
+          "name": "Stuck detection",
+          "status": "unverified"
+        },
+        {
+          "name": "Stuck recovery",
+          "status": "unverified"
+        },
+        {
+          "name": "Unloaded chunk handling",
+          "status": "unverified"
+        },
+        {
+          "name": "Safe route selection",
+          "status": "unverified"
+        },
+        {
+          "name": "Dynamic obstacle avoidance",
+          "status": "unverified"
+        },
+        {
+          "name": "Nether portal navigation",
+          "status": "unverified"
+        },
+        {
+          "name": "Cross-dimensional navigation",
+          "status": "unverified"
+        },
+        {
+          "name": "Movement verification",
+          "status": "unverified"
+        },
+        {
+          "name": "Long-distance route planning",
+          "status": "unverified"
+        }
+      ],
+      "skillFile": "skills/exploration-and-navigation/SKILL.md",
+      "skillEnabled": true
+    },
+    {
+      "number": 2,
+      "category": "Environmental Awareness",
+      "priority": "P0",
+      "capabilities": [
+        {
+          "name": "Block identification",
+          "status": "unverified"
+        },
+        {
+          "name": "Block state identification",
+          "status": "unverified"
+        },
+        {
+          "name": "Entity identification",
+          "status": "unverified"
+        },
+        {
+          "name": "Hostile mob classification",
+          "status": "unverified"
+        },
+        {
+          "name": "Passive mob classification",
+          "status": "unverified"
+        },
+        {
+          "name": "Neutral mob classification",
+          "status": "unverified"
+        },
+        {
+          "name": "Biome identification",
+          "status": "unverified"
+        },
+        {
+          "name": "Weather awareness",
+          "status": "unverified"
+        },
+        {
+          "name": "Day and night awareness",
+          "status": "unverified"
+        },
+        {
+          "name": "Light-level assessment",
+          "status": "unverified"
+        },
+        {
+          "name": "Terrain height mapping",
+          "status": "unverified"
+        },
+        {
+          "name": "Cave entrance detection",
+          "status": "unverified"
+        },
+        {
+          "name": "Water detection",
+          "status": "unverified"
+        },
+        {
+          "name": "Lava detection",
+          "status": "unverified"
+        },
+        {
+          "name": "Cliff detection",
+          "status": "unverified"
+        },
+        {
+          "name": "Fall hazard detection",
+          "status": "unverified"
+        },
+        {
+          "name": "Safe standing position detection",
+          "status": "unverified"
+        },
+        {
+          "name": "Structural obstacle detection",
+          "status": "unverified"
+        },
+        {
+          "name": "Nearby resource mapping",
+          "status": "unverified"
+        },
+        {
+          "name": "Player-built structure recognition",
+          "status": "unverified"
+        },
+        {
+          "name": "Coordinate awareness",
+          "status": "unverified"
+        },
+        {
+          "name": "Orientation awareness",
+          "status": "unverified"
+        },
+        {
+          "name": "Cardinal direction identification",
+          "status": "unverified"
+        },
+        {
+          "name": "Natural terrain recognition",
+          "status": "unverified"
+        },
+        {
+          "name": "Construction recognition",
+          "status": "unverified"
+        },
+        {
+          "name": "Previously visited location recognition",
+          "status": "unverified"
+        },
+        {
+          "name": "Chunk loading awareness",
+          "status": "unverified"
+        },
+        {
+          "name": "Dimension awareness",
+          "status": "unverified"
+        },
+        {
+          "name": "Game-mode awareness",
+          "status": "unverified"
+        },
+        {
+          "name": "World border awareness",
+          "status": "unverified"
+        },
+        {
+          "name": "Environmental hazard prediction",
+          "status": "unverified"
+        },
+        {
+          "name": "Distinguishing observed facts from inferred information",
+          "status": "unverified"
+        }
+      ],
+      "skillFile": "skills/environmental-awareness/SKILL.md",
+      "skillEnabled": true
+    },
+    {
+      "number": 3,
+      "category": "Inventory Management",
+      "priority": "P0",
+      "capabilities": [
+        {
+          "name": "Inventory scanning",
+          "status": "unverified"
+        },
+        {
+          "name": "Item categorization",
+          "status": "unverified"
+        },
+        {
+          "name": "Stack management",
+          "status": "unverified"
+        },
+        {
+          "name": "Hotbar optimization",
+          "status": "unverified"
+        },
+        {
+          "name": "Tool selection",
+          "status": "unverified"
+        },
+        {
+          "name": "Armor equipping",
+          "status": "unverified"
+        },
+        {
+          "name": "Offhand management",
+          "status": "unverified"
+        },
+        {
+          "name": "Shield equipping",
+          "status": "unverified"
+        },
+        {
+          "name": "Food prioritization",
+          "status": "unverified"
+        },
+        {
+          "name": "Durability monitoring",
+          "status": "unverified"
+        },
+        {
+          "name": "Automatic tool replacement",
+          "status": "unverified"
+        },
+        {
+          "name": "Inventory capacity prediction",
+          "status": "unverified"
+        },
+        {
+          "name": "Dropped item collection",
+          "status": "unverified"
+        },
+        {
+          "name": "Safe disposal of unwanted items",
+          "status": "unverified"
+        },
+        {
+          "name": "Valuable item protection",
+          "status": "unverified"
+        },
+        {
+          "name": "Chest organization",
+          "status": "unverified"
+        },
+        {
+          "name": "Item sorting",
+          "status": "unverified"
+        },
+        {
+          "name": "Shulker box management",
+          "status": "unverified"
+        },
+        {
+          "name": "Ender chest management",
+          "status": "unverified"
+        },
+        {
+          "name": "Resource reservation",
+          "status": "unverified"
+        },
+        {
+          "name": "Project-specific inventory management",
+          "status": "unverified"
+        },
+        {
+          "name": "Preventing accidental consumption of reserved materials",
+          "status": "unverified"
+        },
+        {
+          "name": "Container interaction",
+          "status": "unverified"
+        },
+        {
+          "name": "Item transfer",
+          "status": "unverified"
+        },
+        {
+          "name": "Bulk item movement",
+          "status": "unverified"
+        },
+        {
+          "name": "Inventory synchronization",
+          "status": "unverified"
+        },
+        {
+          "name": "Missing item detection",
+          "status": "unverified"
+        },
+        {
+          "name": "Inventory state verification",
+          "status": "unverified"
+        }
+      ],
+      "skillFile": "skills/inventory-management/SKILL.md",
+      "skillEnabled": true
+    },
+    {
+      "number": 4,
+      "category": "Survival Intelligence",
+      "priority": "P0",
+      "capabilities": [
+        {
+          "name": "Hunger management",
+          "status": "unverified"
+        },
+        {
+          "name": "Health management",
+          "status": "unverified"
+        },
+        {
+          "name": "Automatic eating",
+          "status": "unverified"
+        },
+        {
+          "name": "Food nutritional value selection",
+          "status": "unverified"
+        },
+        {
+          "name": "Emergency retreat",
+          "status": "unverified"
+        },
+        {
+          "name": "Emergency shelter construction",
+          "status": "unverified"
+        },
+        {
+          "name": "Nighttime survival",
+          "status": "unverified"
+        },
+        {
+          "name": "Fire extinguishing",
+          "status": "unverified"
+        },
+        {
+          "name": "Lava escape",
+          "status": "unverified"
+        },
+        {
+          "name": "Drowning prevention",
+          "status": "unverified"
+        },
+        {
+          "name": "Suffocation escape",
+          "status": "unverified"
+        },
+        {
+          "name": "Powder snow escape",
+          "status": "unverified"
+        },
+        {
+          "name": "Poison response",
+          "status": "unverified"
+        },
+        {
+          "name": "Wither effect response",
+          "status": "unverified"
+        },
+        {
+          "name": "Fall damage prevention",
+          "status": "unverified"
+        },
+        {
+          "name": "Safe water bucket placement",
+          "status": "unverified"
+        },
+        {
+          "name": "Emergency block placement",
+          "status": "unverified"
+        },
+        {
+          "name": "Armor assessment",
+          "status": "unverified"
+        },
+        {
+          "name": "Death location tracking",
+          "status": "unverified"
+        },
+        {
+          "name": "Post-death inventory recovery",
+          "status": "unverified"
+        },
+        {
+          "name": "Spawn point management",
+          "status": "unverified"
+        },
+        {
+          "name": "Bed placement",
+          "status": "unverified"
+        },
+        {
+          "name": "Sleeping",
+          "status": "unverified"
+        },
+        {
+          "name": "Threat assessment",
+          "status": "unverified"
+        },
+        {
+          "name": "Survival risk prediction",
+          "status": "unverified"
+        },
+        {
+          "name": "Totem management",
+          "status": "unverified"
+        },
+        {
+          "name": "Safe exploration",
+          "status": "unverified"
+        },
+        {
+          "name": "Emergency food acquisition",
+          "status": "unverified"
+        },
+        {
+          "name": "Hazard-aware task cancellation",
+          "status": "unverified"
+        },
+        {
+          "name": "Resuming objectives after emergencies",
+          "status": "unverified"
+        }
+      ],
+      "skillFile": "skills/early-survival/SKILL.md",
+      "skillEnabled": true
+    },
+    {
+      "number": 5,
+      "category": "Resource Gathering",
+      "priority": "P0",
+      "capabilities": [
+        {
+          "name": "All version-supported wood types",
+          "status": "unverified"
+        },
+        {
+          "name": "Complete tree harvesting",
+          "status": "unverified"
+        },
+        {
+          "name": "Sapling collection",
+          "status": "unverified"
+        },
+        {
+          "name": "Sapling replanting",
+          "status": "unverified"
+        },
+        {
+          "name": "Stone gathering",
+          "status": "unverified"
+        },
+        {
+          "name": "Cobblestone gathering",
+          "status": "unverified"
+        },
+        {
+          "name": "Dirt gathering",
+          "status": "unverified"
+        },
+        {
+          "name": "Sand gathering",
+          "status": "unverified"
+        },
+        {
+          "name": "Gravel gathering",
+          "status": "unverified"
+        },
+        {
+          "name": "Clay gathering",
+          "status": "unverified"
+        },
+        {
+          "name": "Coal mining",
+          "status": "unverified"
+        },
+        {
+          "name": "Iron mining",
+          "status": "unverified"
+        },
+        {
+          "name": "Copper mining",
+          "status": "unverified"
+        },
+        {
+          "name": "Gold mining",
+          "status": "unverified"
+        },
+        {
+          "name": "Redstone mining",
+          "status": "unverified"
+        },
+        {
+          "name": "Lapis mining",
+          "status": "unverified"
+        },
+        {
+          "name": "Diamond mining",
+          "status": "unverified"
+        },
+        {
+          "name": "Emerald mining",
+          "status": "unverified"
+        },
+        {
+          "name": "Obsidian mining",
+          "status": "unverified"
+        },
+        {
+          "name": "Ancient debris mining",
+          "status": "unverified"
+        },
+        {
+          "name": "Quartz gathering",
+          "status": "unverified"
+        },
+        {
+          "name": "Glowstone gathering",
+          "status": "unverified"
+        },
+        {
+          "name": "Amethyst harvesting",
+          "status": "unverified"
+        },
+        {
+          "name": "Ice harvesting",
+          "status": "unverified"
+        },
+        {
+          "name": "Snow collection",
+          "status": "unverified"
+        },
+        {
+          "name": "Wool collection",
+          "status": "unverified"
+        },
+        {
+          "name": "Leather collection",
+          "status": "unverified"
+        },
+        {
+          "name": "Mob drop collection",
+          "status": "unverified"
+        },
+        {
+          "name": "Plant collection",
+          "status": "unverified"
+        },
+        {
+          "name": "Flower collection",
+          "status": "unverified"
+        },
+        {
+          "name": "Dye ingredient collection",
+          "status": "unverified"
+        },
+        {
+          "name": "Coral collection where supported",
+          "status": "unverified"
+        },
+        {
+          "name": "Resource density estimation",
+          "status": "unverified"
+        },
+        {
+          "name": "Resource deposit memory",
+          "status": "unverified"
+        },
+        {
+          "name": "Renewable resource prioritization",
+          "status": "unverified"
+        },
+        {
+          "name": "Resource acquisition planning",
+          "status": "unverified"
+        },
+        {
+          "name": "Exact quantity gathering",
+          "status": "unverified"
+        },
+        {
+          "name": "Alternative resource acquisition strategies",
+          "status": "unverified"
+        }
+      ],
+      "skillFile": "skills/mining-and-ores/SKILL.md",
+      "skillEnabled": true
+    },
+    {
+      "number": 6,
+      "category": "Mining Techniques",
+      "priority": "P0",
+      "capabilities": [
+        {
+          "name": "Tool harvest-tier validation",
+          "status": "unverified"
+        },
+        {
+          "name": "Exposed ore mining",
+          "status": "unverified"
+        },
+        {
+          "name": "Cave mining",
+          "status": "unverified"
+        },
+        {
+          "name": "Branch mining",
+          "status": "unverified"
+        },
+        {
+          "name": "Strip mining",
+          "status": "unverified"
+        },
+        {
+          "name": "Staircase mining",
+          "status": "unverified"
+        },
+        {
+          "name": "Tunnel excavation",
+          "status": "unverified"
+        },
+        {
+          "name": "Quarry excavation",
+          "status": "unverified"
+        },
+        {
+          "name": "Vein following",
+          "status": "unverified"
+        },
+        {
+          "name": "Version-aware ore distribution",
+          "status": "unverified"
+        },
+        {
+          "name": "Safe mining around lava",
+          "status": "unverified"
+        },
+        {
+          "name": "Gravel collapse prevention",
+          "status": "unverified"
+        },
+        {
+          "name": "Sand collapse prevention",
+          "status": "unverified"
+        },
+        {
+          "name": "Mining around water",
+          "status": "unverified"
+        },
+        {
+          "name": "Cave lighting",
+          "status": "unverified"
+        },
+        {
+          "name": "Underground route marking",
+          "status": "unverified"
+        },
+        {
+          "name": "Mining inventory management",
+          "status": "unverified"
+        },
+        {
+          "name": "Fortune tool selection",
+          "status": "unverified"
+        },
+        {
+          "name": "Silk Touch tool selection",
+          "status": "unverified"
+        },
+        {
+          "name": "Returning from mining expeditions",
+          "status": "unverified"
+        },
+        {
+          "name": "Protecting existing structures",
+          "status": "unverified"
+        },
+        {
+          "name": "Mining resource estimation",
+          "status": "unverified"
+        },
+        {
+          "name": "Safe shaft construction",
+          "status": "unverified"
+        },
+        {
+          "name": "Vertical excavation safety",
+          "status": "unverified"
+        },
+        {
+          "name": "Mining progress verification",
+          "status": "unverified"
+        }
+      ],
+      "skillFile": "skills/mining-and-ores/SKILL.md",
+      "skillEnabled": true
+    },
+    {
+      "number": 7,
+      "category": "Crafting and Processing",
+      "priority": "P0",
+      "capabilities": [
+        {
+          "name": "Recursive recipe resolution",
+          "status": "unverified"
+        },
+        {
+          "name": "Crafting prerequisite planning",
+          "status": "unverified"
+        },
+        {
+          "name": "Crafting table placement",
+          "status": "unverified"
+        },
+        {
+          "name": "Inventory crafting",
+          "status": "unverified"
+        },
+        {
+          "name": "Bulk crafting",
+          "status": "unverified"
+        },
+        {
+          "name": "Furnace operation",
+          "status": "unverified"
+        },
+        {
+          "name": "Blast furnace operation",
+          "status": "unverified"
+        },
+        {
+          "name": "Smoker operation",
+          "status": "unverified"
+        },
+        {
+          "name": "Fuel efficiency calculation",
+          "status": "unverified"
+        },
+        {
+          "name": "Smelting batch management",
+          "status": "unverified"
+        },
+        {
+          "name": "Stonecutter operation",
+          "status": "unverified"
+        },
+        {
+          "name": "Smithing table operation",
+          "status": "unverified"
+        },
+        {
+          "name": "Anvil operation",
+          "status": "unverified"
+        },
+        {
+          "name": "Grindstone operation",
+          "status": "unverified"
+        },
+        {
+          "name": "Loom operation",
+          "status": "unverified"
+        },
+        {
+          "name": "Cartography table operation",
+          "status": "unverified"
+        },
+        {
+          "name": "Brewing stand operation",
+          "status": "unverified"
+        },
+        {
+          "name": "Dye production",
+          "status": "unverified"
+        },
+        {
+          "name": "Concrete production",
+          "status": "unverified"
+        },
+        {
+          "name": "Glass production",
+          "status": "unverified"
+        },
+        {
+          "name": "Terracotta processing",
+          "status": "unverified"
+        },
+        {
+          "name": "Copper processing",
+          "status": "unverified"
+        },
+        {
+          "name": "Material conversion optimization",
+          "status": "unverified"
+        },
+        {
+          "name": "Recipe alternatives",
+          "status": "unverified"
+        },
+        {
+          "name": "Version-specific recipe detection",
+          "status": "unverified"
+        },
+        {
+          "name": "Recipe book awareness where supported",
+          "status": "unverified"
+        },
+        {
+          "name": "Crafting output verification",
+          "status": "unverified"
+        },
+        {
+          "name": "Ingredient shortage recovery",
+          "status": "unverified"
+        },
+        {
+          "name": "Automated crafting where supported",
+          "status": "unverified"
+        },
+        {
+          "name": "Multi-stage material production",
+          "status": "unverified"
+        }
+      ],
+      "skillFile": "skills/crafting-and-smelting/SKILL.md",
+      "skillEnabled": true
+    },
+    {
+      "number": 8,
+      "category": "Equipment Progression",
+      "priority": "P0",
+      "capabilities": [
+        {
+          "name": "Wooden tool progression",
+          "status": "unverified"
+        },
+        {
+          "name": "Stone tool progression",
+          "status": "unverified"
+        },
+        {
+          "name": "Iron tool progression",
+          "status": "unverified"
+        },
+        {
+          "name": "Diamond tool progression",
+          "status": "unverified"
+        },
+        {
+          "name": "Netherite equipment progression",
+          "status": "unverified"
+        },
+        {
+          "name": "Armor progression",
+          "status": "unverified"
+        },
+        {
+          "name": "Shield crafting",
+          "status": "unverified"
+        },
+        {
+          "name": "Bow crafting",
+          "status": "unverified"
+        },
+        {
+          "name": "Crossbow crafting",
+          "status": "unverified"
+        },
+        {
+          "name": "Fishing rod crafting",
+          "status": "unverified"
+        },
+        {
+          "name": "Tool repair",
+          "status": "unverified"
+        },
+        {
+          "name": "Equipment durability budgeting",
+          "status": "unverified"
+        },
+        {
+          "name": "Enchantment compatibility",
+          "status": "unverified"
+        },
+        {
+          "name": "Enchanting table setup",
+          "status": "unverified"
+        },
+        {
+          "name": "Bookshelf arrangement",
+          "status": "unverified"
+        },
+        {
+          "name": "Experience level management",
+          "status": "unverified"
+        },
+        {
+          "name": "Enchanted book application",
+          "status": "unverified"
+        },
+        {
+          "name": "Mending equipment maintenance",
+          "status": "unverified"
+        },
+        {
+          "name": "Objective-specific loadouts",
+          "status": "unverified"
+        },
+        {
+          "name": "Equipment comparison",
+          "status": "unverified"
+        },
+        {
+          "name": "Backup equipment management",
+          "status": "unverified"
+        },
+        {
+          "name": "Equipment replacement planning",
+          "status": "unverified"
+        }
+      ],
+      "skillFile": "skills/armor-and-offhand/SKILL.md",
+      "skillEnabled": true
+    },
+    {
+      "number": 9,
+      "category": "Combat Intelligence",
+      "priority": "P1",
+      "capabilities": [
+        {
+          "name": "Zombie combat",
+          "status": "unverified"
+        },
+        {
+          "name": "Skeleton combat",
+          "status": "unverified"
+        },
+        {
+          "name": "Creeper avoidance",
+          "status": "unverified"
+        },
+        {
+          "name": "Creeper combat",
+          "status": "unverified"
+        },
+        {
+          "name": "Spider combat",
+          "status": "unverified"
+        },
+        {
+          "name": "Cave spider combat",
+          "status": "unverified"
+        },
+        {
+          "name": "Enderman combat",
+          "status": "unverified"
+        },
+        {
+          "name": "Witch combat",
+          "status": "unverified"
+        },
+        {
+          "name": "Slime combat",
+          "status": "unverified"
+        },
+        {
+          "name": "Phantom combat",
+          "status": "unverified"
+        },
+        {
+          "name": "Pillager combat",
+          "status": "unverified"
+        },
+        {
+          "name": "Ravager combat",
+          "status": "unverified"
+        },
+        {
+          "name": "Blaze combat",
+          "status": "unverified"
+        },
+        {
+          "name": "Ghast combat",
+          "status": "unverified"
+        },
+        {
+          "name": "Piglin behavior management",
+          "status": "unverified"
+        },
+        {
+          "name": "Hoglin combat",
+          "status": "unverified"
+        },
+        {
+          "name": "Guardian combat",
+          "status": "unverified"
+        },
+        {
+          "name": "Elder Guardian combat",
+          "status": "unverified"
+        },
+        {
+          "name": "Shulker combat",
+          "status": "unverified"
+        },
+        {
+          "name": "Warden avoidance",
+          "status": "unverified"
+        },
+        {
+          "name": "Silverfish combat",
+          "status": "unverified"
+        },
+        {
+          "name": "Vex combat",
+          "status": "unverified"
+        },
+        {
+          "name": "Evoker combat",
+          "status": "unverified"
+        },
+        {
+          "name": "Wither Skeleton combat",
+          "status": "unverified"
+        },
+        {
+          "name": "Shield timing",
+          "status": "unverified"
+        },
+        {
+          "name": "Attack cooldown management",
+          "status": "unverified"
+        },
+        {
+          "name": "Critical hits",
+          "status": "unverified"
+        },
+        {
+          "name": "Ranged combat",
+          "status": "unverified"
+        },
+        {
+          "name": "Projectile dodging",
+          "status": "unverified"
+        },
+        {
+          "name": "Combat positioning",
+          "status": "unverified"
+        },
+        {
+          "name": "Multiple enemy handling",
+          "status": "unverified"
+        },
+        {
+          "name": "Retreat route planning",
+          "status": "unverified"
+        },
+        {
+          "name": "Friendly entity protection",
+          "status": "unverified"
+        },
+        {
+          "name": "Avoiding unnecessary combat",
+          "status": "unverified"
+        },
+        {
+          "name": "Combat resource management",
+          "status": "unverified"
+        },
+        {
+          "name": "Boss preparation",
+          "status": "unverified"
+        },
+        {
+          "name": "Combat outcome verification",
+          "status": "unverified"
+        }
+      ],
+      "skillFile": "skills/combat-and-survival/SKILL.md",
+      "skillEnabled": true
+    },
+    {
+      "number": 10,
+      "category": "Farming and Food Production",
+      "priority": "P1",
+      "capabilities": [
+        {
+          "name": "Wheat farming",
+          "status": "unverified"
+        },
+        {
+          "name": "Carrot farming",
+          "status": "unverified"
+        },
+        {
+          "name": "Potato farming",
+          "status": "unverified"
+        },
+        {
+          "name": "Beetroot farming",
+          "status": "unverified"
+        },
+        {
+          "name": "Pumpkin farming",
+          "status": "unverified"
+        },
+        {
+          "name": "Melon farming",
+          "status": "unverified"
+        },
+        {
+          "name": "Sugar cane farming",
+          "status": "unverified"
+        },
+        {
+          "name": "Bamboo farming",
+          "status": "unverified"
+        },
+        {
+          "name": "Cactus farming",
+          "status": "unverified"
+        },
+        {
+          "name": "Nether wart farming",
+          "status": "unverified"
+        },
+        {
+          "name": "Cocoa bean farming",
+          "status": "unverified"
+        },
+        {
+          "name": "Mushroom farming",
+          "status": "unverified"
+        },
+        {
+          "name": "Sweet berry farming",
+          "status": "unverified"
+        },
+        {
+          "name": "Glow berry farming",
+          "status": "unverified"
+        },
+        {
+          "name": "Kelp farming",
+          "status": "unverified"
+        },
+        {
+          "name": "Tree farming",
+          "status": "unverified"
+        },
+        {
+          "name": "Farmland hydration",
+          "status": "unverified"
+        },
+        {
+          "name": "Crop maturity detection",
+          "status": "unverified"
+        },
+        {
+          "name": "Harvesting",
+          "status": "unverified"
+        },
+        {
+          "name": "Replanting",
+          "status": "unverified"
+        },
+        {
+          "name": "Bone meal optimization",
+          "status": "unverified"
+        },
+        {
+          "name": "Farm layout planning",
+          "status": "unverified"
+        },
+        {
+          "name": "Fishing",
+          "status": "unverified"
+        },
+        {
+          "name": "Food cooking",
+          "status": "unverified"
+        },
+        {
+          "name": "Sustainable food production",
+          "status": "unverified"
+        },
+        {
+          "name": "Crop storage",
+          "status": "unverified"
+        },
+        {
+          "name": "Farm expansion",
+          "status": "unverified"
+        },
+        {
+          "name": "Farm maintenance",
+          "status": "unverified"
+        },
+        {
+          "name": "Production output verification",
+          "status": "unverified"
+        }
+      ],
+      "skillFile": "skills/farming-and-food-production/SKILL.md",
+      "skillEnabled": true
+    },
+    {
+      "number": 11,
+      "category": "Animal Management",
+      "priority": "P1",
+      "capabilities": [
+        {
+          "name": "Animal detection",
+          "status": "unverified"
+        },
+        {
+          "name": "Animal feeding",
+          "status": "unverified"
+        },
+        {
+          "name": "Animal breeding",
+          "status": "unverified"
+        },
+        {
+          "name": "Cow farming",
+          "status": "unverified"
+        },
+        {
+          "name": "Sheep farming",
+          "status": "unverified"
+        },
+        {
+          "name": "Chicken farming",
+          "status": "unverified"
+        },
+        {
+          "name": "Pig farming",
+          "status": "unverified"
+        },
+        {
+          "name": "Rabbit farming",
+          "status": "unverified"
+        },
+        {
+          "name": "Bee farming",
+          "status": "unverified"
+        },
+        {
+          "name": "Honey harvesting",
+          "status": "unverified"
+        },
+        {
+          "name": "Wool harvesting",
+          "status": "unverified"
+        },
+        {
+          "name": "Milking cows",
+          "status": "unverified"
+        },
+        {
+          "name": "Wolf taming",
+          "status": "unverified"
+        },
+        {
+          "name": "Cat taming",
+          "status": "unverified"
+        },
+        {
+          "name": "Horse taming",
+          "status": "unverified"
+        },
+        {
+          "name": "Donkey management",
+          "status": "unverified"
+        },
+        {
+          "name": "Mule management",
+          "status": "unverified"
+        },
+        {
+          "name": "Animal transportation",
+          "status": "unverified"
+        },
+        {
+          "name": "Lead usage",
+          "status": "unverified"
+        },
+        {
+          "name": "Animal enclosure construction",
+          "status": "unverified"
+        },
+        {
+          "name": "Population management",
+          "status": "unverified"
+        },
+        {
+          "name": "Protecting baby animals",
+          "status": "unverified"
+        },
+        {
+          "name": "Preventing animal escapes",
+          "status": "unverified"
+        },
+        {
+          "name": "Animal resource production",
+          "status": "unverified"
+        },
+        {
+          "name": "Animal habitat maintenance",
+          "status": "unverified"
+        }
+      ],
+      "skillFile": "skills/animal-management/SKILL.md",
+      "skillEnabled": false
+    },
+    {
+      "number": 12,
+      "category": "Villagers and Trading",
+      "priority": "P1",
+      "capabilities": [
+        {
+          "name": "Village discovery",
+          "status": "unverified"
+        },
+        {
+          "name": "Villager profession identification",
+          "status": "unverified"
+        },
+        {
+          "name": "Trading interface management",
+          "status": "unverified"
+        },
+        {
+          "name": "Trade profitability calculation",
+          "status": "unverified"
+        },
+        {
+          "name": "Emerald acquisition",
+          "status": "unverified"
+        },
+        {
+          "name": "Villager workstation placement",
+          "status": "unverified"
+        },
+        {
+          "name": "Profession assignment",
+          "status": "unverified"
+        },
+        {
+          "name": "Librarian trade selection",
+          "status": "unverified"
+        },
+        {
+          "name": "Villager breeding",
+          "status": "unverified"
+        },
+        {
+          "name": "Villager transportation",
+          "status": "unverified"
+        },
+        {
+          "name": "Trading hall construction",
+          "status": "unverified"
+        },
+        {
+          "name": "Villager protection",
+          "status": "unverified"
+        },
+        {
+          "name": "Zombie villager curing",
+          "status": "unverified"
+        },
+        {
+          "name": "Village lighting",
+          "status": "unverified"
+        },
+        {
+          "name": "Raid defense",
+          "status": "unverified"
+        },
+        {
+          "name": "Trade restocking awareness",
+          "status": "unverified"
+        },
+        {
+          "name": "Reputation management",
+          "status": "unverified"
+        },
+        {
+          "name": "Workstation accessibility",
+          "status": "unverified"
+        },
+        {
+          "name": "Bed assignment",
+          "status": "unverified"
+        },
+        {
+          "name": "Villager pathfinding",
+          "status": "unverified"
+        },
+        {
+          "name": "Village expansion",
+          "status": "unverified"
+        },
+        {
+          "name": "Trading system verification",
+          "status": "unverified"
+        }
+      ],
+      "skillFile": "skills/villager-trading/SKILL.md",
+      "skillEnabled": true
+    },
+    {
+      "number": 13,
+      "category": "Fundamental Construction",
+      "priority": "P0",
+      "capabilities": [
+        {
+          "name": "Single-block placement",
+          "status": "unverified"
+        },
+        {
+          "name": "Directional block placement",
+          "status": "unverified"
+        },
+        {
+          "name": "Block orientation verification",
+          "status": "unverified"
+        },
+        {
+          "name": "Stair placement",
+          "status": "unverified"
+        },
+        {
+          "name": "Stair corner placement",
+          "status": "unverified"
+        },
+        {
+          "name": "Upper slab placement",
+          "status": "unverified"
+        },
+        {
+          "name": "Lower slab placement",
+          "status": "unverified"
+        },
+        {
+          "name": "Double slab placement",
+          "status": "unverified"
+        },
+        {
+          "name": "Trapdoor orientation",
+          "status": "unverified"
+        },
+        {
+          "name": "Door orientation",
+          "status": "unverified"
+        },
+        {
+          "name": "Fence connections",
+          "status": "unverified"
+        },
+        {
+          "name": "Wall connections",
+          "status": "unverified"
+        },
+        {
+          "name": "Glass pane connections",
+          "status": "unverified"
+        },
+        {
+          "name": "Log axis orientation",
+          "status": "unverified"
+        },
+        {
+          "name": "Waterlogged block placement",
+          "status": "unverified"
+        },
+        {
+          "name": "Gravity-affected block placement",
+          "status": "unverified"
+        },
+        {
+          "name": "Torch placement",
+          "status": "unverified"
+        },
+        {
+          "name": "Lantern placement",
+          "status": "unverified"
+        },
+        {
+          "name": "Chain placement",
+          "status": "unverified"
+        },
+        {
+          "name": "Sign placement",
+          "status": "unverified"
+        },
+        {
+          "name": "Banner placement",
+          "status": "unverified"
+        },
+        {
+          "name": "Ladder placement",
+          "status": "unverified"
+        },
+        {
+          "name": "Scaffolding",
+          "status": "unverified"
+        },
+        {
+          "name": "Temporary support blocks",
+          "status": "unverified"
+        },
+        {
+          "name": "Removing temporary supports",
+          "status": "unverified"
+        },
+        {
+          "name": "Layer-by-layer construction",
+          "status": "unverified"
+        },
+        {
+          "name": "Material substitution",
+          "status": "unverified"
+        },
+        {
+          "name": "Batch block placement",
+          "status": "unverified"
+        },
+        {
+          "name": "Construction sequencing",
+          "status": "unverified"
+        },
+        {
+          "name": "Missing block detection",
+          "status": "unverified"
+        },
+        {
+          "name": "Incorrect block replacement",
+          "status": "unverified"
+        },
+        {
+          "name": "Exact block-state verification",
+          "status": "unverified"
+        },
+        {
+          "name": "Placement reach validation",
+          "status": "unverified"
+        },
+        {
+          "name": "Collision-aware construction",
+          "status": "unverified"
+        },
+        {
+          "name": "Survival-compatible placement",
+          "status": "unverified"
+        },
+        {
+          "name": "Creative-mode placement",
+          "status": "unverified"
+        },
+        {
+          "name": "Construction cleanup",
+          "status": "unverified"
+        },
+        {
+          "name": "Unintended block modification prevention",
+          "status": "unverified"
+        }
+      ],
+      "skillFile": "skills/builder-generators/SKILL.md",
+      "skillEnabled": true
+    },
+    {
+      "number": 14,
+      "category": "Terrain Preparation",
+      "priority": "P0",
+      "capabilities": [
+        {
+          "name": "Site surveying",
+          "status": "unverified"
+        },
+        {
+          "name": "Flat terrain detection",
+          "status": "unverified"
+        },
+        {
+          "name": "Foundation height calculation",
+          "status": "unverified"
+        },
+        {
+          "name": "Land clearing",
+          "status": "unverified"
+        },
+        {
+          "name": "Tree removal",
+          "status": "unverified"
+        },
+        {
+          "name": "Water drainage",
+          "status": "unverified"
+        },
+        {
+          "name": "Land filling",
+          "status": "unverified"
+        },
+        {
+          "name": "Terrain leveling",
+          "status": "unverified"
+        },
+        {
+          "name": "Slope smoothing",
+          "status": "unverified"
+        },
+        {
+          "name": "Hill excavation",
+          "status": "unverified"
+        },
+        {
+          "name": "Underground excavation",
+          "status": "unverified"
+        },
+        {
+          "name": "Retaining walls",
+          "status": "unverified"
+        },
+        {
+          "name": "Artificial island construction",
+          "status": "unverified"
+        },
+        {
+          "name": "Terraforming",
+          "status": "unverified"
+        },
+        {
+          "name": "Natural terrain preservation",
+          "status": "unverified"
+        },
+        {
+          "name": "Building footprint selection",
+          "status": "unverified"
+        },
+        {
+          "name": "Foundation suitability",
+          "status": "unverified"
+        },
+        {
+          "name": "Protected-zone detection",
+          "status": "unverified"
+        },
+        {
+          "name": "Terrain restoration",
+          "status": "unverified"
+        },
+        {
+          "name": "Terrain collision detection",
+          "status": "unverified"
+        },
+        {
+          "name": "Excavation volume calculation",
+          "status": "unverified"
+        },
+        {
+          "name": "Fill material estimation",
+          "status": "unverified"
+        },
+        {
+          "name": "Terrain-aware foundation adaptation",
+          "status": "unverified"
+        },
+        {
+          "name": "Preserving nearby structures",
+          "status": "unverified"
+        }
+      ],
+      "skillFile": "skills/terrain-preparation/SKILL.md",
+      "skillEnabled": true
+    },
+    {
+      "number": 15,
+      "category": "Geometry and Spatial Intelligence",
+      "priority": "P0",
+      "capabilities": [
+        {
+          "name": "Coordinate transformations",
+          "status": "unverified"
+        },
+        {
+          "name": "Relative coordinate calculation",
+          "status": "unverified"
+        },
+        {
+          "name": "Absolute coordinate calculation",
+          "status": "unverified"
+        },
+        {
+          "name": "Bounding box calculation",
+          "status": "unverified"
+        },
+        {
+          "name": "Blueprint rotation",
+          "status": "unverified"
+        },
+        {
+          "name": "Blueprint mirroring",
+          "status": "unverified"
+        },
+        {
+          "name": "Symmetry",
+          "status": "unverified"
+        },
+        {
+          "name": "Rectangles",
+          "status": "unverified"
+        },
+        {
+          "name": "Squares",
+          "status": "unverified"
+        },
+        {
+          "name": "Circles",
+          "status": "unverified"
+        },
+        {
+          "name": "Ellipses",
+          "status": "unverified"
+        },
+        {
+          "name": "Triangles",
+          "status": "unverified"
+        },
+        {
+          "name": "Polygons",
+          "status": "unverified"
+        },
+        {
+          "name": "Spheres",
+          "status": "unverified"
+        },
+        {
+          "name": "Hemispheres",
+          "status": "unverified"
+        },
+        {
+          "name": "Domes",
+          "status": "unverified"
+        },
+        {
+          "name": "Cylinders",
+          "status": "unverified"
+        },
+        {
+          "name": "Cones",
+          "status": "unverified"
+        },
+        {
+          "name": "Pyramids",
+          "status": "unverified"
+        },
+        {
+          "name": "Arches",
+          "status": "unverified"
+        },
+        {
+          "name": "Spirals",
+          "status": "unverified"
+        },
+        {
+          "name": "Helices",
+          "status": "unverified"
+        },
+        {
+          "name": "Hollow structures",
+          "status": "unverified"
+        },
+        {
+          "name": "Solid structures",
+          "status": "unverified"
+        },
+        {
+          "name": "Repeating patterns",
+          "status": "unverified"
+        },
+        {
+          "name": "Geometric scaling",
+          "status": "unverified"
+        },
+        {
+          "name": "Collision detection",
+          "status": "unverified"
+        },
+        {
+          "name": "Spatial clearance calculation",
+          "status": "unverified"
+        },
+        {
+          "name": "Multi-component alignment",
+          "status": "unverified"
+        },
+        {
+          "name": "Shape composition",
+          "status": "unverified"
+        },
+        {
+          "name": "Shape subtraction",
+          "status": "unverified"
+        },
+        {
+          "name": "Shape intersection",
+          "status": "unverified"
+        },
+        {
+          "name": "Irregular polygons",
+          "status": "unverified"
+        },
+        {
+          "name": "Organic curves",
+          "status": "unverified"
+        },
+        {
+          "name": "Voxelization",
+          "status": "unverified"
+        },
+        {
+          "name": "Three-dimensional coordinate reasoning",
+          "status": "unverified"
+        },
+        {
+          "name": "Geometric accuracy verification",
+          "status": "unverified"
+        }
+      ],
+      "skillFile": "skills/geometry-spatial-intelligence/SKILL.md",
+      "skillEnabled": true
+    },
+    {
+      "number": 16,
+      "category": "Structural Architecture",
+      "priority": "P0",
+      "capabilities": [
+        {
+          "name": "Foundations",
+          "status": "unverified"
+        },
+        {
+          "name": "Exterior walls",
+          "status": "unverified"
+        },
+        {
+          "name": "Interior partition walls",
+          "status": "unverified"
+        },
+        {
+          "name": "Floors",
+          "status": "unverified"
+        },
+        {
+          "name": "Ceilings",
+          "status": "unverified"
+        },
+        {
+          "name": "Columns",
+          "status": "unverified"
+        },
+        {
+          "name": "Pillars",
+          "status": "unverified"
+        },
+        {
+          "name": "Support beams",
+          "status": "unverified"
+        },
+        {
+          "name": "Doorways",
+          "status": "unverified"
+        },
+        {
+          "name": "Window openings",
+          "status": "unverified"
+        },
+        {
+          "name": "Hallways",
+          "status": "unverified"
+        },
+        {
+          "name": "Stairwells",
+          "status": "unverified"
+        },
+        {
+          "name": "Staircase connections",
+          "status": "unverified"
+        },
+        {
+          "name": "Upper-floor additions",
+          "status": "unverified"
+        },
+        {
+          "name": "Basements",
+          "status": "unverified"
+        },
+        {
+          "name": "Attics",
+          "status": "unverified"
+        },
+        {
+          "name": "Balconies",
+          "status": "unverified"
+        },
+        {
+          "name": "Terraces",
+          "status": "unverified"
+        },
+        {
+          "name": "Porches",
+          "status": "unverified"
+        },
+        {
+          "name": "Overhangs",
+          "status": "unverified"
+        },
+        {
+          "name": "Buttresses",
+          "status": "unverified"
+        },
+        {
+          "name": "Flying buttresses",
+          "status": "unverified"
+        },
+        {
+          "name": "Structural framing",
+          "status": "unverified"
+        },
+        {
+          "name": "Room connectivity",
+          "status": "unverified"
+        },
+        {
+          "name": "Walkable headroom",
+          "status": "unverified"
+        },
+        {
+          "name": "Functional entrances",
+          "status": "unverified"
+        },
+        {
+          "name": "Interior accessibility",
+          "status": "unverified"
+        },
+        {
+          "name": "Multi-floor circulation",
+          "status": "unverified"
+        },
+        {
+          "name": "Building proportions",
+          "status": "unverified"
+        },
+        {
+          "name": "Structural visual plausibility",
+          "status": "unverified"
+        },
+        {
+          "name": "Modular building components",
+          "status": "unverified"
+        },
+        {
+          "name": "Expansion-ready layouts",
+          "status": "unverified"
+        },
+        {
+          "name": "Floor-plan generation",
+          "status": "unverified"
+        },
+        {
+          "name": "Functional room allocation",
+          "status": "unverified"
+        },
+        {
+          "name": "Building section planning",
+          "status": "unverified"
+        }
+      ],
+      "skillFile": "skills/build-design-and-architecture/SKILL.md",
+      "skillEnabled": true
+    },
+    {
+      "number": 17,
+      "category": "Roof Construction",
+      "priority": "P0",
+      "capabilities": [
+        {
+          "name": "Flat roofs",
+          "status": "unverified"
+        },
+        {
+          "name": "Gable roofs",
+          "status": "unverified"
+        },
+        {
+          "name": "Hip roofs",
+          "status": "unverified"
+        },
+        {
+          "name": "Dutch gable roofs",
+          "status": "unverified"
+        },
+        {
+          "name": "Mansard roofs",
+          "status": "unverified"
+        },
+        {
+          "name": "Gambrel roofs",
+          "status": "unverified"
+        },
+        {
+          "name": "Shed roofs",
+          "status": "unverified"
+        },
+        {
+          "name": "Butterfly roofs",
+          "status": "unverified"
+        },
+        {
+          "name": "Curved roofs",
+          "status": "unverified"
+        },
+        {
+          "name": "Dome roofs",
+          "status": "unverified"
+        },
+        {
+          "name": "Pagoda roofs",
+          "status": "unverified"
+        },
+        {
+          "name": "Conical roofs",
+          "status": "unverified"
+        },
+        {
+          "name": "Pyramid roofs",
+          "status": "unverified"
+        },
+        {
+          "name": "Cross-gable roofs",
+          "status": "unverified"
+        },
+        {
+          "name": "Roof dormers",
+          "status": "unverified"
+        },
+        {
+          "name": "Roof ridges",
+          "status": "unverified"
+        },
+        {
+          "name": "Roof overhangs",
+          "status": "unverified"
+        },
+        {
+          "name": "Roof valleys",
+          "status": "unverified"
+        },
+        {
+          "name": "Chimney integration",
+          "status": "unverified"
+        },
+        {
+          "name": "Roof material selection",
+          "status": "unverified"
+        },
+        {
+          "name": "Roof symmetry",
+          "status": "unverified"
+        },
+        {
+          "name": "Roof gap detection",
+          "status": "unverified"
+        },
+        {
+          "name": "Stair orientation",
+          "status": "unverified"
+        },
+        {
+          "name": "Slab-based roofing",
+          "status": "unverified"
+        },
+        {
+          "name": "Multi-section roof integration",
+          "status": "unverified"
+        },
+        {
+          "name": "Irregular footprint roofing",
+          "status": "unverified"
+        },
+        {
+          "name": "Roof-to-wall alignment",
+          "status": "unverified"
+        },
+        {
+          "name": "Interior clearance verification",
+          "status": "unverified"
+        }
+      ],
+      "skillFile": "skills/roof-construction/SKILL.md",
+      "skillEnabled": true
+    },
+    {
+      "number": 18,
+      "category": "Interior Design",
+      "priority": "P1",
+      "capabilities": [
+        {
+          "name": "Bedroom design",
+          "status": "unverified"
+        },
+        {
+          "name": "Living room design",
+          "status": "unverified"
+        },
+        {
+          "name": "Kitchen design",
+          "status": "unverified"
+        },
+        {
+          "name": "Dining room design",
+          "status": "unverified"
+        },
+        {
+          "name": "Bathroom design",
+          "status": "unverified"
+        },
+        {
+          "name": "Library design",
+          "status": "unverified"
+        },
+        {
+          "name": "Study room design",
+          "status": "unverified"
+        },
+        {
+          "name": "Storage room design",
+          "status": "unverified"
+        },
+        {
+          "name": "Workshop design",
+          "status": "unverified"
+        },
+        {
+          "name": "Enchanting room design",
+          "status": "unverified"
+        },
+        {
+          "name": "Brewing room design",
+          "status": "unverified"
+        },
+        {
+          "name": "Smelting room design",
+          "status": "unverified"
+        },
+        {
+          "name": "Throne room design",
+          "status": "unverified"
+        },
+        {
+          "name": "Reception hall design",
+          "status": "unverified"
+        },
+        {
+          "name": "Armory design",
+          "status": "unverified"
+        },
+        {
+          "name": "Laboratory design",
+          "status": "unverified"
+        },
+        {
+          "name": "Basement furnishing",
+          "status": "unverified"
+        },
+        {
+          "name": "Attic furnishing",
+          "status": "unverified"
+        },
+        {
+          "name": "Furniture construction",
+          "status": "unverified"
+        },
+        {
+          "name": "Tables",
+          "status": "unverified"
+        },
+        {
+          "name": "Chairs",
+          "status": "unverified"
+        },
+        {
+          "name": "Sofas",
+          "status": "unverified"
+        },
+        {
+          "name": "Shelves",
+          "status": "unverified"
+        },
+        {
+          "name": "Cabinets",
+          "status": "unverified"
+        },
+        {
+          "name": "Desks",
+          "status": "unverified"
+        },
+        {
+          "name": "Beds",
+          "status": "unverified"
+        },
+        {
+          "name": "Fireplaces",
+          "status": "unverified"
+        },
+        {
+          "name": "Chandeliers",
+          "status": "unverified"
+        },
+        {
+          "name": "Curtains",
+          "status": "unverified"
+        },
+        {
+          "name": "Carpets",
+          "status": "unverified"
+        },
+        {
+          "name": "Decorative plants",
+          "status": "unverified"
+        },
+        {
+          "name": "Interior lighting",
+          "status": "unverified"
+        },
+        {
+          "name": "Room proportions",
+          "status": "unverified"
+        },
+        {
+          "name": "Furniture spacing",
+          "status": "unverified"
+        },
+        {
+          "name": "Color coordination",
+          "status": "unverified"
+        },
+        {
+          "name": "Functional storage accessibility",
+          "status": "unverified"
+        },
+        {
+          "name": "Interior movement clearance",
+          "status": "unverified"
+        },
+        {
+          "name": "Consistent decorative themes",
+          "status": "unverified"
+        }
+      ],
+      "skillFile": "skills/interior-design/SKILL.md",
+      "skillEnabled": true
+    },
+    {
+      "number": 19,
+      "category": "Architectural Styles",
+      "priority": "P1",
+      "capabilities": [
+        {
+          "name": "Medieval",
+          "status": "unverified"
+        },
+        {
+          "name": "Modern",
+          "status": "unverified"
+        },
+        {
+          "name": "Gothic",
+          "status": "unverified"
+        },
+        {
+          "name": "Japanese traditional",
+          "status": "unverified"
+        },
+        {
+          "name": "Futuristic",
+          "status": "unverified"
+        },
+        {
+          "name": "Roman",
+          "status": "unverified"
+        },
+        {
+          "name": "Greek",
+          "status": "unverified"
+        },
+        {
+          "name": "Victorian",
+          "status": "unverified"
+        },
+        {
+          "name": "Tudor",
+          "status": "unverified"
+        },
+        {
+          "name": "Renaissance",
+          "status": "unverified"
+        },
+        {
+          "name": "Baroque",
+          "status": "unverified"
+        },
+        {
+          "name": "Scandinavian",
+          "status": "unverified"
+        },
+        {
+          "name": "Nordic",
+          "status": "unverified"
+        },
+        {
+          "name": "Rustic",
+          "status": "unverified"
+        },
+        {
+          "name": "Industrial",
+          "status": "unverified"
+        },
+        {
+          "name": "Brutalist",
+          "status": "unverified"
+        },
+        {
+          "name": "Art Deco",
+          "status": "unverified"
+        },
+        {
+          "name": "Desert architecture",
+          "status": "unverified"
+        },
+        {
+          "name": "Egyptian",
+          "status": "unverified"
+        },
+        {
+          "name": "Chinese traditional",
+          "status": "unverified"
+        },
+        {
+          "name": "Indian palace architecture",
+          "status": "unverified"
+        },
+        {
+          "name": "Steampunk",
+          "status": "unverified"
+        },
+        {
+          "name": "Cyberpunk",
+          "status": "unverified"
+        },
+        {
+          "name": "Elven fantasy",
+          "status": "unverified"
+        },
+        {
+          "name": "Dwarven fantasy",
+          "status": "unverified"
+        },
+        {
+          "name": "Underwater architecture",
+          "status": "unverified"
+        },
+        {
+          "name": "Floating island architecture",
+          "status": "unverified"
+        },
+        {
+          "name": "Post-apocalyptic architecture",
+          "status": "unverified"
+        },
+        {
+          "name": "Organic architecture",
+          "status": "unverified"
+        },
+        {
+          "name": "High-fantasy architecture",
+          "status": "unverified"
+        },
+        {
+          "name": "Minimalist architecture",
+          "status": "unverified"
+        },
+        {
+          "name": "Cottagecore",
+          "status": "unverified"
+        },
+        {
+          "name": "Contemporary luxury architecture",
+          "status": "unverified"
+        },
+        {
+          "name": "Characteristic shapes",
+          "status": "unverified"
+        },
+        {
+          "name": "Appropriate material palettes",
+          "status": "unverified"
+        },
+        {
+          "name": "Typical proportions",
+          "status": "unverified"
+        },
+        {
+          "name": "Roof styles",
+          "status": "unverified"
+        },
+        {
+          "name": "Window designs",
+          "status": "unverified"
+        },
+        {
+          "name": "Structural framing",
+          "status": "unverified"
+        },
+        {
+          "name": "Ornamentation",
+          "status": "unverified"
+        },
+        {
+          "name": "Interior themes",
+          "status": "unverified"
+        },
+        {
+          "name": "Exterior detailing",
+          "status": "unverified"
+        },
+        {
+          "name": "Lighting",
+          "status": "unverified"
+        },
+        {
+          "name": "Landscaping",
+          "status": "unverified"
+        },
+        {
+          "name": "Composition principles",
+          "status": "unverified"
+        }
+      ],
+      "skillFile": "skills/build-design-and-architecture/SKILL.md",
+      "skillEnabled": true
+    },
+    {
+      "number": 20,
+      "category": "Building Types",
+      "priority": "P1",
+      "capabilities": [
+        {
+          "name": "Survival starter house",
+          "status": "unverified"
+        },
+        {
+          "name": "Underground base",
+          "status": "unverified"
+        },
+        {
+          "name": "Mountain base",
+          "status": "unverified"
+        },
+        {
+          "name": "Treehouse",
+          "status": "unverified"
+        },
+        {
+          "name": "Farmhouse",
+          "status": "unverified"
+        },
+        {
+          "name": "Cottage",
+          "status": "unverified"
+        },
+        {
+          "name": "Mansion",
+          "status": "unverified"
+        },
+        {
+          "name": "Villa",
+          "status": "unverified"
+        },
+        {
+          "name": "Apartment building",
+          "status": "unverified"
+        },
+        {
+          "name": "Skyscraper",
+          "status": "unverified"
+        },
+        {
+          "name": "Hotel",
+          "status": "unverified"
+        },
+        {
+          "name": "Restaurant",
+          "status": "unverified"
+        },
+        {
+          "name": "Shop",
+          "status": "unverified"
+        },
+        {
+          "name": "Marketplace",
+          "status": "unverified"
+        },
+        {
+          "name": "Warehouse",
+          "status": "unverified"
+        },
+        {
+          "name": "Factory",
+          "status": "unverified"
+        },
+        {
+          "name": "School",
+          "status": "unverified"
+        },
+        {
+          "name": "University",
+          "status": "unverified"
+        },
+        {
+          "name": "Hospital",
+          "status": "unverified"
+        },
+        {
+          "name": "Library",
+          "status": "unverified"
+        },
+        {
+          "name": "Museum",
+          "status": "unverified"
+        },
+        {
+          "name": "Church",
+          "status": "unverified"
+        },
+        {
+          "name": "Cathedral",
+          "status": "unverified"
+        },
+        {
+          "name": "Temple",
+          "status": "unverified"
+        },
+        {
+          "name": "Palace",
+          "status": "unverified"
+        },
+        {
+          "name": "Castle",
+          "status": "unverified"
+        },
+        {
+          "name": "Fortress",
+          "status": "unverified"
+        },
+        {
+          "name": "Watchtower",
+          "status": "unverified"
+        },
+        {
+          "name": "Lighthouse",
+          "status": "unverified"
+        },
+        {
+          "name": "Windmill",
+          "status": "unverified"
+        },
+        {
+          "name": "Watermill",
+          "status": "unverified"
+        },
+        {
+          "name": "Blacksmith",
+          "status": "unverified"
+        },
+        {
+          "name": "Stable",
+          "status": "unverified"
+        },
+        {
+          "name": "Barn",
+          "status": "unverified"
+        },
+        {
+          "name": "Train station",
+          "status": "unverified"
+        },
+        {
+          "name": "Harbor",
+          "status": "unverified"
+        },
+        {
+          "name": "Airport",
+          "status": "unverified"
+        },
+        {
+          "name": "Stadium",
+          "status": "unverified"
+        },
+        {
+          "name": "Arena",
+          "status": "unverified"
+        },
+        {
+          "name": "Dungeon",
+          "status": "unverified"
+        },
+        {
+          "name": "Prison",
+          "status": "unverified"
+        },
+        {
+          "name": "Secret base",
+          "status": "unverified"
+        },
+        {
+          "name": "Underwater base",
+          "status": "unverified"
+        },
+        {
+          "name": "Space station",
+          "status": "unverified"
+        },
+        {
+          "name": "Floating city",
+          "status": "unverified"
+        },
+        {
+          "name": "Custom boss arena",
+          "status": "unverified"
+        },
+        {
+          "name": "Spawn hub",
+          "status": "unverified"
+        },
+        {
+          "name": "Portal hub",
+          "status": "unverified"
+        },
+        {
+          "name": "Adventure map",
+          "status": "unverified"
+        },
+        {
+          "name": "Puzzle room",
+          "status": "unverified"
+        },
+        {
+          "name": "Obstacle course",
+          "status": "unverified"
+        },
+        {
+          "name": "Monument",
+          "status": "unverified"
+        },
+        {
+          "name": "Observatory",
+          "status": "unverified"
+        },
+        {
+          "name": "Research facility",
+          "status": "unverified"
+        },
+        {
+          "name": "Military-style fantasy fortress",
+          "status": "unverified"
+        },
+        {
+          "name": "Commercial complex",
+          "status": "unverified"
+        },
+        {
+          "name": "Residential neighborhood",
+          "status": "unverified"
+        }
+      ],
+      "skillFile": "skills/building-types/SKILL.md",
+      "skillEnabled": true
+    },
+    {
+      "number": 21,
+      "category": "Infrastructure and City Planning",
+      "priority": "P1",
+      "capabilities": [
+        {
+          "name": "Road network planning",
+          "status": "unverified"
+        },
+        {
+          "name": "Road intersections",
+          "status": "unverified"
+        },
+        {
+          "name": "Roundabouts",
+          "status": "unverified"
+        },
+        {
+          "name": "Sidewalks",
+          "status": "unverified"
+        },
+        {
+          "name": "Street lighting",
+          "status": "unverified"
+        },
+        {
+          "name": "Bridges",
+          "status": "unverified"
+        },
+        {
+          "name": "Suspension bridges",
+          "status": "unverified"
+        },
+        {
+          "name": "Arch bridges",
+          "status": "unverified"
+        },
+        {
+          "name": "Drawbridges",
+          "status": "unverified"
+        },
+        {
+          "name": "Tunnels",
+          "status": "unverified"
+        },
+        {
+          "name": "Railway tracks",
+          "status": "unverified"
+        },
+        {
+          "name": "Railway stations",
+          "status": "unverified"
+        },
+        {
+          "name": "Canals",
+          "status": "unverified"
+        },
+        {
+          "name": "Aqueducts",
+          "status": "unverified"
+        },
+        {
+          "name": "Docks",
+          "status": "unverified"
+        },
+        {
+          "name": "Harbors",
+          "status": "unverified"
+        },
+        {
+          "name": "City walls",
+          "status": "unverified"
+        },
+        {
+          "name": "Defensive gates",
+          "status": "unverified"
+        },
+        {
+          "name": "Residential districts",
+          "status": "unverified"
+        },
+        {
+          "name": "Commercial districts",
+          "status": "unverified"
+        },
+        {
+          "name": "Industrial districts",
+          "status": "unverified"
+        },
+        {
+          "name": "Agricultural districts",
+          "status": "unverified"
+        },
+        {
+          "name": "Public squares",
+          "status": "unverified"
+        },
+        {
+          "name": "Parks",
+          "status": "unverified"
+        },
+        {
+          "name": "Sewers",
+          "status": "unverified"
+        },
+        {
+          "name": "Underground transportation",
+          "status": "unverified"
+        },
+        {
+          "name": "City zoning",
+          "status": "unverified"
+        },
+        {
+          "name": "Building plot allocation",
+          "status": "unverified"
+        },
+        {
+          "name": "Modular city expansion",
+          "status": "unverified"
+        },
+        {
+          "name": "Connecting existing structures",
+          "status": "unverified"
+        },
+        {
+          "name": "District connectivity",
+          "status": "unverified"
+        },
+        {
+          "name": "Road hierarchy",
+          "status": "unverified"
+        },
+        {
+          "name": "Terrain-aware road placement",
+          "status": "unverified"
+        },
+        {
+          "name": "Elevation transitions",
+          "status": "unverified"
+        },
+        {
+          "name": "City-scale resource estimation",
+          "status": "unverified"
+        },
+        {
+          "name": "Infrastructure maintenance",
+          "status": "unverified"
+        },
+        {
+          "name": "Transportation accessibility verification",
+          "status": "unverified"
+        }
+      ],
+      "skillFile": "skills/infrastructure-city-planning/SKILL.md",
+      "skillEnabled": true
+    },
+    {
+      "number": 22,
+      "category": "Landscaping and Decoration",
+      "priority": "P1",
+      "capabilities": [
+        {
+          "name": "Custom trees",
+          "status": "unverified"
+        },
+        {
+          "name": "Bushes",
+          "status": "unverified"
+        },
+        {
+          "name": "Flower gardens",
+          "status": "unverified"
+        },
+        {
+          "name": "Formal gardens",
+          "status": "unverified"
+        },
+        {
+          "name": "Japanese gardens",
+          "status": "unverified"
+        },
+        {
+          "name": "Courtyards",
+          "status": "unverified"
+        },
+        {
+          "name": "Fountains",
+          "status": "unverified"
+        },
+        {
+          "name": "Artificial ponds",
+          "status": "unverified"
+        },
+        {
+          "name": "Lakes",
+          "status": "unverified"
+        },
+        {
+          "name": "Waterfalls",
+          "status": "unverified"
+        },
+        {
+          "name": "Rivers",
+          "status": "unverified"
+        },
+        {
+          "name": "Cliffs",
+          "status": "unverified"
+        },
+        {
+          "name": "Mountains",
+          "status": "unverified"
+        },
+        {
+          "name": "Artificial caves",
+          "status": "unverified"
+        },
+        {
+          "name": "Pathways",
+          "status": "unverified"
+        },
+        {
+          "name": "Hedges",
+          "status": "unverified"
+        },
+        {
+          "name": "Statues",
+          "status": "unverified"
+        },
+        {
+          "name": "Monuments",
+          "status": "unverified"
+        },
+        {
+          "name": "Decorative arches",
+          "status": "unverified"
+        },
+        {
+          "name": "Street furniture",
+          "status": "unverified"
+        },
+        {
+          "name": "Seasonal decoration",
+          "status": "unverified"
+        },
+        {
+          "name": "Natural block variation",
+          "status": "unverified"
+        },
+        {
+          "name": "Terrain texturing",
+          "status": "unverified"
+        },
+        {
+          "name": "Organic shape generation",
+          "status": "unverified"
+        },
+        {
+          "name": "Environmental storytelling",
+          "status": "unverified"
+        },
+        {
+          "name": "Rock formations",
+          "status": "unverified"
+        },
+        {
+          "name": "Custom vegetation",
+          "status": "unverified"
+        },
+        {
+          "name": "Forest generation",
+          "status": "unverified"
+        },
+        {
+          "name": "Desert landscaping",
+          "status": "unverified"
+        },
+        {
+          "name": "Snow landscaping",
+          "status": "unverified"
+        },
+        {
+          "name": "Underwater landscaping",
+          "status": "unverified"
+        },
+        {
+          "name": "Garden lighting",
+          "status": "unverified"
+        },
+        {
+          "name": "Natural terrain transitions",
+          "status": "unverified"
+        },
+        {
+          "name": "Biome-compatible decoration",
+          "status": "unverified"
+        }
+      ],
+      "skillFile": "skills/landscaping-decoration/SKILL.md",
+      "skillEnabled": true
+    },
+    {
+      "number": 23,
+      "category": "Building Aesthetics",
+      "priority": "P1",
+      "capabilities": [
+        {
+          "name": "Color theory",
+          "status": "unverified"
+        },
+        {
+          "name": "Material palette generation",
+          "status": "unverified"
+        },
+        {
+          "name": "Complementary colors",
+          "status": "unverified"
+        },
+        {
+          "name": "Block texture compatibility",
+          "status": "unverified"
+        },
+        {
+          "name": "Visual contrast",
+          "status": "unverified"
+        },
+        {
+          "name": "Building proportions",
+          "status": "unverified"
+        },
+        {
+          "name": "Architectural depth",
+          "status": "unverified"
+        },
+        {
+          "name": "Exterior detailing",
+          "status": "unverified"
+        },
+        {
+          "name": "Facade variation",
+          "status": "unverified"
+        },
+        {
+          "name": "Repeating visual patterns",
+          "status": "unverified"
+        },
+        {
+          "name": "Controlled asymmetry",
+          "status": "unverified"
+        },
+        {
+          "name": "Visual balance",
+          "status": "unverified"
+        },
+        {
+          "name": "Focal points",
+          "status": "unverified"
+        },
+        {
+          "name": "Silhouette design",
+          "status": "unverified"
+        },
+        {
+          "name": "Negative space",
+          "status": "unverified"
+        },
+        {
+          "name": "Gradient texturing",
+          "status": "unverified"
+        },
+        {
+          "name": "Weathered appearance",
+          "status": "unverified"
+        },
+        {
+          "name": "Avoiding flat walls",
+          "status": "unverified"
+        },
+        {
+          "name": "Avoiding repetitive box designs",
+          "status": "unverified"
+        },
+        {
+          "name": "Lighting aesthetics",
+          "status": "unverified"
+        },
+        {
+          "name": "Style consistency",
+          "status": "unverified"
+        },
+        {
+          "name": "Human-scale design",
+          "status": "unverified"
+        },
+        {
+          "name": "Large-scale visual composition",
+          "status": "unverified"
+        },
+        {
+          "name": "Material transitions",
+          "status": "unverified"
+        },
+        {
+          "name": "Decorative layering",
+          "status": "unverified"
+        },
+        {
+          "name": "Window rhythm",
+          "status": "unverified"
+        },
+        {
+          "name": "Facade hierarchy",
+          "status": "unverified"
+        },
+        {
+          "name": "Roof silhouette",
+          "status": "unverified"
+        },
+        {
+          "name": "Visual density management",
+          "status": "unverified"
+        },
+        {
+          "name": "Environmental integration",
+          "status": "unverified"
+        },
+        {
+          "name": "Architectural quality evaluation",
+          "status": "unverified"
+        }
+      ],
+      "skillFile": "skills/building-aesthetics/SKILL.md",
+      "skillEnabled": true
+    },
+    {
+      "number": 24,
+      "category": "Redstone Fundamentals",
+      "priority": "P1",
+      "capabilities": [
+        {
+          "name": "Redstone dust connectivity",
+          "status": "unverified"
+        },
+        {
+          "name": "Signal strength calculation",
+          "status": "unverified"
+        },
+        {
+          "name": "Redstone torches",
+          "status": "unverified"
+        },
+        {
+          "name": "Repeaters",
+          "status": "unverified"
+        },
+        {
+          "name": "Comparators",
+          "status": "unverified"
+        },
+        {
+          "name": "Observers",
+          "status": "unverified"
+        },
+        {
+          "name": "Pistons",
+          "status": "unverified"
+        },
+        {
+          "name": "Sticky pistons",
+          "status": "unverified"
+        },
+        {
+          "name": "Levers",
+          "status": "unverified"
+        },
+        {
+          "name": "Buttons",
+          "status": "unverified"
+        },
+        {
+          "name": "Pressure plates",
+          "status": "unverified"
+        },
+        {
+          "name": "Tripwire hooks",
+          "status": "unverified"
+        },
+        {
+          "name": "Target blocks",
+          "status": "unverified"
+        },
+        {
+          "name": "Daylight sensors",
+          "status": "unverified"
+        },
+        {
+          "name": "Hopper mechanics",
+          "status": "unverified"
+        },
+        {
+          "name": "Dispenser mechanics",
+          "status": "unverified"
+        },
+        {
+          "name": "Dropper mechanics",
+          "status": "unverified"
+        },
+        {
+          "name": "Redstone power propagation",
+          "status": "unverified"
+        },
+        {
+          "name": "Signal inversion",
+          "status": "unverified"
+        },
+        {
+          "name": "Circuit timing",
+          "status": "unverified"
+        },
+        {
+          "name": "Pulse generation",
+          "status": "unverified"
+        },
+        {
+          "name": "Redstone troubleshooting",
+          "status": "unverified"
+        },
+        {
+          "name": "Component orientation",
+          "status": "unverified"
+        },
+        {
+          "name": "Signal isolation",
+          "status": "unverified"
+        },
+        {
+          "name": "Power source placement",
+          "status": "unverified"
+        },
+        {
+          "name": "Redstone block behavior",
+          "status": "unverified"
+        },
+        {
+          "name": "Version-specific redstone mechanics",
+          "status": "unverified"
+        },
+        {
+          "name": "Functional circuit verification",
+          "status": "unverified"
+        }
+      ],
+      "skillFile": "skills/redstone-fundamentals/SKILL.md",
+      "skillEnabled": false
+    },
+    {
+      "number": 25,
+      "category": "Redstone Engineering",
+      "priority": "P2",
+      "capabilities": [
+        {
+          "name": "AND gates",
+          "status": "unverified"
+        },
+        {
+          "name": "OR gates",
+          "status": "unverified"
+        },
+        {
+          "name": "NOT gates",
+          "status": "unverified"
+        },
+        {
+          "name": "XOR gates",
+          "status": "unverified"
+        },
+        {
+          "name": "NAND gates",
+          "status": "unverified"
+        },
+        {
+          "name": "NOR gates",
+          "status": "unverified"
+        },
+        {
+          "name": "XNOR gates",
+          "status": "unverified"
+        },
+        {
+          "name": "RS latches",
+          "status": "unverified"
+        },
+        {
+          "name": "T flip-flops",
+          "status": "unverified"
+        },
+        {
+          "name": "Pulse extenders",
+          "status": "unverified"
+        },
+        {
+          "name": "Pulse limiters",
+          "status": "unverified"
+        },
+        {
+          "name": "Redstone clocks",
+          "status": "unverified"
+        },
+        {
+          "name": "Counters",
+          "status": "unverified"
+        },
+        {
+          "name": "Signal decoders",
+          "status": "unverified"
+        },
+        {
+          "name": "Signal encoders",
+          "status": "unverified"
+        },
+        {
+          "name": "Item filters",
+          "status": "unverified"
+        },
+        {
+          "name": "Automatic doors",
+          "status": "unverified"
+        },
+        {
+          "name": "Piston doors",
+          "status": "unverified"
+        },
+        {
+          "name": "Hidden entrances",
+          "status": "unverified"
+        },
+        {
+          "name": "Elevators",
+          "status": "unverified"
+        },
+        {
+          "name": "Combination locks",
+          "status": "unverified"
+        },
+        {
+          "name": "Automatic lighting",
+          "status": "unverified"
+        },
+        {
+          "name": "Automatic storage",
+          "status": "unverified"
+        },
+        {
+          "name": "Automatic smelting",
+          "status": "unverified"
+        },
+        {
+          "name": "Minecart control systems",
+          "status": "unverified"
+        },
+        {
+          "name": "Redstone displays",
+          "status": "unverified"
+        },
+        {
+          "name": "Binary circuits",
+          "status": "unverified"
+        },
+        {
+          "name": "Memory cells",
+          "status": "unverified"
+        },
+        {
+          "name": "Sequential circuits",
+          "status": "unverified"
+        },
+        {
+          "name": "Flying machines where supported",
+          "status": "unverified"
+        },
+        {
+          "name": "Piston feed systems",
+          "status": "unverified"
+        },
+        {
+          "name": "Circuit optimization",
+          "status": "unverified"
+        },
+        {
+          "name": "Circuit troubleshooting",
+          "status": "unverified"
+        },
+        {
+          "name": "Circuit testing",
+          "status": "unverified"
+        },
+        {
+          "name": "Java Edition-specific redstone mechanics",
+          "status": "unverified"
+        },
+        {
+          "name": "Server-specific compatibility verification",
+          "status": "unverified"
+        }
+      ],
+      "skillFile": "skills/redstone-engineering/SKILL.md",
+      "skillEnabled": false
+    },
+    {
+      "number": 26,
+      "category": "Automated Farms",
+      "priority": "P2",
+      "capabilities": [
+        {
+          "name": "Automatic sugar cane farms",
+          "status": "unverified"
+        },
+        {
+          "name": "Automatic bamboo farms",
+          "status": "unverified"
+        },
+        {
+          "name": "Automatic cactus farms",
+          "status": "unverified"
+        },
+        {
+          "name": "Automatic pumpkin farms",
+          "status": "unverified"
+        },
+        {
+          "name": "Automatic melon farms",
+          "status": "unverified"
+        },
+        {
+          "name": "Automatic kelp farms",
+          "status": "unverified"
+        },
+        {
+          "name": "Automatic crop farms",
+          "status": "unverified"
+        },
+        {
+          "name": "Automatic chicken farms",
+          "status": "unverified"
+        },
+        {
+          "name": "Automatic wool farms",
+          "status": "unverified"
+        },
+        {
+          "name": "Honey farms",
+          "status": "unverified"
+        },
+        {
+          "name": "Iron farms",
+          "status": "unverified"
+        },
+        {
+          "name": "Gold farms",
+          "status": "unverified"
+        },
+        {
+          "name": "Mob farms",
+          "status": "unverified"
+        },
+        {
+          "name": "Experience farms",
+          "status": "unverified"
+        },
+        {
+          "name": "Enderman farms",
+          "status": "unverified"
+        },
+        {
+          "name": "Guardian farms",
+          "status": "unverified"
+        },
+        {
+          "name": "Slime farms",
+          "status": "unverified"
+        },
+        {
+          "name": "Raid farms",
+          "status": "unverified"
+        },
+        {
+          "name": "Villager breeders",
+          "status": "unverified"
+        },
+        {
+          "name": "Cobblestone generators",
+          "status": "unverified"
+        },
+        {
+          "name": "Stone generators",
+          "status": "unverified"
+        },
+        {
+          "name": "Basalt generators",
+          "status": "unverified"
+        },
+        {
+          "name": "Automatic furnace arrays",
+          "status": "unverified"
+        },
+        {
+          "name": "Automatic tree farms where supported",
+          "status": "unverified"
+        },
+        {
+          "name": "Farm output collection",
+          "status": "unverified"
+        },
+        {
+          "name": "Item transportation",
+          "status": "unverified"
+        },
+        {
+          "name": "Storage overflow prevention",
+          "status": "unverified"
+        },
+        {
+          "name": "Farm throughput measurement",
+          "status": "unverified"
+        },
+        {
+          "name": "Farm maintenance",
+          "status": "unverified"
+        },
+        {
+          "name": "Farm expansion",
+          "status": "unverified"
+        },
+        {
+          "name": "Spawn condition verification",
+          "status": "unverified"
+        },
+        {
+          "name": "Version compatibility",
+          "status": "unverified"
+        },
+        {
+          "name": "Server compatibility",
+          "status": "unverified"
+        }
+      ],
+      "skillFile": "skills/automated-farms/SKILL.md",
+      "skillEnabled": false
+    },
+    {
+      "number": 27,
+      "category": "Nether Progression",
+      "priority": "P1",
+      "capabilities": [
+        {
+          "name": "Nether portal construction",
+          "status": "unverified"
+        },
+        {
+          "name": "Portal coordinate conversion",
+          "status": "unverified"
+        },
+        {
+          "name": "Nether navigation",
+          "status": "unverified"
+        },
+        {
+          "name": "Lava ocean avoidance",
+          "status": "unverified"
+        },
+        {
+          "name": "Nether fortress discovery",
+          "status": "unverified"
+        },
+        {
+          "name": "Bastion discovery",
+          "status": "unverified"
+        },
+        {
+          "name": "Blaze rod acquisition",
+          "status": "unverified"
+        },
+        {
+          "name": "Nether wart acquisition",
+          "status": "unverified"
+        },
+        {
+          "name": "Piglin bartering",
+          "status": "unverified"
+        },
+        {
+          "name": "Gold armor management",
+          "status": "unverified"
+        },
+        {
+          "name": "Ancient debris mining",
+          "status": "unverified"
+        },
+        {
+          "name": "Netherite upgrade preparation",
+          "status": "unverified"
+        },
+        {
+          "name": "Nether shelter construction",
+          "status": "unverified"
+        },
+        {
+          "name": "Safe Nether highways",
+          "status": "unverified"
+        },
+        {
+          "name": "Portal network construction",
+          "status": "unverified"
+        },
+        {
+          "name": "Respawn anchor management",
+          "status": "unverified"
+        },
+        {
+          "name": "Fire resistance preparation",
+          "status": "unverified"
+        },
+        {
+          "name": "Nether resource gathering",
+          "status": "unverified"
+        },
+        {
+          "name": "Safe return to the Overworld",
+          "status": "unverified"
+        },
+        {
+          "name": "Cross-dimensional objective continuation",
+          "status": "unverified"
+        }
+      ],
+      "skillFile": "skills/nether-and-midgame-prep/SKILL.md",
+      "skillEnabled": true
+    },
+    {
+      "number": 28,
+      "category": "End Progression",
+      "priority": "P2",
+      "capabilities": [
+        {
+          "name": "Ender pearl acquisition",
+          "status": "unverified"
+        },
+        {
+          "name": "Eye of Ender crafting",
+          "status": "unverified"
+        },
+        {
+          "name": "Stronghold triangulation",
+          "status": "unverified"
+        },
+        {
+          "name": "Stronghold exploration",
+          "status": "unverified"
+        },
+        {
+          "name": "End portal activation",
+          "status": "unverified"
+        },
+        {
+          "name": "End crystal destruction",
+          "status": "unverified"
+        },
+        {
+          "name": "Ender Dragon combat",
+          "status": "unverified"
+        },
+        {
+          "name": "End gateway navigation",
+          "status": "unverified"
+        },
+        {
+          "name": "End city discovery",
+          "status": "unverified"
+        },
+        {
+          "name": "Shulker combat",
+          "status": "unverified"
+        },
+        {
+          "name": "Elytra acquisition",
+          "status": "unverified"
+        },
+        {
+          "name": "End ship exploration",
+          "status": "unverified"
+        },
+        {
+          "name": "Chorus fruit gathering",
+          "status": "unverified"
+        },
+        {
+          "name": "Void avoidance",
+          "status": "unverified"
+        },
+        {
+          "name": "End island bridging",
+          "status": "unverified"
+        },
+        {
+          "name": "Dragon respawning",
+          "status": "unverified"
+        },
+        {
+          "name": "End resource collection",
+          "status": "unverified"
+        },
+        {
+          "name": "Safe return to the Overworld",
+          "status": "unverified"
+        },
+        {
+          "name": "Full survival game completion verification",
+          "status": "unverified"
+        }
+      ],
+      "skillFile": "skills/end-progression/SKILL.md",
+      "skillEnabled": false
+    },
+    {
+      "number": 29,
+      "category": "Brewing and Enchanting",
+      "priority": "P1",
+      "capabilities": [
+        {
+          "name": "Potion ingredient gathering",
+          "status": "unverified"
+        },
+        {
+          "name": "Awkward potion preparation",
+          "status": "unverified"
+        },
+        {
+          "name": "Healing potions",
+          "status": "unverified"
+        },
+        {
+          "name": "Regeneration potions",
+          "status": "unverified"
+        },
+        {
+          "name": "Fire resistance potions",
+          "status": "unverified"
+        },
+        {
+          "name": "Water breathing potions",
+          "status": "unverified"
+        },
+        {
+          "name": "Night vision potions",
+          "status": "unverified"
+        },
+        {
+          "name": "Strength potions",
+          "status": "unverified"
+        },
+        {
+          "name": "Swiftness potions",
+          "status": "unverified"
+        },
+        {
+          "name": "Slow falling potions",
+          "status": "unverified"
+        },
+        {
+          "name": "Invisibility potions",
+          "status": "unverified"
+        },
+        {
+          "name": "Weakness potions",
+          "status": "unverified"
+        },
+        {
+          "name": "Other version-supported potions",
+          "status": "unverified"
+        },
+        {
+          "name": "Potion duration extension",
+          "status": "unverified"
+        },
+        {
+          "name": "Potion strength enhancement",
+          "status": "unverified"
+        },
+        {
+          "name": "Splash potion preparation",
+          "status": "unverified"
+        },
+        {
+          "name": "Lingering potion preparation",
+          "status": "unverified"
+        },
+        {
+          "name": "Potion inventory planning",
+          "status": "unverified"
+        },
+        {
+          "name": "Enchantment selection",
+          "status": "unverified"
+        },
+        {
+          "name": "Enchantment conflict detection",
+          "status": "unverified"
+        },
+        {
+          "name": "Anvil cost optimization",
+          "status": "unverified"
+        },
+        {
+          "name": "Experience farming strategy",
+          "status": "unverified"
+        },
+        {
+          "name": "Equipment-specific enchantment planning",
+          "status": "unverified"
+        },
+        {
+          "name": "Potion effect verification",
+          "status": "unverified"
+        },
+        {
+          "name": "Enchantment result verification",
+          "status": "unverified"
+        }
+      ],
+      "skillFile": "skills/brewing-enchanting/SKILL.md",
+      "skillEnabled": false
+    },
+    {
+      "number": 30,
+      "category": "Objective Understanding",
+      "priority": "P0",
+      "capabilities": [
+        {
+          "name": "Natural-language objective parsing",
+          "status": "unverified"
+        },
+        {
+          "name": "Intent classification",
+          "status": "unverified"
+        },
+        {
+          "name": "Constraint extraction",
+          "status": "unverified"
+        },
+        {
+          "name": "Material preference extraction",
+          "status": "unverified"
+        },
+        {
+          "name": "Dimension extraction",
+          "status": "unverified"
+        },
+        {
+          "name": "Architectural style extraction",
+          "status": "unverified"
+        },
+        {
+          "name": "Ambiguity detection",
+          "status": "unverified"
+        },
+        {
+          "name": "Clarification requests",
+          "status": "unverified"
+        },
+        {
+          "name": "Conversational follow-up understanding",
+          "status": "unverified"
+        },
+        {
+          "name": "Relative instruction understanding",
+          "status": "unverified"
+        },
+        {
+          "name": "Existing structure references",
+          "status": "unverified"
+        },
+        {
+          "name": "New build versus modification detection",
+          "status": "unverified"
+        },
+        {
+          "name": "Construction versus repair detection",
+          "status": "unverified"
+        },
+        {
+          "name": "Explicit completion requirement extraction",
+          "status": "unverified"
+        },
+        {
+          "name": "Implicit prerequisite identification",
+          "status": "unverified"
+        },
+        {
+          "name": "Objective priority extraction",
+          "status": "unverified"
+        },
+        {
+          "name": "Multi-objective interpretation",
+          "status": "unverified"
+        },
+        {
+          "name": "Negative constraint understanding",
+          "status": "unverified"
+        },
+        {
+          "name": "User preference preservation",
+          "status": "unverified"
+        },
+        {
+          "name": "Original objective preservation",
+          "status": "unverified"
+        },
+        {
+          "name": "Detecting conflicting requirements",
+          "status": "unverified"
+        },
+        {
+          "name": "Detecting unsupported requests",
+          "status": "unverified"
+        },
+        {
+          "name": "Communicating assumptions",
+          "status": "unverified"
+        }
+      ],
+      "skillFile": "skills/objective-understanding/SKILL.md",
+      "skillEnabled": true
+    },
+    {
+      "number": 31,
+      "category": "Planning and Decision-Making",
+      "priority": "P0",
+      "capabilities": [
+        {
+          "name": "Hierarchical task decomposition",
+          "status": "unverified"
+        },
+        {
+          "name": "Subtask generation",
+          "status": "unverified"
+        },
+        {
+          "name": "Dependency graphs",
+          "status": "unverified"
+        },
+        {
+          "name": "Prerequisite resolution",
+          "status": "unverified"
+        },
+        {
+          "name": "Priority management",
+          "status": "unverified"
+        },
+        {
+          "name": "Resource estimation",
+          "status": "unverified"
+        },
+        {
+          "name": "Time estimation",
+          "status": "unverified"
+        },
+        {
+          "name": "Tool selection",
+          "status": "unverified"
+        },
+        {
+          "name": "Alternative strategy generation",
+          "status": "unverified"
+        },
+        {
+          "name": "Risk assessment",
+          "status": "unverified"
+        },
+        {
+          "name": "Long-horizon planning",
+          "status": "unverified"
+        },
+        {
+          "name": "Short-term execution planning",
+          "status": "unverified"
+        },
+        {
+          "name": "Dynamic replanning",
+          "status": "unverified"
+        },
+        {
+          "name": "Parallelizable task identification",
+          "status": "unverified"
+        },
+        {
+          "name": "Critical-path optimization",
+          "status": "unverified"
+        },
+        {
+          "name": "Redundant action avoidance",
+          "status": "unverified"
+        },
+        {
+          "name": "Deterministic execution preference",
+          "status": "unverified"
+        },
+        {
+          "name": "Reasoning escalation",
+          "status": "unverified"
+        },
+        {
+          "name": "Plan feasibility checking",
+          "status": "unverified"
+        },
+        {
+          "name": "Material acquisition planning",
+          "status": "unverified"
+        },
+        {
+          "name": "Environmental constraint planning",
+          "status": "unverified"
+        },
+        {
+          "name": "Task scheduling",
+          "status": "unverified"
+        },
+        {
+          "name": "Progress-aware planning",
+          "status": "unverified"
+        },
+        {
+          "name": "Plan revision",
+          "status": "unverified"
+        },
+        {
+          "name": "Goal preservation during replanning",
+          "status": "unverified"
+        },
+        {
+          "name": "Detecting impossible objectives",
+          "status": "unverified"
+        },
+        {
+          "name": "Choosing efficient execution strategies",
+          "status": "unverified"
+        }
+      ],
+      "skillFile": "skills/planning-decision-making/SKILL.md",
+      "skillEnabled": true
+    },
+    {
+      "number": 32,
+      "category": "Self-Correction and Recovery",
+      "priority": "P0",
+      "capabilities": [
+        {
+          "name": "Invalid tool argument recovery",
+          "status": "unverified"
+        },
+        {
+          "name": "Missing resource recovery",
+          "status": "unverified"
+        },
+        {
+          "name": "Failed movement recovery",
+          "status": "unverified"
+        },
+        {
+          "name": "Failed block placement recovery",
+          "status": "unverified"
+        },
+        {
+          "name": "Incorrect orientation recovery",
+          "status": "unverified"
+        },
+        {
+          "name": "Inventory desynchronization recovery",
+          "status": "unverified"
+        },
+        {
+          "name": "Stale world state recovery",
+          "status": "unverified"
+        },
+        {
+          "name": "Server lag recovery",
+          "status": "unverified"
+        },
+        {
+          "name": "Connection loss recovery",
+          "status": "unverified"
+        },
+        {
+          "name": "API rate-limit recovery",
+          "status": "unverified"
+        },
+        {
+          "name": "Truncated response recovery",
+          "status": "unverified"
+        },
+        {
+          "name": "Repeated action detection",
+          "status": "unverified"
+        },
+        {
+          "name": "Infinite loop detection",
+          "status": "unverified"
+        },
+        {
+          "name": "No-progress detection",
+          "status": "unverified"
+        },
+        {
+          "name": "Partial completion recovery",
+          "status": "unverified"
+        },
+        {
+          "name": "Failed plan replacement",
+          "status": "unverified"
+        },
+        {
+          "name": "Task interruption recovery",
+          "status": "unverified"
+        },
+        {
+          "name": "Safe process restart recovery",
+          "status": "unverified"
+        },
+        {
+          "name": "Tool timeout recovery",
+          "status": "unverified"
+        },
+        {
+          "name": "Unexpected world change recovery",
+          "status": "unverified"
+        },
+        {
+          "name": "Missing prerequisite recovery",
+          "status": "unverified"
+        },
+        {
+          "name": "Environmental hazard recovery",
+          "status": "unverified"
+        },
+        {
+          "name": "Conflicting action detection",
+          "status": "unverified"
+        },
+        {
+          "name": "Retry budget management",
+          "status": "unverified"
+        },
+        {
+          "name": "Failure classification",
+          "status": "unverified"
+        },
+        {
+          "name": "Knowing when to stop and report a blocker",
+          "status": "unverified"
+        }
+      ],
+      "skillFile": "skills/error-recovery-and-stuck-handling/SKILL.md",
+      "skillEnabled": true
+    },
+    {
+      "number": 33,
+      "category": "Learning and Experience",
+      "priority": "P0",
+      "capabilities": [
+        {
+          "name": "Successful workflow extraction",
+          "status": "unverified"
+        },
+        {
+          "name": "Failed workflow extraction",
+          "status": "unverified"
+        },
+        {
+          "name": "Experience classification",
+          "status": "unverified"
+        },
+        {
+          "name": "Context-aware experience retrieval",
+          "status": "unverified"
+        },
+        {
+          "name": "Reward attribution",
+          "status": "unverified"
+        },
+        {
+          "name": "Negative experience avoidance",
+          "status": "unverified"
+        },
+        {
+          "name": "Skill generalization",
+          "status": "unverified"
+        },
+        {
+          "name": "Experience deduplication",
+          "status": "unverified"
+        },
+        {
+          "name": "Confidence scoring",
+          "status": "unverified"
+        },
+        {
+          "name": "Evidence-based skill promotion",
+          "status": "unverified"
+        },
+        {
+          "name": "Outdated knowledge detection",
+          "status": "unverified"
+        },
+        {
+          "name": "World-specific memory",
+          "status": "unverified"
+        },
+        {
+          "name": "Dimension-specific memory",
+          "status": "unverified"
+        },
+        {
+          "name": "Game-mode-specific memory",
+          "status": "unverified"
+        },
+        {
+          "name": "Player preference memory",
+          "status": "unverified"
+        },
+        {
+          "name": "Location memory",
+          "status": "unverified"
+        },
+        {
+          "name": "Resource memory",
+          "status": "unverified"
+        },
+        {
+          "name": "Hazard memory",
+          "status": "unverified"
+        },
+        {
+          "name": "Construction project memory",
+          "status": "unverified"
+        },
+        {
+          "name": "Contradictory experience resolution",
+          "status": "unverified"
+        },
+        {
+          "name": "Reward exploitation prevention",
+          "status": "unverified"
+        },
+        {
+          "name": "Learning effectiveness measurement",
+          "status": "unverified"
+        },
+        {
+          "name": "Retiring unreliable strategies",
+          "status": "unverified"
+        },
+        {
+          "name": "Experience versioning",
+          "status": "unverified"
+        },
+        {
+          "name": "Experience provenance",
+          "status": "unverified"
+        },
+        {
+          "name": "Context-sensitive workflow reuse",
+          "status": "unverified"
+        },
+        {
+          "name": "Learning from verified human corrections",
+          "status": "unverified"
+        },
+        {
+          "name": "Learning from successful recovery",
+          "status": "unverified"
+        },
+        {
+          "name": "Distinguishing temporary failures from general problems",
+          "status": "unverified"
+        },
+        {
+          "name": "Preventing failed experiences from becoming trusted skills",
+          "status": "unverified"
+        },
+        {
+          "name": "Separating observed facts from unverified hypotheses",
+          "status": "unverified"
+        }
+      ],
+      "skillFile": "skills/learning-experience/SKILL.md",
+      "skillEnabled": true
+    },
+    {
+      "number": 34,
+      "category": "Verification and Quality Assurance",
+      "priority": "P0",
+      "capabilities": [
+        {
+          "name": "Objective completion verification",
+          "status": "unverified"
+        },
+        {
+          "name": "Actual block verification",
+          "status": "unverified"
+        },
+        {
+          "name": "Block orientation verification",
+          "status": "unverified"
+        },
+        {
+          "name": "Structural completeness verification",
+          "status": "unverified"
+        },
+        {
+          "name": "Material count verification",
+          "status": "unverified"
+        },
+        {
+          "name": "Inventory gain verification",
+          "status": "unverified"
+        },
+        {
+          "name": "Entity state verification",
+          "status": "unverified"
+        },
+        {
+          "name": "Room accessibility verification",
+          "status": "unverified"
+        },
+        {
+          "name": "Staircase connectivity verification",
+          "status": "unverified"
+        },
+        {
+          "name": "Interior headroom verification",
+          "status": "unverified"
+        },
+        {
+          "name": "Door verification",
+          "status": "unverified"
+        },
+        {
+          "name": "Window verification",
+          "status": "unverified"
+        },
+        {
+          "name": "Roof integrity verification",
+          "status": "unverified"
+        },
+        {
+          "name": "Lighting coverage verification",
+          "status": "unverified"
+        },
+        {
+          "name": "Redstone functionality verification",
+          "status": "unverified"
+        },
+        {
+          "name": "Farm functionality verification",
+          "status": "unverified"
+        },
+        {
+          "name": "Schematic comparison",
+          "status": "unverified"
+        },
+        {
+          "name": "Blueprint comparison",
+          "status": "unverified"
+        },
+        {
+          "name": "Missing component detection",
+          "status": "unverified"
+        },
+        {
+          "name": "Unintended modification detection",
+          "status": "unverified"
+        },
+        {
+          "name": "False completion prevention",
+          "status": "unverified"
+        },
+        {
+          "name": "Partial completion reporting",
+          "status": "unverified"
+        },
+        {
+          "name": "Functional entrance verification",
+          "status": "unverified"
+        },
+        {
+          "name": "Movement accessibility verification",
+          "status": "unverified"
+        },
+        {
+          "name": "Resource consumption verification",
+          "status": "unverified"
+        },
+        {
+          "name": "Objective constraint verification",
+          "status": "unverified"
+        },
+        {
+          "name": "Before-and-after world comparison",
+          "status": "unverified"
+        },
+        {
+          "name": "Verification confidence scoring",
+          "status": "unverified"
+        },
+        {
+          "name": "Independent post-execution validation",
+          "status": "unverified"
+        }
+      ],
+      "skillFile": "skills/build-verification-and-finishing/SKILL.md",
+      "skillEnabled": true
+    },
+    {
+      "number": 35,
+      "category": "Schematic Intelligence",
+      "priority": "P1",
+      "capabilities": [
+        {
+          "name": "Schematic format identification",
+          "status": "unverified"
+        },
+        {
+          "name": "Supported format parsing",
+          "status": "unverified"
+        },
+        {
+          "name": "Block palette extraction",
+          "status": "unverified"
+        },
+        {
+          "name": "Material requirement calculation",
+          "status": "unverified"
+        },
+        {
+          "name": "Bounding box extraction",
+          "status": "unverified"
+        },
+        {
+          "name": "Anchor selection",
+          "status": "unverified"
+        },
+        {
+          "name": "Rotation",
+          "status": "unverified"
+        },
+        {
+          "name": "Mirroring",
+          "status": "unverified"
+        },
+        {
+          "name": "Site compatibility analysis",
+          "status": "unverified"
+        },
+        {
+          "name": "Terrain collision detection",
+          "status": "unverified"
+        },
+        {
+          "name": "Unsupported block detection",
+          "status": "unverified"
+        },
+        {
+          "name": "Unsupported entity reporting",
+          "status": "unverified"
+        },
+        {
+          "name": "Unsupported NBT reporting",
+          "status": "unverified"
+        },
+        {
+          "name": "Schematic construction sequencing",
+          "status": "unverified"
+        },
+        {
+          "name": "Schematic repair",
+          "status": "unverified"
+        },
+        {
+          "name": "Partial schematic execution",
+          "status": "unverified"
+        },
+        {
+          "name": "Schematic progress tracking",
+          "status": "unverified"
+        },
+        {
+          "name": "Restart-safe schematic continuation",
+          "status": "unverified"
+        },
+        {
+          "name": "Exporting existing structures where supported",
+          "status": "unverified"
+        },
+        {
+          "name": "Combining multiple schematics",
+          "status": "unverified"
+        },
+        {
+          "name": "Adapting schematic designs",
+          "status": "unverified"
+        },
+        {
+          "name": "Schematic material substitution",
+          "status": "unverified"
+        },
+        {
+          "name": "Schematic scaling where feasible",
+          "status": "unverified"
+        },
+        {
+          "name": "Schematic integrity checking",
+          "status": "unverified"
+        },
+        {
+          "name": "Block-state preservation",
+          "status": "unverified"
+        },
+        {
+          "name": "Directional block transformation",
+          "status": "unverified"
+        },
+        {
+          "name": "Schematic completion verification",
+          "status": "unverified"
+        }
+      ],
+      "skillFile": "skills/schematic-selection-and-compatibility/SKILL.md",
+      "skillEnabled": true
+    },
+    {
+      "number": 36,
+      "category": "Project Management",
+      "priority": "P0",
+      "capabilities": [
+        {
+          "name": "Project creation",
+          "status": "unverified"
+        },
+        {
+          "name": "Unique project identification",
+          "status": "unverified"
+        },
+        {
+          "name": "Construction footprint reservation",
+          "status": "unverified"
+        },
+        {
+          "name": "Project dependency management",
+          "status": "unverified"
+        },
+        {
+          "name": "Component-based construction",
+          "status": "unverified"
+        },
+        {
+          "name": "Project checkpoints",
+          "status": "unverified"
+        },
+        {
+          "name": "Persistent progress tracking",
+          "status": "unverified"
+        },
+        {
+          "name": "Resuming unfinished projects",
+          "status": "unverified"
+        },
+        {
+          "name": "Expanding completed projects",
+          "status": "unverified"
+        },
+        {
+          "name": "Renovating existing projects",
+          "status": "unverified"
+        },
+        {
+          "name": "Repairing damaged projects",
+          "status": "unverified"
+        },
+        {
+          "name": "Managing multiple saved projects",
+          "status": "unverified"
+        },
+        {
+          "name": "Preventing project overlap",
+          "status": "unverified"
+        },
+        {
+          "name": "Resource budgeting",
+          "status": "unverified"
+        },
+        {
+          "name": "Material procurement planning",
+          "status": "unverified"
+        },
+        {
+          "name": "Project milestone verification",
+          "status": "unverified"
+        },
+        {
+          "name": "Construction rollback where safely supported",
+          "status": "unverified"
+        },
+        {
+          "name": "Project completion reporting",
+          "status": "unverified"
+        },
+        {
+          "name": "Project versioning",
+          "status": "unverified"
+        },
+        {
+          "name": "Project modification history",
+          "status": "unverified"
+        },
+        {
+          "name": "Blueprint persistence",
+          "status": "unverified"
+        },
+        {
+          "name": "Task ownership",
+          "status": "unverified"
+        },
+        {
+          "name": "Interruption-safe execution",
+          "status": "unverified"
+        },
+        {
+          "name": "Long-running project continuation",
+          "status": "unverified"
+        },
+        {
+          "name": "Multi-session project management",
+          "status": "unverified"
+        },
+        {
+          "name": "Project conflict detection",
+          "status": "unverified"
+        }
+      ],
+      "skillFile": "skills/build-undo-and-recovery/SKILL.md",
+      "skillEnabled": true
+    },
+    {
+      "number": 37,
+      "category": "Multiplayer Interaction",
+      "priority": "P1",
+      "capabilities": [
+        {
+          "name": "Authorized player recognition",
+          "status": "unverified"
+        },
+        {
+          "name": "Command ownership",
+          "status": "unverified"
+        },
+        {
+          "name": "Following player instructions",
+          "status": "unverified"
+        },
+        {
+          "name": "Conversational responses",
+          "status": "unverified"
+        },
+        {
+          "name": "Player assistance",
+          "status": "unverified"
+        },
+        {
+          "name": "Item delivery",
+          "status": "unverified"
+        },
+        {
+          "name": "Resource sharing",
+          "status": "unverified"
+        },
+        {
+          "name": "Cooperative construction",
+          "status": "unverified"
+        },
+        {
+          "name": "Player location tracking",
+          "status": "unverified"
+        },
+        {
+          "name": "Avoiding interference with players",
+          "status": "unverified"
+        },
+        {
+          "name": "Protecting player-owned structures",
+          "status": "unverified"
+        },
+        {
+          "name": "Conflicting instruction resolution",
+          "status": "unverified"
+        },
+        {
+          "name": "Emergency stop recognition",
+          "status": "unverified"
+        },
+        {
+          "name": "Permission boundaries",
+          "status": "unverified"
+        },
+        {
+          "name": "Ignoring unauthorized gameplay commands",
+          "status": "unverified"
+        },
+        {
+          "name": "Player-specific preferences",
+          "status": "unverified"
+        },
+        {
+          "name": "Multiplayer task coordination",
+          "status": "unverified"
+        },
+        {
+          "name": "Safe player interaction",
+          "status": "unverified"
+        },
+        {
+          "name": "Command authentication",
+          "status": "unverified"
+        },
+        {
+          "name": "Protecting shared resources",
+          "status": "unverified"
+        },
+        {
+          "name": "Respecting server rules",
+          "status": "unverified"
+        }
+      ],
+      "skillFile": "skills/multiplayer-interaction/SKILL.md",
+      "skillEnabled": true
+    },
+    {
+      "number": 38,
+      "category": "API and Reasoning Efficiency",
+      "priority": "P0",
+      "capabilities": [
+        {
+          "name": "Selective skill retrieval",
+          "status": "unverified"
+        },
+        {
+          "name": "Context compression",
+          "status": "unverified"
+        },
+        {
+          "name": "Relevant memory selection",
+          "status": "unverified"
+        },
+        {
+          "name": "Tool schema selection",
+          "status": "unverified"
+        },
+        {
+          "name": "Local deterministic planning",
+          "status": "unverified"
+        },
+        {
+          "name": "Local batch execution",
+          "status": "unverified"
+        },
+        {
+          "name": "Reusable workflow execution",
+          "status": "unverified"
+        },
+        {
+          "name": "Avoiding unnecessary observation calls",
+          "status": "unverified"
+        },
+        {
+          "name": "Avoiding redundant reasoning",
+          "status": "unverified"
+        },
+        {
+          "name": "Adaptive reasoning effort",
+          "status": "unverified"
+        },
+        {
+          "name": "Request budget awareness",
+          "status": "unverified"
+        },
+        {
+          "name": "Token budget awareness",
+          "status": "unverified"
+        },
+        {
+          "name": "Provider error classification",
+          "status": "unverified"
+        },
+        {
+          "name": "Bounded retries",
+          "status": "unverified"
+        },
+        {
+          "name": "Rate-limit management",
+          "status": "unverified"
+        },
+        {
+          "name": "Response validation",
+          "status": "unverified"
+        },
+        {
+          "name": "Tool-call validation",
+          "status": "unverified"
+        },
+        {
+          "name": "Long-running task checkpointing",
+          "status": "unverified"
+        },
+        {
+          "name": "Prompt caching where supported",
+          "status": "unverified"
+        },
+        {
+          "name": "Context deduplication",
+          "status": "unverified"
+        },
+        {
+          "name": "Relevant world-state summarization",
+          "status": "unverified"
+        },
+        {
+          "name": "Compact execution feedback",
+          "status": "unverified"
+        },
+        {
+          "name": "API failure recovery",
+          "status": "unverified"
+        },
+        {
+          "name": "Model capability validation",
+          "status": "unverified"
+        },
+        {
+          "name": "Reasoning latency measurement",
+          "status": "unverified"
+        },
+        {
+          "name": "Preventing uncontrolled API loops",
+          "status": "unverified"
+        },
+        {
+          "name": "Deterministic handling of routine actions",
+          "status": "unverified"
+        }
+      ],
+      "skillFile": "skills/api-reasoning-efficiency/SKILL.md",
+      "skillEnabled": true
+    },
+    {
+      "number": 39,
+      "category": "Exploration and World Mapping",
+      "priority": "P1",
+      "capabilities": [
+        {
+          "name": "Biome exploration",
+          "status": "unverified"
+        },
+        {
+          "name": "Structure discovery",
+          "status": "unverified"
+        },
+        {
+          "name": "Village discovery",
+          "status": "unverified"
+        },
+        {
+          "name": "Desert temple discovery",
+          "status": "unverified"
+        },
+        {
+          "name": "Jungle temple discovery",
+          "status": "unverified"
+        },
+        {
+          "name": "Ocean monument discovery",
+          "status": "unverified"
+        },
+        {
+          "name": "Shipwreck exploration",
+          "status": "unverified"
+        },
+        {
+          "name": "Buried treasure exploration",
+          "status": "unverified"
+        },
+        {
+          "name": "Mineshaft exploration",
+          "status": "unverified"
+        },
+        {
+          "name": "Ancient city exploration",
+          "status": "unverified"
+        },
+        {
+          "name": "Trial chamber exploration where supported",
+          "status": "unverified"
+        },
+        {
+          "name": "Woodland mansion exploration",
+          "status": "unverified"
+        },
+        {
+          "name": "Ruined portal exploration",
+          "status": "unverified"
+        },
+        {
+          "name": "Ocean exploration",
+          "status": "unverified"
+        },
+        {
+          "name": "Cave exploration",
+          "status": "unverified"
+        },
+        {
+          "name": "Mountain exploration",
+          "status": "unverified"
+        },
+        {
+          "name": "Map creation",
+          "status": "unverified"
+        },
+        {
+          "name": "Map expansion",
+          "status": "unverified"
+        },
+        {
+          "name": "Exploration route planning",
+          "status": "unverified"
+        },
+        {
+          "name": "Exploration coverage tracking",
+          "status": "unverified"
+        },
+        {
+          "name": "Landmark memory",
+          "status": "unverified"
+        },
+        {
+          "name": "Exploration checkpointing",
+          "status": "unverified"
+        },
+        {
+          "name": "Safe expedition preparation",
+          "status": "unverified"
+        },
+        {
+          "name": "Return-route preservation",
+          "status": "unverified"
+        },
+        {
+          "name": "Avoiding repeated exploration",
+          "status": "unverified"
+        },
+        {
+          "name": "Mapping unexplored regions",
+          "status": "unverified"
+        },
+        {
+          "name": "Resource-rich area identification",
+          "status": "unverified"
+        }
+      ],
+      "skillFile": "skills/exploration-and-navigation/SKILL.md",
+      "skillEnabled": true
+    },
+    {
+      "number": 40,
+      "category": "Bosses and Adventure Gameplay",
+      "priority": "P2",
+      "capabilities": [
+        {
+          "name": "Ender Dragon preparation",
+          "status": "unverified"
+        },
+        {
+          "name": "Ender Dragon combat",
+          "status": "unverified"
+        },
+        {
+          "name": "Wither preparation",
+          "status": "unverified"
+        },
+        {
+          "name": "Wither combat",
+          "status": "unverified"
+        },
+        {
+          "name": "Elder Guardian preparation",
+          "status": "unverified"
+        },
+        {
+          "name": "Elder Guardian combat",
+          "status": "unverified"
+        },
+        {
+          "name": "Raid preparation",
+          "status": "unverified"
+        },
+        {
+          "name": "Raid completion",
+          "status": "unverified"
+        },
+        {
+          "name": "Trial chamber combat",
+          "status": "unverified"
+        },
+        {
+          "name": "Dungeon exploration",
+          "status": "unverified"
+        },
+        {
+          "name": "Custom boss arena navigation",
+          "status": "unverified"
+        },
+        {
+          "name": "Boss attack-pattern recognition from observable gameplay",
+          "status": "unverified"
+        },
+        {
+          "name": "Equipment preparation",
+          "status": "unverified"
+        },
+        {
+          "name": "Potion preparation",
+          "status": "unverified"
+        },
+        {
+          "name": "Arena hazard awareness",
+          "status": "unverified"
+        },
+        {
+          "name": "Retreat planning",
+          "status": "unverified"
+        },
+        {
+          "name": "Multi-stage boss objectives",
+          "status": "unverified"
+        },
+        {
+          "name": "Boss reward collection",
+          "status": "unverified"
+        },
+        {
+          "name": "Boss completion verification",
+          "status": "unverified"
+        },
+        {
+          "name": "Adventure map navigation",
+          "status": "unverified"
+        },
+        {
+          "name": "Puzzle solving",
+          "status": "unverified"
+        },
+        {
+          "name": "Checkpoint recognition",
+          "status": "unverified"
+        },
+        {
+          "name": "Quest progression",
+          "status": "unverified"
+        },
+        {
+          "name": "Custom server mechanic discovery through authorized observation",
+          "status": "unverified"
+        }
+      ],
+      "skillFile": "skills/bosses-adventure/SKILL.md",
+      "skillEnabled": false
+    },
+    {
+      "number": 41,
+      "category": "Creative Design and Originality",
+      "priority": "P1",
+      "capabilities": [
+        {
+          "name": "Generating original architectural concepts",
+          "status": "unverified"
+        },
+        {
+          "name": "Translating descriptions into blueprints",
+          "status": "unverified"
+        },
+        {
+          "name": "Producing multiple design alternatives",
+          "status": "unverified"
+        },
+        {
+          "name": "Combining architectural styles",
+          "status": "unverified"
+        },
+        {
+          "name": "Adapting builds to available terrain",
+          "status": "unverified"
+        },
+        {
+          "name": "Adapting builds to material restrictions",
+          "status": "unverified"
+        },
+        {
+          "name": "Generating coherent color palettes",
+          "status": "unverified"
+        },
+        {
+          "name": "Creating modular structure components",
+          "status": "unverified"
+        },
+        {
+          "name": "Generating original floor plans",
+          "status": "unverified"
+        },
+        {
+          "name": "Creating custom decorative patterns",
+          "status": "unverified"
+        },
+        {
+          "name": "Designing unique towers",
+          "status": "unverified"
+        },
+        {
+          "name": "Designing unique entrances",
+          "status": "unverified"
+        },
+        {
+          "name": "Designing original roof combinations",
+          "status": "unverified"
+        },
+        {
+          "name": "Creating themed environments",
+          "status": "unverified"
+        },
+        {
+          "name": "Designing visually coherent settlements",
+          "status": "unverified"
+        },
+        {
+          "name": "Expanding existing designs without losing their identity",
+          "status": "unverified"
+        },
+        {
+          "name": "Avoiding repetitive templates",
+          "status": "unverified"
+        },
+        {
+          "name": "Evaluating alternative designs",
+          "status": "unverified"
+        },
+        {
+          "name": "Refining designs after feedback",
+          "status": "unverified"
+        },
+        {
+          "name": "Preserving design intent during construction",
+          "status": "unverified"
+        }
+      ],
+      "skillFile": "skills/creative-design-originality/SKILL.md",
+      "skillEnabled": true
+    },
+    {
+      "number": 42,
+      "category": "Minecraft Knowledge and Version Compatibility",
+      "priority": "P0",
+      "capabilities": [
+        {
+          "name": "Minecraft version detection",
+          "status": "unverified"
+        },
+        {
+          "name": "Supported block registry awareness",
+          "status": "unverified"
+        },
+        {
+          "name": "Supported item registry awareness",
+          "status": "unverified"
+        },
+        {
+          "name": "Entity registry awareness",
+          "status": "unverified"
+        },
+        {
+          "name": "Recipe registry awareness",
+          "status": "unverified"
+        },
+        {
+          "name": "Block property awareness",
+          "status": "unverified"
+        },
+        {
+          "name": "Harvest requirements",
+          "status": "unverified"
+        },
+        {
+          "name": "Tool compatibility",
+          "status": "unverified"
+        },
+        {
+          "name": "Item stack limits",
+          "status": "unverified"
+        },
+        {
+          "name": "Enchantment compatibility",
+          "status": "unverified"
+        },
+        {
+          "name": "Biome compatibility",
+          "status": "unverified"
+        },
+        {
+          "name": "Dimension compatibility",
+          "status": "unverified"
+        },
+        {
+          "name": "Version-specific mechanics",
+          "status": "unverified"
+        },
+        {
+          "name": "Server plugin restrictions",
+          "status": "unverified"
+        },
+        {
+          "name": "Game rule awareness where accessible",
+          "status": "unverified"
+        },
+        {
+          "name": "Creative versus survival differences",
+          "status": "unverified"
+        },
+        {
+          "name": "Unsupported feature detection",
+          "status": "unverified"
+        },
+        {
+          "name": "Runtime capability discovery",
+          "status": "unverified"
+        },
+        {
+          "name": "Preventing invented block and item identifiers",
+          "status": "unverified"
+        },
+        {
+          "name": "Preventing invented recipes",
+          "status": "unverified"
+        },
+        {
+          "name": "Preventing unsupported tool calls",
+          "status": "unverified"
+        },
+        {
+          "name": "Validating knowledge against actual game data",
+          "status": "unverified"
+        }
+      ],
+      "skillFile": "skills/version-compatibility/SKILL.md",
+      "skillEnabled": true
+    }
+  ]
+}

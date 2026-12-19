@@ -5,8 +5,11 @@ const crypto = require('crypto');
 const path = require('path');
 const { Vec3 } = require('vec3');
 const { LIBRARY, loadSchematic, matchesBlock, AIR } = require('../builder/schematic-library');
+const { schematicFarmMismatch } = require('../memory/project-state');
+const { stageBlueprint, setupSummary, stagedResult } = require('../builder/staged-schematic');
 const { validateArchitecture } = require('../builder/architecture-validator');
 const { BlueprintEngine, isReplaceableGroundCover, isNaturalSiteObstacle } = require('../planning/blueprint-engine');
+const { auditBlueprint, auditSummary } = require('../builder/schematic-audit');
 const { summarizeInventory } = require('./inventory');
 const { isCreative } = require('../bot/creative');
 const { projectsFor } = require('../memory/build-projects');
@@ -66,6 +69,20 @@ function createSchematicTools({ config, memoryManager, logger }) {
   const fileHash = async filename => crypto.createHash('sha256')
     .update(await fs.readFile(path.join(LIBRARY, filename))).digest('hex');
   return [
+    { name: 'get_schematic_setup', category: 'building', requiresBot: false,
+      description: 'Read the locally saved entity, special-block and NBT setup checklist for a staged project. Lists exact world coordinates; never marks a farm functional.',
+      parameters: { type: 'object', properties: { projectId: { type: 'string' }, offset: { type: 'integer', minimum: 0, default: 0 },
+        limit: { type: 'integer', minimum: 1, maximum: 10, default: 5 }, includeConfiguration: { type: 'boolean', default: false } }, required: ['projectId'], additionalProperties: false },
+      async execute({ projectId, offset = 0, limit = 5, includeConfiguration = false }) {
+        const project = projects?.get(projectId);
+        if (!project) return { ok: false, errorCode: 'PROJECT_NOT_FOUND', error: 'No saved project in this server/player scope.' };
+        const entries = project.components.filter(c => !c.supersededBy && c.data.blueprint?.staged).flatMap(c =>
+          c.data.blueprint.setupManifest.map(({ data, offset: at, ...entry }) => ({ ...entry,
+            position: { x: c.data.origin.x + at.x, y: c.data.origin.y + at.y, z: c.data.origin.z + at.z },
+            ...(includeConfiguration ? { configuration: data } : {}) })));
+        return { ok: true, projectId, total: entries.length, pendingCount: entries.filter(e => e.status === 'pending').length,
+          entries: entries.slice(offset, offset + limit), nextOffset: offset + limit < entries.length ? offset + limit : null };
+      } },
     { name: 'list_schematics', category: 'building', requiresBot: false,
       description: 'List local schematic building plans (.schem, .nbt, .schematic, .litematic) with dimensions, compatibility, and recommended survival mode.',
       parameters: { type: 'object', properties: {}, additionalProperties: false },
@@ -87,10 +104,12 @@ function createSchematicTools({ config, memoryManager, logger }) {
               maxBuildBlocks,
               exceedsMaxBuildBlocks: activeBlockCount > maxBuildBlocks,
               compatibility: loaded.compatibility || null,
-              recommendedMode: loaded.unsupported.length > 0 ? 'survival_best_effort' : 'strict',
+              unsupported: loaded.unsupported,
+              recommendedMode: loaded.unsupported.includes('entity or block-entity data')
+                ? (loaded.setupManifest ? 'staged_creative' : 'unbuildable_without_entities') : loaded.unsupported.length > 0 ? 'survival_best_effort' : 'strict',
             });
-          } catch (_err) {
-            summaries.push({ filename });
+          } catch (err) {
+            summaries.push({ filename, errorCode: err.code || 'SCHEMATIC_UNAVAILABLE', loadError: err.message });
           }
         }
         return { ok: true, files, schematics: summaries };
@@ -101,6 +120,7 @@ function createSchematicTools({ config, memoryManager, logger }) {
         type: 'object',
         properties: {
           filename: { type: 'string' },
+          staged: { type: 'boolean', default: false, description: 'Creative structure-first build: retain entities, special blocks and NBT as pending setup requirements. Does not certify a functional farm.' },
           originX: { type: 'integer' },
           originY: { type: 'integer' },
           originZ: { type: 'integer' },
@@ -115,6 +135,9 @@ function createSchematicTools({ config, memoryManager, logger }) {
         additionalProperties: false,
       },
       async execute(args, { bot, task, abortSignal }) {
+        const requestedFarm = schematicFarmMismatch(task?.progress?.command || task?.instruction, args.filename);
+        if (requestedFarm) return { ok: false, errorCode: 'SCHEMATIC_SOURCE_MISMATCH',
+          error: `Requested ${requestedFarm} farm, but "${args.filename}" is a different schematic. Select a file containing ${requestedFarm}_farm from list_schematics.` };
         const dimension = bot.game?.dimension || 'overworld';
         const activeSite = getActiveBuildSite({ task, memoryManager, dimension });
         const requestedOrigin = { x: Math.floor(args.originX), y: Math.floor(args.originY), z: Math.floor(args.originZ) };
@@ -136,7 +159,21 @@ function createSchematicTools({ config, memoryManager, logger }) {
         if (mode === 'creative' && !isCreative(bot)) {
           return { ok: false, errorCode: 'CREATIVE_REQUIRED', error: 'Creative schematic mode requires creative game mode.' };
         }
-        const blueprint = await loadSchematic(args.filename, bot.version);
+        if (args.staged && !isCreative(bot)) return { ok: false, errorCode: 'CREATIVE_REQUIRED', error: 'Staged schematic building currently requires creative mode.' };
+        const loaded = await loadSchematic(args.filename, bot.version);
+        const blueprint = args.staged ? stageBlueprint(loaded) : loaded;
+        const placementAudit = auditSummary(auditBlueprint(blueprint, bot.version));
+        if (placementAudit.catalogErrors.length) return { ok: false, buildable: false, errorCode: 'SCHEMATIC_CATALOG_UNSUPPORTED',
+          error: 'All unavailable items or invalid block states were collected before any world edits. This file needs supported placement or manual setup for the listed blocks.', placementAudit };
+        if (!args.staged && blueprint.unsupported.includes('entity or block-entity data') &&
+            /\b(?:iron|raid)[_ -]+farm(?:\b|_)/i.test(`${args.filename} ${task?.instruction || ''}`)) {
+          return {
+            ok: false,
+            errorCode: 'SCHEMATIC_FEATURE_UNSUPPORTED',
+            error: `Schematic "${args.filename}" contains ${blueprint.compatibility.entityCount || 0} entities and ${blueprint.compatibility.blockEntityCount || 0} block entities that the bot cannot reproduce. Its blocks alone would not make a functional farm. No plan was started.`,
+            compatibility: blueprint.compatibility,
+          };
+        }
         const maxBuildBlocks = config?.safety?.maxBuildBlocks || 4000;
         const activeBlockCount = (blueprint.blocks || []).filter((b) => !b.skipPlacement).length;
         if (activeBlockCount > maxBuildBlocks) {
@@ -148,8 +185,14 @@ function createSchematicTools({ config, memoryManager, logger }) {
         }
         const schematicHash = await fileHash(args.filename);
         const planOrigin = new Vec3(requestedOrigin.x, requestedOrigin.y, requestedOrigin.z);
-        await ensureNearBuildOrigin(bot, planOrigin, { config, abortSignal });
+        if (!isCreative(bot)) await ensureNearBuildOrigin(bot, planOrigin, { config, abortSignal });
         const plan = { blueprint, origin: planOrigin, filename: args.filename, dimension, version: bot.version, mode, schematicHash };
+        const preview = inspectPlan(bot, plan, memoryManager, config);
+        if (isCreative(bot) && preview.conflicts.length) {
+          return { ok: false, buildable: false, errorCode: 'SCHEMATIC_SITE_CONFLICT',
+            error: 'This site overlaps existing blocks or unloaded space. No plan was registered and no blocks were cleared. Choose a different loaded site sized for this file.',
+            conflictCount: preview.conflicts.length, conflicts: preview.conflicts.slice(0, 8), dimensions: blueprint.dimensions };
+        }
         const saved = projects?.register(task, bot, 'schematic', { origin: planOrigin, blueprint, mode, filename: args.filename, identity: { origin: planOrigin, blueprint } });
         const planId = saved ? `${saved.project.id}:${saved.component.id}` : crypto.randomUUID();
         if (plans.size >= 20) {
@@ -193,7 +236,7 @@ function createSchematicTools({ config, memoryManager, logger }) {
         const hint = mode === 'strict' && blueprint.unsupported.length
           ? 'Re-inspect with mode="survival_best_effort" to build this multi-state schematic in survival.'
           : report.conflicts.length
-            ? 'Clear conflicting blocks with edit_structure op="clear" or pick another flat site via find_flat_build_site.'
+            ? 'Preserve existing blocks. Select a different loaded site with find_flat_build_site using this filename.'
             : !isCreative(bot) && report.area.airBelowCount > 0
               ? 'Minor ground dips below origin; fill foundation or pick a flatter site via find_flat_build_site.'
               : !report.materials.hasAllMaterials
@@ -209,6 +252,8 @@ function createSchematicTools({ config, memoryManager, logger }) {
           dimensions: blueprint.dimensions,
           origin: plan.origin,
           unsupported: blueprint.unsupported,
+          staged: blueprint.staged === true,
+          ...(blueprint.staged ? { setup: setupSummary(blueprint, plan.origin) } : {}),
           buildable: mode === 'creative' ? creativeBuildable : mode === 'survival_best_effort' ? survivalBestEffortBuildable : strictBuildable,
           creativeBuildable,
           strictBuildable,
@@ -220,6 +265,7 @@ function createSchematicTools({ config, memoryManager, logger }) {
           materials: report.materials,
           area: report.area,
           compatibility: blueprint.compatibility || null,
+          placementAudit,
           architecture: validateArchitecture(blueprint),
           ...(hint ? { hint } : {}),
         };
@@ -278,6 +324,17 @@ function createSchematicTools({ config, memoryManager, logger }) {
           }
         }
         if (!plan || plan.version !== bot.version || plan.dimension !== bot.game?.dimension) return { ok: false, errorCode: 'INVALID_BUILD_PLAN', error: 'Inspect the schematic in this world first.' };
+        const savedAudit = auditSummary(auditBlueprint(plan.blueprint, bot.version));
+        if (savedAudit.catalogErrors.length) return { ok: false, complete: false, errorCode: 'SCHEMATIC_CATALOG_UNSUPPORTED',
+          error: 'All unavailable items or invalid states in this saved plan are listed before world edits.', placementAudit: savedAudit };
+        const requestedFarm = schematicFarmMismatch(task?.progress?.command || task?.instruction, plan.filename);
+        if (requestedFarm) return { ok: false, errorCode: 'SCHEMATIC_SOURCE_MISMATCH',
+          error: `Saved plan "${plan.filename}" is not the requested ${requestedFarm} farm schematic. No blocks were changed.` };
+        if (!plan.blueprint.staged && plan.blueprint.unsupported.includes('entity or block-entity data') &&
+            /\b(?:iron|raid)[_ -]+farm(?:\b|_)/i.test(`${plan.filename} ${task?.instruction || ''}`)) {
+          return { ok: false, errorCode: 'SCHEMATIC_FEATURE_UNSUPPORTED',
+            error: `Schematic "${plan.filename}" contains entities or block-entity data that the bot cannot reproduce. No blocks were changed.` };
+        }
         const activeSite = getActiveBuildSite({ task, memoryManager, dimension });
         if (activeSite && (activeSite.remainingBlocks === undefined || activeSite.remainingBlocks > 0) && activeSite.origin && !sameOrigin(plan.origin, activeSite.origin)) {
           return {
@@ -301,7 +358,20 @@ function createSchematicTools({ config, memoryManager, logger }) {
             error: 'Creative mode ended; re-inspect the plan using survival constraints.',
           };
         }
+        if ((creativePlan && plan.blueprint.unsupported.includes('entity or block-entity data')) ||
+            (!creativePlan && !isBestEffort && plan.blueprint.unsupported.length)) {
+          return { ok: false, errorCode: 'SCHEMATIC_PREFLIGHT_FAILED',
+            error: 'No changes made: ' + (creativePlan
+              ? 'entity/block-entity NBT cannot be reproduced by player placement.'
+              : 'design uses directional/state blocks; inspect with mode="survival_best_effort" only if approximate placement is acceptable.'),
+            unsupported: plan.blueprint.unsupported, mode: plan.mode };
+        }
         let report = inspectPlan(bot, plan, memoryManager, config);
+        if (report.area.hazardCount || (!report.materials.hasAllMaterials && !(isBestEffort && allowPartial))) {
+          return { ok: false, errorCode: 'SCHEMATIC_PREFLIGHT_FAILED',
+            error: `No changes made: ${report.area.hazardCount ? `${report.area.hazardCount} water/lava/fire hazard(s)` : `missing materials: ${JSON.stringify(report.materials.missing)}`}.`,
+            materials: report.materials, area: report.area };
+        }
         const ownZonePrefix = `build_${plan.blueprint.name}_${plan.origin.x}_${plan.origin.y}_${plan.origin.z}`.toLowerCase();
         const hasNaturalConflict = report.conflicts.some((c) => c.actual && isNaturalSiteObstacle({ name: c.actual, boundingBox: 'block' }));
         if (clearArea === true || hasNaturalConflict) {
@@ -419,6 +489,9 @@ function createSchematicTools({ config, memoryManager, logger }) {
           }
         }
         let targetBlocks = report.missing;
+        // Retain deferred interaction targets across saved batches. Otherwise a
+        // closed gate disappears from "missing" and never reaches final setup.
+        if (!isBestEffort) targetBlocks = [...targetBlocks, ...report.mismatches.filter(issue => issue.cell.block.endsWith('_fence_gate') && matchesBlock(bot.blockAt(plan.origin.offset(issue.cell.dx,issue.cell.dy,issue.cell.dz)),issue.cell,{placement:true})).map(issue=>issue.cell)];
         if (isBestEffort && allowPartial && !report.materials.hasAllMaterials) {
           const inv = summarizeInventory(bot).counts;
           targetBlocks = report.missing.filter((step) => {
@@ -440,6 +513,7 @@ function createSchematicTools({ config, memoryManager, logger }) {
         let correctedStates = 0;
         if (
           after.mismatches.length > 0 &&
+          result.status !== 'in_progress' &&
           typeof bot.dig === 'function' &&
           result.errorCode !== 'CANCELLED' &&
           Date.now() + 2000 < batchDeadlineAt
@@ -486,7 +560,7 @@ function createSchematicTools({ config, memoryManager, logger }) {
             },
           });
         }
-        const outcome = {
+        const outcome = stagedResult({
           ...result,
           ok: finished || partialOk,
           complete: finished,
@@ -501,7 +575,8 @@ function createSchematicTools({ config, memoryManager, logger }) {
           remainingBlocks: remaining,
           conflictCount: after.conflicts.length,
           missingMaterials: after.materials.missing,
-        };
+        }, plan.blueprint, plan.origin);
+        if (task && outcome.staged) task.progress.schematicSetup = outcome.setup;
         if (component) {
           projects.update(project.id, component.id, outcome, task);
           outcome.projectId = project.id;

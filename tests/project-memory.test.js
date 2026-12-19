@@ -43,6 +43,98 @@ function fixture(t) {
   };
 }
 
+test('negated new-site instructions resume the saved project instead of starting fresh', t => {
+  const { explicitNew, resumeRequest } = require('../src/memory/build-projects');
+  const instruction = 'Resume the existing Iron_farm_3-4kh-from-abfielder.litematic project at (-62,72,148). Keep completed blocks, repair incorrect states, and continue staged creative construction. Do not choose a new site.';
+  assert.equal(explicitNew(instruction), false);
+  assert.equal(resumeRequest(instruction), true);
+  for (const text of ['Resume this house; never start over', "Continue building, don't choose another site", 'Finish this project without starting a different build']) {
+    assert.equal(explicitNew(text), false, text);
+  }
+  for (const text of ['Build a new house', 'Do not resume; build another house', "Don't repair this but start from scratch", 'Continue this later. Build a new tower now.']) {
+    assert.equal(explicitNew(text), true, text);
+  }
+  const f = fixture(t), store = projectsFor(f.memory, f.config);
+  const saved = store.register(f.task, f.bot, 'schematic', {
+    filename: 'Iron_farm_3-4kh-from-abfielder.litematic', origin: { x: -62, y: 72, z: 148 },
+    blueprint: { name: 'Iron_farm_3-4kh-from-abfielder.litematic', template: 'schematic', blocks: [{ dx: 0, dy: 0, dz: 0, block: 'stone' }] },
+  });
+  const resumed = f.manager().enqueueTask({ instruction, requestedBy: 'terminal' });
+  assert.equal(resumed.progress.projectId, saved.project.id);
+  assert.equal(resumed.progress.resumeExistingProject, true);
+  assert.equal(resumed.progress.localProjectPending, true);
+});
+
+test('explicit resume restores a cancelled preparation footprint without selecting a new site', t => {
+  const f = fixture(t);
+  f.task.status = 'cancelled';
+  f.task.progress.creativeSitePreparation = { filename: 'starter-cabin.schem', site: { originX: 20, originY: 65, originZ: 30 },
+    clearedCount: 1650, filledCount: 63, zeroFillBatches: 2 };
+  f.memory.saveTask(f.task); f.restart();
+  const manager = f.manager();
+  const resumed = manager.resumePersistedTasks({ manual: true });
+  assert.equal(resumed.length, 1);
+  assert.deepEqual(resumed[0].progress.creativeSitePreparation.site, { originX: 20, originY: 65, originZ: 30 });
+  assert.equal(resumed[0].progress.creativeSitePreparation.clearedCount, 1650);
+  assert.equal(resumed[0].progress.creativeSitePreparation.zeroFillBatches, 0);
+});
+
+test('new terminal session starts with clean task context while saved projects remain resumable', t => {
+  const f = fixture(t);
+  const saved = projectsFor(f.memory, f.config).register(f.task, f.bot, 'blueprint', {
+    origin: { x: 1, y: 65, z: 0 },
+    blueprint: { name: 'saved_house', template: 'house', blocks: f.spec.blocks },
+  });
+  f.memory.setActiveBuildSite({ origin: { x: 1, y: 65, z: 0 }, dimension: 'overworld',
+    blueprintName: 'saved_house', remainingBlocks: 3, committed: true });
+  f.restart();
+  const manager = f.manager();
+  const context = f.memory.getRelevantContext({ query: 'build a house', dimension: 'overworld' });
+  assert.deepEqual(context.recentTasks, []);
+  assert.deepEqual(context.projects, []);
+  assert.equal(context.activeBuildSite, undefined);
+  assert.equal(manager.getStatusSnapshot().recentTasks.length, 0);
+  assert.equal(manager.rerunLastTask(), null);
+  assert.equal(manager.enqueueTask({ instruction: 'build a house', requestedBy: 'terminal' }).progress.projectId, undefined);
+  assert.equal(projectsFor(f.memory, f.config).get(saved.project.id)?.components.length, 1);
+  assert.equal(manager.enqueueTask({ instruction: 'resume building', requestedBy: 'terminal' }).progress.projectId, saved.project.id);
+});
+
+test('100,000 placement targets survive a local SQLite restart', t => {
+  const f = fixture(t);
+  assert.equal(f.config.safety.maxBuildBlocks, 100000);
+  const blueprint = {
+    name: 'large_saved_build',
+    dimensions: { width: 100, height: 10, length: 100 },
+    blocks: Array.from({ length: 100000 }, (_, index) => ({
+      dx: index % 100,
+      dy: Math.floor(index / 10000),
+      dz: Math.floor(index / 100) % 100,
+      block: 'stone',
+    })),
+  };
+  const saved = projectsFor(f.memory, f.config).register(f.task, f.bot, 'blueprint', {
+    origin: { x: 0, y: 65, z: 0 }, blueprint,
+    identity: { name: blueprint.name, origin: { x: 0, y: 65, z: 0 } },
+  });
+  f.restart();
+  const reloaded = projectsFor(f.memory, f.config).get(saved.project.id);
+  assert.equal(reloaded.components[0].data.blueprint.blocks.length, 100000);
+  assert.equal(reloaded.components[0].data.blueprint.blocks[99999].dx, 99);
+  const summary = projectsFor(f.memory, f.config).summary(reloaded);
+  assert.deepEqual(summary.site, { minX: 0, minZ: 0, maxX: 99, maxZ: 99 });
+});
+
+test('large tool result keeps the saved plan identity and progress visible to the AI', () => {
+  const { ToolCaller } = require('../src/ai/tool-caller');
+  const result = { ok: true, detail: 'x'.repeat(15000), planId: 'project:component', projectId: 'project', remainingBlocks: 87500, status: 'in_progress' };
+  const compact = JSON.parse(ToolCaller.prototype._truncateToolOutput(result));
+  assert.equal(compact.planId, result.planId);
+  assert.equal(compact.projectId, result.projectId);
+  assert.equal(compact.remainingBlocks, 87500);
+  assert.equal(compact.truncated, true);
+});
+
 test('resume after restart uses the exact original project and only remaining materials; continuation costs no model calls', async t => {
   const f = fixture(t); f.counts.set('stone', 3);
   const first = await f.registry().executeTool('build_blueprint', f.spec, { bot: f.bot, task: f.task });
@@ -228,7 +320,7 @@ test('manual /resume also attempts recoverable legacy builds when there are no a
   assert.deepEqual(manager.resumePersistedTasks({ manual: true }), [{ id: 'resumed' }]); assert.equal(command, 'resume building');
 });
 
-test('resume prefers actual castle geometry over a newer castle title containing house plans', t => {
+test('explicit resume prefers actual castle geometry over a newer castle title containing house plans', t => {
   const f = fixture(t), store = projectsFor(f.memory, f.config);
   const castleTask = { ...f.task, id: 'castle', instruction: 'make castle and a watch tower here', progress: {} };
   const data = { origin: { x: 1, y: 65, z: 0 }, blueprint: { name: 'castle', template: 'castle', blocks: f.spec.blocks } };
@@ -236,9 +328,10 @@ test('resume prefers actual castle geometry over a newer castle title containing
   store.update(castle.project.id, castle.component.id, { ok: false, verifiedCount: 1, placed: 1, remainingBlocks: 2 }, castleTask);
   const badTask = { ...f.task, id: 'bad-house', instruction: 'make a castle please', progress: {} };
   const bad = store.register(badTask, f.bot, 'blueprint', { ...data, origin: { x: 2, y: 65, z: 0 }, blueprint: { ...data.blueprint, name: 'house_10x10', template: 'house' } });
-  for (const instruction of ['resume building', 'resume the castle', 'finish the castle', 'make a castle please']) {
+  for (const instruction of ['resume building', 'resume the castle', 'finish the castle']) {
     assert.equal(f.manager().enqueueTask({ instruction }).progress.projectId, castle.project.id, instruction);
   }
+  assert.equal(f.manager().enqueueTask({ instruction: 'make a castle please' }).progress.projectId, undefined);
   assert.equal(store.get(bad.project.id).components[0].data.blueprint.template, 'house', 'bad history is retained, not silently relabeled');
 });
 

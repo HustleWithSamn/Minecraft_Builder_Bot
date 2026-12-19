@@ -127,8 +127,8 @@ function buildConfig(overrides = {}) {
         : 'openrouter',
       llmFallbackEnabled: parseBool(env.LLM_FALLBACK_ENABLED, false),
       maxToolCallsPerCycle: parseNumber(env.AI_MAX_TOOL_CALLS_PER_CYCLE, 10, { min: 1, max: 30 }),
-      maxStepsPerTask: parseNumber(env.AI_MAX_STEPS_PER_TASK, 25, { min: 1, max: 100 }),
-      maxRequestsPerTask: parseNumber(env.AI_MAX_REQUESTS_PER_TASK, 40, { min: 1, max: 200 }),
+      maxStepsPerTask: parseNumber(env.AI_MAX_STEPS_PER_TASK, 0, { min: 0, max: 10000 }),
+      maxRequestsPerTask: parseNumber(env.AI_MAX_REQUESTS_PER_TASK, 0, { min: 0, max: 10000 }),
       maxDecisionTokens: parseNumber(env.AI_MAX_DECISION_TOKENS, 4096, { min: 128, max: 16384 }),
       maxOutputRecoveries: parseNumber(env.AI_MAX_OUTPUT_RECOVERIES, 2, { min: 0, max: 4 }),
       maxObservationCalls: parseNumber(env.AI_MAX_OBSERVATION_CALLS, 6, { min: 3, max: 30 }),
@@ -148,7 +148,7 @@ function buildConfig(overrides = {}) {
       autoLearnLlmReflect: parseBool(env.AUTO_LEARN_LLM_REFLECT, true),
       skillsEnabled: parseBool(env.SKILLS_ENABLED, true),
       autoRerunOnError: parseBool(env.TASK_AUTO_RERUN_ON_ERROR, true),
-      maxAutoReruns: parseNumber(env.TASK_MAX_AUTO_RERUNS, 2, { min: 0, max: 10 }),
+      maxAutoReruns: parseNumber(env.TASK_MAX_AUTO_RERUNS, 20, { min: 0, max: 100 }),
       rerunDelayMs: parseNumber(env.TASK_RERUN_DELAY_MS, 3000, { min: 500, max: 30000 }),
     },
     chat: {
@@ -173,7 +173,7 @@ function buildConfig(overrides = {}) {
     safety: {
       maxNavigationDistance: parseNumber(env.MAX_NAVIGATION_DISTANCE, 250, { min: 10, max: 2000 }),
       maxMiningDurationMs: parseNumber(env.MAX_MINING_DURATION_MS, 90000, { min: 5000, max: 600000 }),
-      maxBuildBlocks: parseNumber(env.MAX_BUILD_BLOCKS, 4000, { min: 1, max: 10000 }),
+      maxBuildBlocks: parseNumber(env.MAX_BUILD_BLOCKS, 100000, { min: 1, max: 100000 }),
       projectBatchPlacements: parseNumber(env.PROJECT_BATCH_PLACEMENTS, 512, { min: 1, max: 2048 }),
       maxClearVolume: parseNumber(env.MAX_CLEAR_VOLUME, 32768, { min: 1, max: 131072 }),
       creativeClearBatchDurationMs: parseNumber(env.CREATIVE_CLEAR_BATCH_DURATION_MS, 120000, { min: 1000, max: 150000 }),
@@ -214,6 +214,11 @@ function buildConfig(overrides = {}) {
       voyagerCriticRetryEnabled: parseBool(env.VOYAGER_CRITIC_RETRY, true),
       writeSkills: parseBool(env.BRAIN_WRITE_SKILLS, true),
       localOnly: parseBool(env.BRAIN_LOCAL_ONLY, true),
+    },
+    autonomy: {
+      maxRequests: parseNumber(env.AUTONOMY_MAX_REQUESTS, 0, { min: 0, max: 100000 }),
+      maxGoals: parseNumber(env.AUTONOMY_MAX_GOALS, 0, { min: 0, max: 100000 }),
+      maxConsecutiveFailures: parseNumber(env.AUTONOMY_MAX_CONSECUTIVE_FAILURES, 20, { min: 1, max: 1000 }),
     },
     storage: {
       sqliteDbPath: path.resolve(process.cwd(), String(env.SQLITE_DB_PATH || './data/memory.db')),

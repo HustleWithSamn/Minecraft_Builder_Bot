@@ -1,0 +1,71 @@
+MINECRAFT BOT - SLASH COMMANDS
+Type these at the bot's Xyaa> prompt.
+<argument> = required; [argument] = optional.
+
+GENERAL
+/help                         Show built-in command help.
+/status                       Show connection, health, position and active task.
+/inv                          Show inventory and equipped items.
+/inventory                    Alias of /inv.
+/reconnect                    Connect/reconnect to the Minecraft server.
+/quit                         Disconnect and exit the bot.
+/exit                         Alias of /quit.
+
+STOPPING AND TASK CONTROL
+/stop                         Stop free roam and active/queued tasks and movement.
+/terminatebuilds              Cancel active/queued/saved unfinished work; disable construction across restarts.
+/builds stop                  Alias of /terminatebuilds.
+/builds terminate             Alias of /terminatebuilds.
+/builds enable                Allow new build requests; cancelled tasks remain cancelled and free roam stays off.
+/enablebuilds                 Alias of /builds enable.
+/kill                         Emergency stop: cancel work/API requests and disconnect.
+/emergency                    Alias of /kill.
+/resetkill                    Clear emergency stop; use /reconnect to rejoin.
+/pause                        Pause the current task for later continuation.
+/resume                       Resume eligible unfinished work; terminated tasks stay cancelled.
+/rerun                        Repeat the last command when available.
+/retry                        Alias of /rerun.
+
+AUTONOMOUS FREE ROAM
+/autonomy                     Show free-roam status.
+/autonomy status              Show current goal, counters and API budget.
+/autonomy start               Start autonomous free roam.
+/autonomy pause               Pause free roam and cancel its work.
+/autonomy stop                Turn off free roam and stop all active/queued tasks.
+
+BUILDS, SKILLS AND LEARNING
+/setup [projectId]            Show saved staged schematic setup requirements.
+/patterns [key]               List verified replay patterns or inspect a pattern's versions.
+/skills [name]                List loaded Markdown skills or show one skill.
+/skills reload                Reload skill files from disk.
+/learnings                    Show saved lessons and shortcuts.
+/learn <rule>                 Save a permanent lesson/shortcut.
+/brain                        Show experience and learning statistics.
+/brain curve                  Show the learning curve.
+/brain skills                 Show generated experience skills and learned values.
+/brain voyager                Show verified Voyager workflows and curriculum statistics.
+/curriculum                   Show progression milestones and the next suggested task.
+
+LOGS AND MODEL SETTINGS
+/thoughts                     Show recent recorded AI decisions.
+/thought                      Alias of /thoughts.
+/thinking                     Alias of /thoughts.
+/verbose [on|off]             Show or change detailed thought/learning logging.
+/provider [openrouter|nous]   Show or switch the active API provider.
+/api [openrouter|nous]        Alias of /provider.
+/model [model-id]             Show or change the exact model ID for the active provider.
+/usage                        Show request/token usage.
+
+CHAT
+/chat <message>               Chat with the AI without starting a gameplay objective.
+/talk <message>               Alias of /chat.
+/ask <message>                Alias of /chat.
+/say <message>                Send a message to Minecraft chat.
+
+NOTES
+Ordinary gameplay/build instructions are entered as natural-language text.
+The command handlers are src/cli/terminal-prompt.js and src/utils/build-controls.js.
+Minecraft chat has its own addressed controls: @Xyaa <instruction> or /msg Xyaa <instruction>.
+The full slash-command list above is for the bot terminal.
+Natural controls such as "remove all active builds" perform local termination.
+Saved build memory and existing world blocks are preserved by termination.

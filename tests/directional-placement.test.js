@@ -60,10 +60,55 @@ test('cancelled rotation sends no placement packet', async () => {
   assert.equal(f.packets.includes('place'), false);
 });
 
+for (const block of ['campfire', 'soul_campfire']) {
+  for (const facing of ['north', 'south', 'east', 'west']) test(`${block} follows the player's ${facing} look direction`, async () => {
+    const f = fixture(); f.bot.heldItem = { name: block };
+    await placeWithState(f.bot, f.bot.blockAt(new Vec3(2, 64, 1)), new Vec3(0, 1, 0), { block }, { facing });
+    assert.equal(f.bot.blockAt(new Vec3(2, 65, 1)).getProperties().facing, facing);
+  });
+}
+
+test('schematic chests can attach to a side reference with air underneath', async () => {
+  const { checkFixtureSupport } = require('../src/builder/autobuild-policy');
+  const f = fixture();
+  const target = new Vec3(2, 68, 1);
+  f.world.set(new Vec3(3, 68, 1).toString(), { name: 'stone', properties: {} });
+  for (const block of ['chest', 'trapped_chest', 'ender_chest']) {
+    assert.equal(checkFixtureSupport(f.bot, target, block).ok, true);
+    f.bot.heldItem = { name: block };
+    await placeWithState(f.bot, f.bot.blockAt(new Vec3(3, 68, 1)), new Vec3(-1, 0, 0), { block }, { facing: 'north' });
+    assert.equal(f.bot.blockAt(target).name, block);
+  }
+});
+
 test('corner shape is deferred until neighbors exist, then verified exactly without mining', async () => {
   const f = fixture(), result = await runBlueprint(f.bot, f.data, { config: f.config });
   assert.equal(result.complete, true, JSON.stringify(result)); assert.equal(result.placed, 2); assert.equal(result.verifiedCount, 2);
   assert.equal(f.packets.filter(p => p === 'place').length, 2);
+});
+
+for (const block of ['campfire', 'soul_campfire']) test(`saved project repairs old ${block} facing in place before conflict checking`, async () => {
+  const f = fixture(), origin = new Vec3(2, 65, 1);
+  f.world.set(origin.toString(), { name: block, properties: { facing: 'east' } });
+  let dug = 0;
+  f.bot.dig = async live => { dug++; f.world.delete(live.position.toString()); };
+  const data = { origin, mode: 'creative', blueprint: { name: 'saved_campfire', template: 'schematic',
+    blocks: [{ dx: 0, dy: 0, dz: 0, block, properties: { facing: 'west' } }] } };
+  const result = await runBlueprint(f.bot, data, { config: f.config });
+  assert.equal(result.complete, true, JSON.stringify(result));
+  assert.equal(dug, 1);
+  assert.equal(f.bot.blockAt(origin).getProperties().facing, 'west');
+});
+
+test('saved state correction preserves overlapping foreign protection', async () => {
+  const f = fixture(), origin = new Vec3(2, 65, 1);
+  f.world.set(origin.toString(), { name: 'soul_campfire', properties: { facing: 'east' } });
+  f.bot.dig = async () => { assert.fail('must preserve protected campfire'); };
+  const memoryManager = { isProtectedPosition: () => ({ protected: true, reason: 'foreign-build' }) };
+  const result = await runBlueprint(f.bot, { origin, mode: 'creative', blueprint: { name: 'saved_campfire', template: 'schematic',
+    blocks: [{ dx: 0, dy: 0, dz: 0, block: 'soul_campfire', properties: { facing: 'west' } }] } }, { config: f.config, memoryManager });
+  assert.equal(result.errorCode, 'PROTECTED_AREA_CONFLICT');
+  assert.equal(f.bot.blockAt(origin).getProperties().facing, 'east');
 });
 
 test('a batch resume preserves the first straight stair while placing the missing corner neighbor', async () => {

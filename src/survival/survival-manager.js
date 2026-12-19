@@ -26,6 +26,7 @@ class SurvivalManager {
     this._emergencyRunning = false;
     this._lastEmergencyAt = 0;
     this._lastHuntAt = 0;
+    this._huntFailCount = 0;
   }
 
   /**
@@ -40,15 +41,31 @@ class SurvivalManager {
       return { ok: false, reason: 'cooldown_or_busy' };
     }
 
+    const survival = survivalSnapshot || evaluateSurvivalState(bot, this.config);
+    const hasImmediateHostiles = (survival.nearbyHostiles || []).some((h) => h.distance <= 12);
+    const foodItem = findBestFoodInInventory(bot);
+    const huntCooldownMs = this._huntFailCount > 0
+      ? Math.min(120000, 15000 * Math.pow(2, this._huntFailCount))
+      : 15000;
+    const canHunt =
+      !hasImmediateHostiles &&
+      !foodItem &&
+      this.config.safety.allowFoodHunting !== false &&
+      (bot.food ?? 20) < 18 &&
+      now - this._lastHuntAt > huntCooldownMs;
+
+    // Nothing actionable right now (no hostiles, no food, and hunt is on cooldown/ineligible)
+    if (!hasImmediateHostiles && !foodItem && !canHunt) {
+      this._lastEmergencyAt = now;
+      return { ok: true, action: 'no_food_found' };
+    }
+
     this._emergencyRunning = true;
     this._lastEmergencyAt = now;
     acquireMovement(bot, 'survival', 100);
     const interruptedTask = await this.taskManager?.beginEmergency?.();
 
     try {
-      const survival = survivalSnapshot || evaluateSurvivalState(bot, this.config);
-      const hasImmediateHostiles = (survival.nearbyHostiles || []).some((h) => h.distance <= 12);
-
       if (this.logger) {
         this.logger.warn(
           `SurvivalManager handling critical health (${survival.health}/20, food=${survival.food}/20, hostilesNearby=${hasImmediateHostiles}).`
@@ -71,7 +88,6 @@ class SurvivalManager {
       }
 
       // Try eating from inventory first
-      const foodItem = findBestFoodInInventory(bot);
       if (foodItem) {
         const eatRes = await this.registry.executeTool(
           'eat_food',
@@ -99,7 +115,7 @@ class SurvivalManager {
         !stillInDanger &&
         this.config.safety.allowFoodHunting !== false &&
         (bot.food ?? 20) < 18 &&
-        now - this._lastHuntAt > 15000
+        now - this._lastHuntAt > huntCooldownMs
       ) {
         this._lastHuntAt = now;
         if (this.logger) {
@@ -110,6 +126,11 @@ class SurvivalManager {
           { count: 1, maxDistance: 36, eatAfter: true },
           { bot, memoryManager: this.memoryManager }
         );
+        if (huntRes?.ok) {
+          this._huntFailCount = 0;
+        } else {
+          this._huntFailCount += 1;
+        }
         if (this.autoLearner && huntRes.ok) {
           this.autoLearner.observeSurvivalEvent({
             type: 'survival_emergency',

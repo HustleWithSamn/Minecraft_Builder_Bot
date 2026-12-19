@@ -83,6 +83,12 @@ function initializeSchema(db) {
       updated_at TEXT NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS runtime_controls (
+      control_key TEXT PRIMARY KEY,
+      value TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS tasks (
       id TEXT PRIMARY KEY,
       instruction TEXT NOT NULL,
@@ -305,6 +311,7 @@ function initializeSchema(db) {
       success_count INTEGER NOT NULL DEFAULT 1,
       fail_count INTEGER NOT NULL DEFAULT 0,
       avg_duration_ms REAL NOT NULL DEFAULT 0,
+      version INTEGER NOT NULL DEFAULT 1,
       last_used_at TEXT NOT NULL,
       updated_at TEXT NOT NULL,
       PRIMARY KEY(scope, thought_key)
@@ -315,6 +322,21 @@ function initializeSchema(db) {
       thought_key TEXT NOT NULL,
       PRIMARY KEY(scope, token, thought_key),
       FOREIGN KEY(scope, thought_key) REFERENCES brain_thought_processes(scope, thought_key) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS brain_thought_versions (
+      scope TEXT NOT NULL,
+      thought_key TEXT NOT NULL,
+      version INTEGER NOT NULL,
+      steps_json TEXT NOT NULL,
+      preconditions_json TEXT NOT NULL,
+      thought_summary TEXT NOT NULL DEFAULT '',
+      success_count INTEGER NOT NULL DEFAULT 0,
+      fail_count INTEGER NOT NULL DEFAULT 0,
+      avg_duration_ms REAL NOT NULL DEFAULT 0,
+      status TEXT NOT NULL DEFAULT 'active',
+      created_at TEXT NOT NULL,
+      PRIMARY KEY(scope, thought_key, version)
     );
 
     CREATE INDEX IF NOT EXISTS idx_brain_experience_task ON brain_experiences(scope, task_id, id);
@@ -342,6 +364,10 @@ function initializeSchema(db) {
   const actionValueCols = db.prepare('PRAGMA table_info(brain_action_values)').all().map((c) => c.name);
   if (!actionValueCols.includes('last_error')) {
     db.exec("ALTER TABLE brain_action_values ADD COLUMN last_error TEXT NOT NULL DEFAULT ''");
+  }
+  const thoughtCols = db.prepare('PRAGMA table_info(brain_thought_processes)').all().map((c) => c.name);
+  if (!thoughtCols.includes('version')) {
+    db.exec('ALTER TABLE brain_thought_processes ADD COLUMN version INTEGER NOT NULL DEFAULT 1');
   }
 }
 

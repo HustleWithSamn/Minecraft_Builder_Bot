@@ -4,6 +4,7 @@ const { Vec3 } = require('vec3');
 const { goals } = require('mineflayer-pathfinder');
 const { checkNavigationSafety } = require('../utils/safety');
 const { normalizeMinecraftName } = require('../utils/validation');
+const { resolveHarvestSourceBlock } = require('../utils/resource-target');
 const { stopPathfinder } = require('../bot/plugins');
 const { isCreative, flyTo, flyNear } = require('../bot/creative');
 const { runWithMovementLock } = require('../planning/movement-arbiter');
@@ -637,7 +638,7 @@ function createMovementTools({ config, memoryManager }) {
           if (!targetBlock || typeof bot.findBlocks !== 'function' || !bot.registry?.blocksByName) {
             return null;
           }
-          const clean = normalizeMinecraftName(targetBlock);
+          const clean = resolveHarvestSourceBlock(targetBlock, bot);
           const candidateNames = [clean];
           if (clean.endsWith('_ore') && !clean.startsWith('deepslate_')) {
             candidateNames.push(`deepslate_${clean}`);

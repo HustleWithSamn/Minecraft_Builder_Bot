@@ -55,6 +55,25 @@ async function prepareCreativeBreak(bot) {
 
 // A separate empty scratch slot is recycled; never replace the player's equipment or inventory.
 const inventoryQueues = new WeakMap();
+function discardBuildItem(bot) {
+  const previous = inventoryQueues.get(bot) || Promise.resolve();
+  const pending = previous.then(async () => {
+    if (!isCreative(bot) || !bot.creative?.setInventorySlot) return;
+    const state = states.get(bot);
+    if (!state?.itemIdentity) return;
+    const slots = bot.inventory?.slots || [];
+    const matches = Array.from({ length: 36 }, (_, i) => i + 9)
+      .filter(slot => isDeepStrictEqual(itemIdentity(slots[slot]), state.itemIdentity));
+    if (matches.length !== 1) return;
+    await bot.creative.setInventorySlot(matches[0], null);
+    if (slots[matches[0]]) throw error('CREATIVE_DISCARD_REJECTED', 'Server did not confirm deletion of the temporary building stack.');
+    state.slot = null;
+    state.item = null;
+    state.itemIdentity = null;
+  });
+  inventoryQueues.set(bot, pending.catch(() => {}));
+  return pending;
+}
 function ensureBuildItem(bot, name, options = {}) {
   const previous = inventoryQueues.get(bot) || Promise.resolve();
   const pending = previous.then(() => supplyItem(bot, name, options));
@@ -62,10 +81,11 @@ function ensureBuildItem(bot, name, options = {}) {
   return pending;
 }
 
-async function supplyItem(bot, name, { abortSignal, retain = false, count = 1 } = {}) {
+async function supplyItem(bot, name, { abortSignal, retain = false, count = 1, components = null } = {}) {
   if (abortSignal?.aborted) throw error('CANCELLED', 'Build cancelled.');
   name = normalizeMinecraftName(name);
-  const existing = bot.inventory?.items?.().find(item => item.name === name && item.count > 0);
+  if(components)components=require('./creative-components').encode(bot,components);
+  const existing = bot.inventory?.items?.().find(item => item.name === name && item.count > 0 && (!components || require('./creative-components').equal(bot,item.components,components)));
   if (existing && (!retain || existing.count >= count)) return existing;
   if (!isCreative(bot)) return null;
   if (!bot.creative?.setInventorySlot) throw error('CREATIVE_UNAVAILABLE', 'Creative inventory API is unavailable.');
@@ -73,11 +93,35 @@ async function supplyItem(bot, name, { abortSignal, retain = false, count = 1 } 
   if (!definition) throw error('UNKNOWN_CREATIVE_ITEM', `No placeable item named ${name} exists in this Minecraft version.`);
   const state = stateFor(bot), slots = bot.inventory?.slots;
   if (!slots) throw error('CREATIVE_UNAVAILABLE', 'Player inventory is unavailable.');
+  // equip() can swap a material from the scratch slot into the selected hotbar
+  // slot. Follow that material instead of abandoning a new stack on every swap.
+  if (!retain && state.itemIdentity && state.slot !== null &&
+      !isDeepStrictEqual(itemIdentity(slots[state.slot]), state.itemIdentity)) {
+    const matches = Array.from({ length: 36 }, (_, i) => i + 9)
+      .filter(slot => isDeepStrictEqual(itemIdentity(slots[slot]), state.itemIdentity));
+    if (matches.length === 1) state.slot = matches[0];
+  }
   if (retain || state.slot === null || (slots[state.slot] && !isDeepStrictEqual(itemIdentity(slots[state.slot]), state.itemIdentity))) {
     state.slot = [...Array.from({ length: 9 }, (_, i) => i + 36), ...Array.from({ length: 27 }, (_, i) => i + 9)]
       .find(slot => !slots[slot]) ?? null;
   }
-  if (state.slot === null) throw error('CREATIVE_INVENTORY_FULL', 'Free one inventory slot for creative building materials.');
+  if (state.slot === null && !retain) {
+    // Recover old creative leftovers, preserving equipment and customized items.
+    const disposable = Array.from({ length: 36 }, (_, i) => i + 9).find(slot => {
+      const item = slots[slot];
+      return item && bot.registry?.blocksByName?.[item.name] &&
+        !/chest|shulker|barrel|bundle/.test(item.name) && !item.nbt &&
+        !(item.components?.length) && !(item.removedComponents?.length);
+    });
+    if (disposable !== undefined) {
+      await bot.creative.setInventorySlot(disposable, null);
+      if (abortSignal?.aborted) throw error('CANCELLED', 'Build cancelled.');
+      if (!isCreative(bot)) throw error('GAME_MODE_CHANGED', 'Creative mode ended during material cleanup.');
+      if (slots[disposable]) throw error('CREATIVE_DISCARD_REJECTED', 'Server did not confirm deletion of the old building stack.');
+      state.slot = disposable;
+    }
+  }
+  if (state.slot === null) throw error('CREATIVE_INVENTORY_FULL', 'No disposable plain building stack or empty slot is available. Equipment and customized items were preserved.');
   const maxStack = Math.max(1, Number(definition.stackSize) || 64);
   let item;
   try {
@@ -94,11 +138,24 @@ async function supplyItem(bot, name, { abortSignal, retain = false, count = 1 } 
       metadata: 0,
     };
   }
+  if(components){
+    if(!Array.isArray(item.components))throw error('CREATIVE_COMPONENTS_UNSUPPORTED','Configured creative items require item component support.');
+    item.components=components.map(c=>({...c,data:Buffer.isBuffer(c.data)?Buffer.from(c.data):structuredClone(c.data)}));
+    item.componentMap=new Map(item.components.map(component=>[component.type,component]));
+  }
+  // Mineflayer Item.equal currently ignores components. Clear only our scratch
+  // stack first so a new custom name cannot be skipped as an "equal" item.
+  if(components&&slots[state.slot]){
+    await bot.creative.setInventorySlot(state.slot,null);
+    if(slots[state.slot])throw error('CREATIVE_DISCARD_REJECTED','Configured material scratch slot was not cleared.');
+    if(abortSignal?.aborted)throw error('CANCELLED','Configured item grant cancelled.');
+  }
   await bot.creative.setInventorySlot(state.slot, item);
   if (abortSignal?.aborted) throw error('CANCELLED', 'Build cancelled.');
   if (!isCreative(bot)) throw error('GAME_MODE_CHANGED', 'Creative mode ended during material selection.');
   const confirmed = slots[state.slot];
   if (confirmed?.name !== name || confirmed.count < 1) throw error('CREATIVE_ITEM_REJECTED', `Server did not accept creative item ${name}.`);
+  if(components&&!require('./creative-components').equal(bot,confirmed.components,components))throw error('CREATIVE_COMPONENTS_REJECTED','Server did not confirm the configured item components.');
   state.item = retain ? null : confirmed;
   state.itemIdentity = retain ? null : itemIdentity(confirmed);
   return confirmed;
@@ -120,7 +177,11 @@ function clearBody(bot, position) {
           if (y < minBlockY) continue;
           return false;
         }
-        if (y >= minBlockY && /^(?:lava|flowing_lava|fire|soul_fire|cactus)$/.test(block.name)) return false;
+        // Lava has no solid collision. Creative bots are fire-immune and must
+        // be able to leave a farm's lava chamber after reconnecting there.
+        // Survival still rejects lava, and every mode checks solid shapes.
+        if (y >= minBlockY && /^(?:lava|flowing_lava|fire|soul_fire|cactus)$/.test(block.name) &&
+            !(isCreative(bot) && /^(?:lava|flowing_lava)$/.test(block.name))) return false;
         const shapes = block.shapes || (block.boundingBox === 'block' ? [[0, 0, 0, 1, 1, 1]] : []);
         if (shapes.some(s => max.x > x + s[0] && min.x < x + s[3] && max.y > y + s[1] && min.y < y + s[4] && max.z > z + s[2] && min.z < z + s[5])) return false;
       }
@@ -173,15 +234,23 @@ function flightRoute(bot, target) {
   const start = findClearGridEntry(bot, from, true);
   const end = findClearGridEntry(bot, target, false);
   if (!start || !end) throw error('FLIGHT_BLOCKED', 'No clear flight entry or exit.');
-  const key = p => `${p.x},${p.y},${p.z}`, open = [{ p: start, g: 0, route: [start] }], visited = new Map([[key(start), 0]]);
-  for (let count = 0; open.length && count < 3000; count++) {
-    open.sort((a, b) => (b.g + b.p.distanceTo(end)) - (a.g + a.p.distanceTo(end)));
-    const node = open.pop();
+  const key = p => `${p.x},${p.y},${p.z}`;
+  const open = [{ p: start, g: 0, f: start.distanceTo(end), route: [start] }];
+  const visited = new Map([[key(start), 0]]);
+  for (let count = 0; open.length && count < 8000; count++) {
+    let bestIdx = 0;
+    for (let i = 1; i < open.length; i++) {
+      if (open[i].f < open[bestIdx].f) bestIdx = i;
+    }
+    const node = open[bestIdx];
+    open[bestIdx] = open[open.length - 1];
+    open.pop();
     if (node.p.equals(end)) return [...node.route, target];
     for (const [x, y, z] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) {
       const p = node.p.offset(x, y, z), g = node.g + 1;
-      if (g > from.distanceTo(target) + 32 || (visited.get(key(p)) ?? Infinity) <= g || !clearSegment(bot, node.p, p)) continue;
-      visited.set(key(p), g); open.push({ p, g, route: [...node.route, p] });
+      if (g > from.distanceTo(target) + 48 || (visited.get(key(p)) ?? Infinity) <= g || !clearSegment(bot, node.p, p)) continue;
+      visited.set(key(p), g);
+      open.push({ p, g, f: g + p.distanceTo(end), route: [...node.route, p] });
     }
   }
   throw error('FLIGHT_BLOCKED', 'No loaded collision-free flight route; move closer or clear access.');
@@ -222,10 +291,10 @@ function startCreativeHover(bot) {
 const AIR_LIKE_NAMES = new Set(['air', 'cave_air', 'void_air', 'water', 'flowing_water']);
 const isAirLike = (block) => Boolean(block && AIR_LIKE_NAMES.has(block.name));
 
-function exposedHitPoints(bot, target, { referenceBlock, faceVector } = {}) {
+function exposedHitPoints(bot, target, { referenceBlock, faceVector, delta } = {}) {
   if (referenceBlock && faceVector) {
     return [{
-      hit: referenceBlock.position.offset(0.5, 0.5, 0.5).plus(faceVector.scaled(0.5)),
+      hit: delta ? referenceBlock.position.plus(delta) : referenceBlock.position.offset(0.5, 0.5, 0.5).plus(faceVector.scaled(0.5)),
       allowed: referenceBlock.position,
     }];
   }
@@ -302,12 +371,12 @@ async function flyTo(bot, target, { abortSignal, timeoutMs = 15000, maxDistance 
         if (forcedMoves >= 4 || stagnantSteps >= 20) {
           throw error('FLIGHT_BLOCKED', 'Creative flight path was blocked or corrected by the server.');
         }
-        const next = norm <= 0.65 ? point.clone() : from.plus(delta.scaled(0.65 / norm));
+        const next = norm <= 0.5 ? point.clone() : from.plus(delta.scaled(0.5 / norm));
         if (!clearBody(bot, next) || (clearBody(bot, from) && !clearSegment(bot, from, next))) throw error('FLIGHT_BLOCKED', 'Flight path became blocked or unloaded.');
-        // Short-step position control with collision/cancellation checks at ~18.5 blocks/s creative cruise speed.
+        // Short-step position control with collision/cancellation checks at ~11.9 blocks/s vanilla-safe creative cruise speed.
         bot.creative.startFlying();
         bot.entity.velocity = new Vec3(0, 0, 0); bot.entity.position = next;
-        await pause(35, abortSignal);
+        await pause(42, abortSignal);
       }
     }
     await pause(bot?._client ? 150 : 100, abortSignal);
@@ -399,14 +468,15 @@ function canReachPlacement(bot, target, { referenceBlock, faceVector, blockHeigh
   });
 }
 
-async function reachBuildTarget(bot, target, { referenceBlock, faceVector, abortSignal, config, timeoutMs = null, blockHeight = 1, maxReach = null, placementGoal = null, deadlineAt = null } = {}) {
-  const hitPoints = exposedHitPoints(bot, target, { referenceBlock, faceVector });
+async function reachBuildTarget(bot, target, { referenceBlock, faceVector, delta, abortSignal, config, timeoutMs = null, blockHeight = 1, maxReach = null, placementGoal = null, deadlineAt = null } = {}) {
+  const hitPoints = exposedHitPoints(bot, target, { referenceBlock, faceVector, delta });
   const requireNoOverlap = Boolean(referenceBlock && faceVector);
   const effectiveReach = maxReach ?? (requireNoOverlap ? (config?.safety?.placementReach ?? DEFAULT_PLACEMENT_REACH) : 4.2);
   const reachable = position => canHitAnyPoint(bot, position, hitPoints, target, { requireNoOverlap, blockHeight, maxReach: effectiveReach, placementGoal });
   if (reachable(bot.entity.position) && (!requireNoOverlap || Math.abs(bot.entity.position.y - target.y) <= 2.1)) return;
   const hitCenter = hitPoints[0]?.hit || target.offset(0.5, 0.5, 0.5);
   const offsets = [
+    [0, 1, 0], // Hover directly above a floor gap without overlapping its target.
     [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1],
     [0, 1, 1], [1, 1, 0], [-1, 1, 0], [0, 1, -1],
     [1, 1, 1], [-1, 1, 1], [1, 1, -1], [-1, 1, -1],
@@ -452,6 +522,25 @@ async function reachBuildTarget(bot, target, { referenceBlock, faceVector, abort
       failure = err;
     }
   }
+  if (typeof bot.pathfinder?.goto === 'function' && !abortSignal?.aborted && (overallDeadline - Date.now()) > 800) {
+    const navBudgetMs = Math.min(4500, Math.max(800, overallDeadline - Date.now() - 100));
+    let navTimer = null;
+    try {
+      await Promise.race([
+        bot.pathfinder.goto(new goals.GoalNear(target.x, target.y, target.z, Math.max(1, Math.floor(effectiveReach - 0.5)))),
+        new Promise((_, reject) => {
+          navTimer = setTimeout(() => reject(new Error('Pathfinder fallback timed out')), navBudgetMs);
+        }),
+      ]);
+    } catch (_navErr) {
+      bot.pathfinder?.setGoal?.(null);
+    } finally {
+      if (navTimer) clearTimeout(navTimer);
+    }
+    if (reachable(bot.entity.position) && (!requireNoOverlap || Math.abs(bot.entity.position.y - target.y) <= 2.1)) {
+      return;
+    }
+  }
   throw failure || error('BUILD_UNREACHABLE', 'No loaded creative flight position within reach.');
 }
 
@@ -489,4 +578,4 @@ async function throttleCreativeAction(bot, config, lastActionAt = 0, abortSignal
   return Date.now();
 }
 
-module.exports = { isCreative, capabilities, ensureBuildItem, prepareCreativeBreak, clearBody, flightRoute, flyTo, flyNear, reachBuildTarget, canReachPlacement, canReachBlock, startCreativeHover, listExposedNeighbors, throttleCreativeAction };
+module.exports = { isCreative, capabilities, ensureBuildItem, discardBuildItem, prepareCreativeBreak, clearBody, flightRoute, flyTo, flyNear, reachBuildTarget, canReachPlacement, canReachBlock, startCreativeHover, listExposedNeighbors, throttleCreativeAction };

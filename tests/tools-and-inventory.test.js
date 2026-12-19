@@ -194,6 +194,7 @@ test('unequip_item, drop_items, and store_items handle equipped armor slots (5..
   const invItems = [];
   const tossedStacks = [];
   const depositedItems = [];
+  const chestItems = [];
   const slotToIdx = { head: 5, torso: 6, legs: 7, feet: 8, 'off-hand': 45 };
 
   const chestBlock = { name: 'chest', position: new Vec3(2, 64, 2) };
@@ -230,11 +231,12 @@ test('unequip_item, drop_items, and store_items handle equipped armor slots (5..
     openContainer: async () => {
       mockBot.currentWindow = { id: 1 };
       return {
-        containerItems: () => [],
+        containerItems: () => chestItems,
         deposit: async (type, _meta, count) => {
           const idx = invItems.findIndex((i) => i.type === type);
           assert.ok(idx >= 0, 'Item should be in main inventory before deposit');
           depositedItems.push({ name: invItems[idx].name, count });
+          chestItems.push({ ...invItems[idx], count });
           invItems.splice(idx, 1);
         },
         close: () => {
@@ -263,12 +265,94 @@ test('unequip_item, drop_items, and store_items handle equipped armor slots (5..
   assert.equal(storeArmorRes.deposited.iron_chestplate, 1);
   assert.equal(slots[6], null);
 
+  const realUnequip = mockBot.unequip;
+  mockBot.unequip = async () => {};
+  const failedStore = await registry.executeTool('store_items', { itemName: 'shield' }, { bot: mockBot });
+  assert.equal(failedStore.ok, false);
+  assert.equal(failedStore.errorCode, 'UNEQUIP_NOT_OBSERVED');
+  assert.equal(slots[45]?.name, 'shield');
+  mockBot.unequip = realUnequip;
+
   // Unequip off-hand shield via unequip_item
   const unequipOffRes = await registry.executeTool('unequip_item', { destination: 'off-hand' }, { bot: mockBot });
   assert.equal(unequipOffRes.ok, true);
   assert.equal(unequipOffRes.unequipped[0].name, 'shield');
   assert.equal(slots[45], null);
   assert.equal(invItems.some((i) => i.name === 'shield'), true);
+});
+
+test('storage transfers report only items observed moving between inventory and chest', async () => {
+  const cfg = buildConfig();
+  const storage = Object.fromEntries(createStorageTools({ config: cfg, memoryManager: null }).map((tool) => [tool.name, tool]));
+  const chestBlock = { name: 'chest', position: new Vec3(2, 64, 2) };
+  const inventoryItems = [{ name: 'oak_log', type: 1, count: 4, slot: 9 }];
+  const chestItems = [{ name: 'stone', type: 2, count: 3, slot: 0 }];
+  let acknowledgeOnly = true;
+  const bot = {
+    entity: { position: new Vec3(0, 64, 0) },
+    registry: { blocksByName: { chest: { id: 54 } } },
+    findBlock: () => chestBlock,
+    inventory: { items: () => inventoryItems },
+    openContainer: async () => ({
+      containerItems: () => chestItems,
+      deposit: async (_type, _meta, count) => {
+        if (acknowledgeOnly) return;
+        inventoryItems[0].count -= count;
+        chestItems.push({ name: 'oak_log', type: 1, count, slot: 1 });
+      },
+      withdraw: async (_type, _meta, count) => {
+        if (acknowledgeOnly) return;
+        chestItems[0].count -= count;
+        inventoryItems.push({ name: 'stone', type: 2, count, slot: 10 });
+      },
+      close: () => {},
+    }),
+  };
+
+  const noDeposit = await storage.store_items.execute({ itemName: 'oak_log', count: 2 }, { bot });
+  assert.equal(noDeposit.ok, false);
+  assert.deepEqual(noDeposit.deposited, {});
+  const noWithdraw = await storage.retrieve_items.execute({ itemName: 'stone', count: 2 }, { bot });
+  assert.equal(noWithdraw.ok, false);
+  assert.equal(noWithdraw.withdrawnCount, 0);
+
+  acknowledgeOnly = false;
+  const deposit = await storage.store_items.execute({ itemName: 'oak_log', count: 2 }, { bot });
+  assert.equal(deposit.ok, true);
+  assert.equal(deposit.deposited.oak_log, 2);
+  const withdraw = await storage.retrieve_items.execute({ itemName: 'stone', count: 2 }, { bot });
+  assert.equal(withdraw.ok, true);
+  assert.equal(withdraw.withdrawnCount, 2);
+});
+
+test('equip and unequip require observed equipment and inventory changes', async () => {
+  const tools = Object.fromEntries(createInventoryTools({ config: buildConfig() }).map((tool) => [tool.name, tool]));
+  const slots = new Array(46).fill(null);
+  const sword = { name: 'iron_sword', type: 1, count: 1, slot: 9 };
+  const shield = { name: 'shield', type: 2, count: 1, slot: 45 };
+  slots[9] = sword;
+  slots[45] = shield;
+  const bot = {
+    inventory: { slots, items: () => slots.slice(9, 45).filter(Boolean) },
+    heldItem: null,
+    equip: async () => {},
+    unequip: async () => {},
+  };
+
+  const noEquip = await tools.equip_item.execute({ itemName: 'iron_sword', destination: 'hand' }, { bot });
+  assert.equal(noEquip.ok, false);
+  assert.equal(noEquip.errorCode, 'EQUIP_NOT_OBSERVED');
+  const noUnequip = await tools.unequip_item.execute({ destination: 'off-hand' }, { bot });
+  assert.equal(noUnequip.ok, false);
+  assert.equal(noUnequip.errorCode, 'UNEQUIP_NOT_OBSERVED');
+
+  bot.equip = async (item) => { bot.heldItem = item; };
+  bot.unequip = async () => { slots[45] = null; slots[10] = { ...shield, slot: 10 }; };
+  const equipped = await tools.equip_item.execute({ itemName: 'iron_sword', destination: 'hand' }, { bot });
+  assert.equal(equipped.ok, true);
+  const unequipped = await tools.unequip_item.execute({ destination: 'off-hand' }, { bot });
+  assert.equal(unequipped.ok, true);
+  assert.equal(unequipped.unequipped[0].name, 'shield');
 });
 
 test('equipBestWeaponAndShield supports off-hand shield and swaps totem_of_undying at low health', async () => {
@@ -509,7 +593,7 @@ test('equipBestToolForBlock never breaks wood or leaves with a sword and selects
   );
 });
 
-test('craft_item clamps craftable iterations cleanly, eat_food guards full hunger, and SkillLoader loads all 19 skills with stem matching', async () => {
+test('craft_item clamps craftable iterations cleanly, eat_food guards full hunger, and SkillLoader loads all skills with stem matching', async () => {
   const cfg = buildConfig();
   const registry = new ToolRegistry({ config: cfg });
   registry.registerMany([
@@ -549,6 +633,30 @@ test('craft_item clamps craftable iterations cleanly, eat_food guards full hunge
   assert.equal(craftRes.craftedGain, 8);
   assert.equal(craftRes.partial, true);
 
+  // A server can acknowledge craft() without delivering the item; no inventory
+  // delta means the requested output was not verified.
+  invItems[0].count = 1;
+  mockBot.craft = async () => {};
+  const rejectedCraft = await registry.executeTool('craft_item', { itemName: 'oak_planks', count: 4 }, { bot: mockBot });
+  assert.equal(rejectedCraft.ok, false);
+  assert.equal(rejectedCraft.errorCode, 'CRAFT_NOT_VERIFIED');
+  assert.equal(rejectedCraft.craftedGain, 0);
+
+  // A late inventory update after a slot timeout still verifies a real craft.
+  mockBot.craft = async () => {
+    setTimeout(() => invItems.push({ name: 'oak_planks', type: oakPlanksId, count: 4, slot: 11 }), 30);
+    throw new Error('Event updateSlot:0 did not fire within timeout of 20000ms');
+  };
+  const lateCraft = await registry.executeTool('craft_item', { itemName: 'oak_planks', count: 4 }, { bot: mockBot });
+  assert.equal(lateCraft.ok, true);
+  assert.equal(lateCraft.craftedGain, 4);
+  assert.equal(lateCraft.partial, true);
+
+  mockBot.craft = async () => { throw new Error('Event updateSlot:0 did not fire within timeout of 20000ms'); };
+  const uncertainCraft = await registry.executeTool('craft_item', { itemName: 'oak_planks', count: 4 }, { bot: mockBot });
+  assert.equal(uncertainCraft.ok, false);
+  assert.equal(uncertainCraft.errorCode, 'CRAFT_SYNC_TIMEOUT');
+
   // Full hunger returns FOOD_FULL cleanly without calling consume()
   const eatRes = await registry.executeTool('eat_food', {}, { bot: mockBot });
   assert.equal(eatRes.ok, false);
@@ -557,7 +665,7 @@ test('craft_item clamps craftable iterations cleanly, eat_food guards full hunge
   // The planner's 1700-character allowance fits each skill and preserves matching.
   const loader = new SkillLoader(path.resolve(__dirname, '../skills'));
   const skills = loader.listSkills();
-  assert.equal(skills.length, 19);
+  assert.equal(skills.length, 43);
   for (const s of skills) {
     assert.ok(s.bodyLength <= 1700, `Skill ${s.id} bodyLength (${s.bodyLength}) exceeds 1700`);
   }
@@ -1413,6 +1521,18 @@ test('smelt_item places inventory furnace if distant furnace is unreachable, pla
   assert.equal(smeltRes.ok, true);
   assert.ok(furnaceOpenedAt);
   assert.notEqual(furnaceOpenedAt.x, -20);
+
+  smeltBot.findBlocks = () => [furnaceOpenedAt];
+  smeltBot.openFurnace = async () => ({
+    putFuel: async () => {},
+    putInput: async () => {},
+    outputItem: () => ({ name: 'iron_ingot', type: ironIngotId, count: 1 }),
+    takeOutput: async () => ({ name: 'iron_ingot', count: 1 }),
+    close: () => {},
+  });
+  const unverifiedSmelt = await registry.executeTool('smelt_item', { outputItem: 'iron_ingot', count: 1 }, { bot: smeltBot });
+  assert.equal(unverifiedSmelt.ok, false);
+  assert.equal(unverifiedSmelt.errorCode, 'SMELT_NOT_VERIFIED', JSON.stringify(unverifiedSmelt));
 
   // 2. place_block steps aside when target overlaps bot's own hitbox
   inv.push({ name: 'oak_planks', type: mcData26.itemsByName.oak_planks.id, count: 4, slot: 13 });

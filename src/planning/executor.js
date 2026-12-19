@@ -132,7 +132,8 @@ class TaskExecutor {
    */
   async executeTask(task, { getBot, abortController, onThought = null }) {
     const abortSignal = abortController.signal;
-    const maxCycles = this.config.ai?.maxStepsPerTask || 25;
+    const cycleLimit = this.config.ai?.maxStepsPerTask ?? 0;
+    const maxCycles = cycleLimit > 0 ? cycleLimit : Infinity;
     const decisionDelayMs = this.config.ai?.decisionIntervalMs ?? 300;
     const retryCounts = {};
 
@@ -226,7 +227,9 @@ class TaskExecutor {
             })
           : null;
 
-        task.plan = task.progress.localProjectPending && task.progress.projectId
+        task.plan = task.progress.localSchematicSetup
+          ? [{ index: 0, title: 'Continue saved schematic fluid and entity setup', type: 'build', status: 'in_progress' }]
+          : task.progress.localProjectPending && task.progress.projectId
           ? [{ index: 0, title: 'Continue the exact saved project geometry at its original site', type: 'build', status: 'in_progress' }]
           : await this.planner.decomposeObjective({
               instruction: task.instruction,
@@ -269,7 +272,8 @@ class TaskExecutor {
         const doneCount = (task.plan || []).filter((s) => s.status === 'done').length;
         const editCount = task.progress?.structureEditCount || 0;
         const buildRem = task.progress?.activeBuildSite?.remainingBlocks ?? '';
-        return `${invKey}|${posBucket}|${doneCount}|${editCount}|${buildRem}`;
+        const prep = task.progress?.creativeSitePreparation;
+        return `${invKey}|${posBucket}|${doneCount}|${editCount}|${buildRem}|setup:${task.progress?.setupVerifiedCount||0}:inspections:${task.progress?.setupInspectionCount||0}|${prep ? `${prep.hops}:${prep.clearedCount || 0}:${prep.filledCount || 0}:${prep.complete === true}` : ''}`;
       };
 
       while (cycleCount < maxCycles) {
@@ -393,7 +397,8 @@ class TaskExecutor {
         if (cycleResult.localContinuation) {
           cycleCount -= 1;
           task.progress ||= {};
-          task.progress.localBatchCount = (task.progress.localBatchCount || 0) + 1;
+          const counter = cycleResult.localStage === 'site_preparation' ? 'localSiteBatchCount' : 'localBatchCount';
+          task.progress[counter] = (task.progress[counter] || 0) + 1;
         }
         // Persist trimmed history slice for resume continuity (ToolCaller trims safely)
         conversationHistory.splice(
@@ -407,6 +412,14 @@ class TaskExecutor {
         });
 
         if (cycleResult.status === 'blocked') {
+          if (['SCHEMATIC_SETUP_REQUIRED', 'SCHEMATIC_FUNCTION_TEST_REQUIRED', 'LOCAL_SITE_BATCH_LIMIT'].includes(cycleResult.errorCode)) {
+            task.status = 'paused';
+            task.errorCode = cycleResult.errorCode;
+            task.errorMessage = cycleResult.finalText;
+            task.progress.pauseKind = 'manual';
+            emitState();
+            return task;
+          }
           task.status = 'failed';
           task.errorCode = cycleResult.errorCode || 'NO_PROGRESS';
           task.errorMessage = cycleResult.finalText;
@@ -416,6 +429,16 @@ class TaskExecutor {
 
         // Check if any non-skipped unresolved tool failed in this cycle -> trigger recovery guidance
         const unresolvedFailures = unresolvedToolFailures(cycleResult.executedTools);
+        const setupHandoff = unresolvedFailures.find(entry => ['SCHEMATIC_SETUP_REQUIRED','SCHEMATIC_FUNCTION_TEST_REQUIRED'].includes(entry.result?.errorCode));
+        if (setupHandoff) {
+          task.status = 'paused';
+          task.errorCode = setupHandoff.result.errorCode;
+          task.errorMessage = setupHandoff.result.error;
+          task.progress.pauseKind = 'manual';
+          if (setupHandoff.result.setup) task.progress.schematicSetup = setupHandoff.result.setup;
+          emitState();
+          return task;
+        }
         const anyFailed = unresolvedFailures.length > 0;
         if (anyFailed) {
           const analysis = this.recovery.analyzeFailure({
