@@ -264,6 +264,19 @@ class TerminalPrompt {
       }
       return { handled: true, command: 'setup' };
     }
+    if (lower === '/projects') {
+      const projects = this.taskManager?.projects?.recent(20) || [];
+      if (!projects.length) this.printLine('No saved projects for this server and player.');
+      for (const project of projects) {
+        const designs = project.components.filter(c => !c.supersededBy && c.data?.blueprint);
+        const names = designs.map(c => c.data.filename || c.data.blueprint.name).filter(Boolean).join(', ');
+        const origin = designs[0]?.data.origin;
+        const stopped = project.components.some(c => c.data?.operatorTerminated);
+        this.printLine(`${project.id} | ${stopped ? 'terminated' : project.status} | ${names || project.instruction}${origin ? ` | (${origin.x}, ${origin.y}, ${origin.z})` : ''}`);
+      }
+      this.printLine('Resume a specific saved build with /resume <projectId> or /resume <filename>.');
+      return { handled: true, command: 'projects' };
+    }
     const verboseMatch = lower.match(/^\/verbose(?:\s+(on|off))?$/);
     if (verboseMatch) {
       if (verboseMatch[1]) this.verbose = verboseMatch[1] === 'on';
@@ -323,7 +336,8 @@ class TerminalPrompt {
           '  /kill               Latch emergency stop, disconnect, and block all API requests',
           '  /resetkill          Clear emergency stop (then use /reconnect)',
           '  /pause              Pause current task (resumable later)',
-          '  /resume             Resume paused or unfinished tasks',
+          '  /resume [name|id]   Resume the latest task or a named saved project',
+          '  /projects           List saved project names, IDs and locations',
           '  /rerun              Rerun the last failed or completed command',
           '  /thoughts           Show recent LLM reasoning and action decisions',
           '  /verbose on|off     Toggle detailed thought and learning logs (default off)',
@@ -475,10 +489,22 @@ class TerminalPrompt {
       return { handled: true, command: 'pause' };
     }
 
-    if (lower === '/resume' || lower === 'resume') {
-      const resumed = this.taskManager?.resumePersistedTasks({ manual: true }) || [];
-      this.printLine(resumed.length > 0 ? `Resumed ${resumed.length} task(s).` : 'No paused or unfinished tasks found.');
-      return { handled: true, command: 'resume' };
+    if (/^\/?resume(?:\s|$)/i.test(line)) {
+      const selector = line.replace(/^\/?resume\s*/i, '').trim();
+      try {
+        const resumed = this.taskManager?.resumePersistedTasks({ manual: true, ...(selector ? { selector } : {}) }) || [];
+        this.printLine(resumed.length > 0 ? `Resumed ${resumed.length} task(s).` : 'No paused or unfinished tasks found.');
+        for (const task of resumed) {
+          const project = this.taskManager?.projects?.get(task.progress?.projectId);
+          if (!project) continue;
+          const component = project.components.find(c => !c.supersededBy && c.data?.blueprint);
+          this.printLine(`Project ${project.id}: ${component?.data.filename || component?.data.blueprint.name || project.instruction}${component?.data.origin ? ` at (${component.data.origin.x}, ${component.data.origin.y}, ${component.data.origin.z})` : ''}`);
+        }
+        return { handled: true, command: 'resume', tasks: resumed };
+      } catch (err) {
+        this.printLine(err.message);
+        return { handled: true, command: 'resume', error: err.code || 'RESUME_FAILED' };
+      }
     }
 
     if (lower === '/rerun' || lower === 'rerun' || lower === '/retry' || lower === 'retry') {

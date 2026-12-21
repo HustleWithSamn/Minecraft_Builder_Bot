@@ -1113,6 +1113,86 @@ test('reachBuildTarget descends from high above to close eye-level placement rea
   assert.ok(eye.distanceTo(hit) <= 3.9, `Expected eye distance <= 3.9, got ${eye.distanceTo(hit)}`);
 });
 
+test('placement uses the face already visible from the current position instead of flying to a hidden reference', async () => {
+  const { reachBuildTarget } = require('../src/bot/creative');
+  const { bot, config } = fixture();
+  bot.entity.position = new Vec3(0.5, 65, 2.5);
+  const target = new Vec3(0, 65, 0), floor = bot.blockAt(new Vec3(0, 64, 0));
+  const hidden = { name: 'stone', position: new Vec3(0, 65, -1), boundingBox: 'block' };
+  bot.world = { raycast: () => ({ position: floor.position }) };
+  const placementGoal = { getFaceAndRef: () => ({ to: new Vec3(0.5, 65, 0.5), ref: floor.position }) };
+  bot.creative.startFlying = () => assert.fail('A reachable visible face must not trigger flight');
+  const before = bot.entity.position.clone();
+  await reachBuildTarget(bot, target, { config, referenceBlock: hidden, faceVector: new Vec3(0, 0, 1), placementGoal });
+  assert.ok(bot.entity.position.equals(before));
+  assert.equal(bot.walked, 0);
+});
+
+test('flight timeout includes route planning and expires before movement begins', async t => {
+  const { bot } = fixture();
+  let now = 100000, startedFlying = false;
+  t.mock.method(Date, 'now', () => now);
+  const blockAt = bot.blockAt.bind(bot), before = bot.entity.position.clone();
+  bot.blockAt = p => { now += 100; return blockAt(p); };
+  bot.creative.startFlying = () => { startedFlying = true; };
+  await assert.rejects(flyTo(bot, new Vec3(10.5, 65, 0.5), { timeoutMs: 1000 }), { code: 'FLIGHT_TIMEOUT' });
+  assert.equal(startedFlying, false, 'An expired route must not start flying with a new timeout');
+  assert.ok(bot.entity.position.equals(before));
+});
+
+test('verified walking access reaches a placement goal with digging and scaffolding disabled', async () => {
+  const {reachBuildTarget}=require('../src/bot/creative');
+  const {bot,config}=fixture(),target=new Vec3(10,65,0),ref=bot.blockAt(new Vec3(10,64,0));
+  const destination=new Vec3(7.5,65,0.5),before={canDig:true,allow1by1towers:true,scaffoldingBlocks:[1]};
+  let movements=before,walked=0;
+  const goal={getFaceAndRef:eye=>eye.equals(destination.offset(0,1.62,0))?{to:new Vec3(10.5,65,0.5),ref:ref.position}:null};
+  bot.creative.stopFlying=()=>assert.fail('A fresh login has no saved flight gravity to restore');
+  bot.pathfinder={get movements(){return movements;},setMovements(value){movements=value;},setGoal(){},
+    *getPathFromTo(safe){assert.equal(safe.canDig,false);assert.equal(safe.allow1by1towers,false);assert.deepEqual(safe.scaffoldingBlocks,[]);yield{result:{status:'success',path:[{toBreak:[],toPlace:[]}]}};},
+    async goto(actual){assert.equal(actual,goal);assert.equal(movements.canDig,false);walked++;bot.entity.position=destination.clone();},
+  };
+  await reachBuildTarget(bot,target,{referenceBlock:ref,faceVector:new Vec3(0,1,0),placementGoal:goal,walkingTimeoutMs:1000,config});
+  assert.equal(walked,1);assert.equal(movements,before);assert.ok(bot.entity.position.equals(destination));
+});
+
+test('walking recovery refuses a route that requires breaking a block and never falls back to unsafe movement', async () => {
+  const {reachBuildTarget}=require('../src/bot/creative');
+  const {bot,config}=fixture(),target=new Vec3(10,65,0),ref=bot.blockAt(new Vec3(10,64,0));
+  bot.pathfinder={movements:{canDig:true},setGoal(){},setMovements(){assert.fail('Unsafe route must not be installed');},
+    *getPathFromTo(){yield{result:{status:'success',path:[{toBreak:[new Vec3(3,65,0)],toPlace:[]}]}};},
+    async goto(){assert.fail('Rejected route must not start walking');},
+  };
+  await assert.rejects(reachBuildTarget(bot,target,{referenceBlock:ref,faceVector:new Vec3(0,1,0),placementGoal:{getFaceAndRef:()=>null},walkingTimeoutMs:1000,config}),{code:'BUILD_UNREACHABLE'});
+});
+
+test('verified walking may open a wooden door without placing a block or changing a container',async()=>{
+ const {reachBuildTarget}=require('../src/bot/creative'),{bot,config,world}=fixture();
+ const target=new Vec3(10,65,0),ref=bot.blockAt(new Vec3(10,64,0)),end=new Vec3(7.5,65,0.5);
+ world.set(new Vec3(3,65,0).toString(),'oak_door');
+ let movements={canDig:true},walks=0;
+ const goal={getFaceAndRef:eye=>eye.equals(end.offset(0,1.62,0))?{to:new Vec3(10.5,65,0.5),ref:ref.position}:null};
+ bot.pathfinder={get movements(){return movements;},setMovements:m=>{movements=m;},setGoal(){},
+  *getPathFromTo(){yield{result:{status:'success',path:[{toBreak:[],toPlace:[{x:3,y:65,z:0,useOne:true}]}]}};},
+  async goto(){assert.equal(movements.canDig,false);walks++;bot.entity.position=end.clone();},
+ };
+ await reachBuildTarget(bot,target,{config,referenceBlock:ref,faceVector:new Vec3(0,1,0),placementGoal:goal,walkingTimeoutMs:1000});
+ assert.equal(walks,1);
+});
+
+test('flight routing traverses a slab passage that has no clear integer-height stance', () => {
+  const {bot}=fixture(),Block=require('prismarine-block')(bot.registry);
+  bot.entity.position=new Vec3(0.5,64,0.5);
+  bot.blockAt=p=>{
+    const pos=p.floored();let name='air',props={};
+    if(pos.z!==0||pos.x<0||pos.x>4||pos.y<64||pos.y>66)name='stone';
+    else if(pos.x===2&&(pos.y===64||pos.y===66)){name='spruce_slab';props={type:pos.y===64?'bottom':'top'};}
+    const b=Block.fromProperties(bot.registry.blocksByName[name].id,props,0);b.position=pos;return b;
+  };
+  const route=flightRoute(bot,new Vec3(4.5,64,0.5));
+  assert.ok(route.some(p=>p.y===64.5),'Route must use the actual half-height passage');
+  assert.ok(route.every(p=>clearBody(bot,p)),'Fractional routing must preserve body collision checks');
+});
+
 test('follow_player falls back to Creative flight on indoor NO_PATH while Survival preserves NO_PATH', async () => {
   const { bot, config } = fixture();
   bot.creative.flyTo = async (dest) => { bot.entity.position = dest.clone(); };

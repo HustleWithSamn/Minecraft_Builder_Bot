@@ -180,6 +180,7 @@ function buildConfig(overrides = {}) {
       editBatchDurationMs: parseNumber(env.EDIT_BATCH_DURATION_MS, 120000, { min: 1000, max: 150000 }),
       creativeActionDelayMs: parseNumber(env.CREATIVE_ACTION_DELAY_MS, 25, { min: 0, max: 500 }),
       buildPlacementDelayMs: parseNumber(env.BUILD_PLACEMENT_DELAY_MS, 50, { min: 0, max: 2000 }),
+      buildNavigationTimeoutMs: parseNumber(env.BUILD_NAVIGATION_TIMEOUT_MS, 4000, { min: 500, max: 15000 }),
       buildBatchDurationMs: parseNumber(env.BUILD_BATCH_DURATION_MS, 150000, { min: 1000, max: 150000 }),
       toolExecutionTimeoutMs: parseNumber(env.TOOL_EXECUTION_TIMEOUT_MS, 45000, { min: 2000, max: 300000 }),
       allowBlockBreaking: parseBool(env.ALLOW_BLOCK_BREAKING, true),

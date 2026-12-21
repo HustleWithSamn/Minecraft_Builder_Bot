@@ -33,3 +33,8 @@ Thumbs.db
 .idea/
 *.swp
 .friend-archive-review-*/
+
+# Local JP house diagnostic reports and machine-specific probes
+docs/jp-house-*.json
+scripts/analyze-jp-access.js
+scripts/diagnose-jp-access.js

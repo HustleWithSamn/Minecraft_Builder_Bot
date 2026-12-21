@@ -27,8 +27,9 @@ function text(value){
   return typeof value==='object'?text(value.text)+(value.extra?text(value.extra):''):String(value);
 }
 function passiveBlockConfiguration(data){
-  const allowed=new Set(['x','y','z','Pos','id','Id','Items','TransferCooldown','CookingTimes','CookingTotalTimes','Color','GlowingText','Text1','Text2','Text3','Text4','KeepPacked','CustomName']);
+  const allowed=new Set(['x','y','z','Pos','id','Id','Items','TransferCooldown','CookingTimes','CookingTotalTimes','Color','GlowingText','Text1','Text2','Text3','Text4','KeepPacked','CustomName','components','BrewTime','Fuel','last_interacted_slot']);
   return Object.keys(data||{}).every(k=>allowed.has(k))&&(!data.Items||data.Items.length===0)&&
+    (!data.components||Object.keys(data.components).length===0)&&!data.BrewTime&&!data.Fuel&&
     ['CookingTimes','CookingTotalTimes'].every(k=>!data[k]||data[k].every(n=>n===0))&&
     (!data.TransferCooldown||data.TransferCooldown===0)&&!data.CustomName;
 }
@@ -45,6 +46,11 @@ async function completeSetup({bot,components,entities,reviewRun,repairAuthorized
   const check=()=>{if(abortSignal?.aborted)throw Object.assign(new Error('Setup repair cancelled.'),{code:'CANCELLED'});};
   const canAct=()=>actions<remainingActions&&Date.now()+1500<deadline;
   for(const component of components)for(const entry of component.data.blueprint.setupManifest){
+    if(entry.kind==='growth_state'&&entry.status==='pending'){
+      const pos=new Vec3(component.data.origin.x+entry.offset.x,component.data.origin.y+entry.offset.y,component.data.origin.z+entry.offset.z);
+      if(require('./schematic-library').matchesBlock(bot.blockAt(pos),entry.data)){entry.status='verified';entry.reason='Natural growth now matches the source state.';repaired++;}
+      else issues.push({id:entry.id,position:pos,reason:'Waiting for natural crop growth; plant preserved.'});
+    }
     if(entry.kind==='block_entity'&&entry.status==='pending'&&passiveBlockConfiguration(entry.data)){
       entry.status='optional';entry.reason='Export-only empty inventory/timing data or cosmetic sign text; retained in source, not a functional placement blocker. Live inventories are preserved.';repaired++;
     }

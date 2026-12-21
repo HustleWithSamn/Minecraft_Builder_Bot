@@ -283,6 +283,55 @@ test('resume matches a named older project while newer unrelated commands/projec
   assert.equal(f.manager().enqueueTask({ instruction: 'resume the house' }).progress.projectId, house.projectId);
 });
 
+test('JP house resume selects the saved schematic instead of a newer generic house or iron farm', t => {
+  const f = fixture(t), store = projectsFor(f.memory, f.config);
+  const register = (id, instruction, kind, filename, name, template, origin) => store.register(
+    { ...f.task, id, instruction, progress: {} }, f.bot, kind,
+    { ...(filename ? { filename } : {}), origin, blueprint: { name, template, blocks: f.spec.blocks } }
+  ).project;
+  const jp = register('jp', 'Build a new JP-House1-from-abfielder.litematic in staged creative mode.', 'schematic', 'JP-House1-from-abfielder.litematic', 'JP-House1-from-abfielder.litematic', 'schematic', { x: 0, y: 70, z: 146 });
+  register('farm', 'Build Iron_farm_3-4kh-from-abfielder.litematic', 'schematic', 'Iron_farm_3-4kh-from-abfielder.litematic', 'iron farm', 'schematic', { x: -62, y: 72, z: 148 });
+  register('generic', 'only build at the recently given coordinates by flatening and making space for build', 'blueprint', null, 'house_12x12', 'house', { x: 14, y: 65, z: 134 });
+  register('old-jp', 'build jp house', 'blueprint', null, 'jp_house', 'house', { x: -15, y: 70, z: 78 });
+  // A named resume searches beyond the twenty most recently touched projects.
+  for (let i = 0; i < 21; i++) register(`noise-${i}`, 'build tower', 'blueprint', null, `tower_${i}`, 'tower', { x: 100 + i, y: 65, z: 0 });
+  f.restart();
+  for (const selector of ['jp house', 'JP-House1-from-abfielder.litematic', jp.id]) {
+    const task = f.manager().resumePersistedTasks({ manual: true, selector })[0];
+    assert.equal(task.progress.projectId, jp.id, selector);
+    assert.equal(task.progress.resumeExistingProject, true);
+    const saved = projectsFor(f.memory, f.config).get(task.progress.projectId);
+    assert.deepEqual(saved.components[0].data.origin, { x: 0, y: 70, z: 146 });
+  }
+  assert.equal(f.placed.length, 0, 'Selection itself performs no world edits');
+});
+
+test('unknown named resume never migrates unrelated legacy geometry or cancels current work', t => {
+  const f = fixture(t), store = projectsFor(f.memory, f.config);
+  store.register(f.task, f.bot, 'blueprint', { origin: { x: 1, y: 65, z: 0 }, blueprint: { name: 'house', template: 'house', blocks: f.spec.blocks } });
+  f.task.progress.projectDimension = 'overworld';
+  f.task.progress.latestBlueprintTargets = [{ x: 10, y: 65, z: 0, block: 'stone' }];
+  f.task.status = 'failed'; f.memory.saveTask(f.task);
+  const manager = f.manager(), active = { id: 'active', instruction: 'unrelated work', progress: {} };
+  manager.activeTask = active;
+  for (const selector of ['jp house', 'missing-file.litematic', '00000000-0000-0000-0000-000000000000']) {
+    assert.throws(() => manager.resumePersistedTasks({ manual: true, selector }), { code: 'PROJECT_NOT_FOUND' });
+    assert.equal(manager.activeTask, active);
+    assert.equal(manager.queue.length, 0);
+    assert.equal(store.recent(null).length, 1);
+  }
+});
+
+test('manual resume keeps the latest task project ID instead of rematching its old description', t => {
+  const f = fixture(t), store = projectsFor(f.memory, f.config);
+  f.task.createdAt='2026-01-02T00:00:00.000Z';
+  const saved = store.register(f.task, f.bot, 'blueprint', { origin: { x: 1, y: 65, z: 0 }, blueprint: { name: 'saved_house', template: 'house', blocks: f.spec.blocks } }).project;
+  store.register({ ...f.task, id: 'castle-task', instruction: 'build castle', createdAt:'2026-01-01T00:00:00.000Z', progress: {} }, f.bot, 'blueprint', { origin: { x: 20, y: 65, z: 0 }, blueprint: { name: 'castle', template: 'castle', blocks: f.spec.blocks } });
+  f.task.instruction = 'build castle'; // A stale task title must not replace its saved geometry identity.
+  f.task.status = 'paused'; f.task.progress.pauseKind = 'manual'; f.memory.saveTask(f.task);
+  assert.equal(f.manager().resumePersistedTasks({ manual: true })[0].progress.projectId, saved.id);
+});
+
 test('console transcript noise is excluded from recent commands and cannot trigger a new gameplay task', async t => {
   const { ChatHandler } = require('../src/chat/chat-handler');
   const f = fixture(t); f.memory.saveTask(f.task);

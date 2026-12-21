@@ -2,6 +2,8 @@
 
 **Command quick reference:** [COMMANDS.txt](COMMANDS.txt) lists every implemented terminal slash command, its arguments and aliases.
 
+**JP house checks for Xyaa:** [placement fixes and verification notes](docs/jp-house-checks.md). Run `npm run audit:jp-house` for the complete local palette/dependency audit; add `-- --live` for a read-only server survey.
+
 ## Requirements
 
 - Node.js 20+ (built and tested on v22.23.1)
@@ -63,6 +65,8 @@ Construction now saves exact blueprint/schematic geometry, coordinates, componen
 
 `resume building`, `continue the house`, `build again`, `/rerun` for an unfinished build, and `/resume` recover the unfinished project instead of choosing a nearby site. Named resume requests can recover an older matching project. An explicit new/another/different house request starts separately. Resume requests lock the original footprint and reject new-site searches or a replacement design. If older records lack recoverable geometry, the bot must inspect the original structure or obtain its location; it cannot silently invent another site. Legacy absolute block targets can be recovered when their recorded server/player scope matches.
 
+Use `/projects` to see saved design names, project IDs and original coordinates. `/resume jp house`, `/resume JP-House1-from-abfielder.litematic`, and `/resume <projectId>` select a specific saved design locally, without an AI planning request. Named selection searches all saved projects in the current server/player scope, checks dimension/version, and refuses unrelated fallback builds. The terminal prints the chosen design and site. Bare `/resume` retains the latest eligible task's project ID; use a name or ID to switch projects.
+
 The bot keeps meaningful task history and saved project IDs/footprints in memory. Prompt context receives compact command outcomes and project summaries, without replaying full historical conversations or block arrays. Recognizable pasted application logs are ignored as commands and excluded from recent-command retrieval; existing database records are retained.
 
 Known unfinished batches use `continue_project` locally rather than asking the LLM to redesign or rediscover the site after each batch. The model is still used for new decisions, blockers and final responses. `PROJECT_BATCH_PLACEMENTS` defaults to 512; `AI_MAX_LOCAL_PROJECT_BATCHES` defaults to 64 per execution and pauses with saved progress when exhausted. Explicit resume renews that budget. Automatic reconnect does not reset model request limits. These changes reduce requests for deterministic continuation without removing task/API limits or claiming incomplete components are finished.
@@ -123,7 +127,8 @@ See [COMMANDS.txt](COMMANDS.txt) for the complete list, including aliases, `/ter
 | `/brain curve` | Show the measured learning curve in 50-experience batches |
 | `/brain skills` | List generated experience skill files and learned values |
 | `/learn <rule>` | Save a permanent survival tip or shortcut into `data/learnings.md` |
-| `/pause` / `/resume` | Pause the current task or resume paused tasks |
+| `/pause` / `/resume [name\|id\|filename]` | Pause, resume the latest eligible task, or resume a specific saved project |
+| `/projects` | List saved project names, IDs, status and original locations |
 | `/model [id]` | Show or change the active OpenRouter model |
 | `/usage` | Show OpenRouter request and token counts |
 | `/say <message>` | Send an exact message to Minecraft chat (also works via `say: <message>`) |
@@ -202,6 +207,16 @@ Keep external generator code in `src/builder/vendor/`, local plans in `schematic
 The tools in `src/tools/schematics.js` inspect the site and hold the plan. The blueprint engine executes supported placements using `src/builder/autobuild-policy.js`. Creative inventory and flight share `src/bot/creative.js`. The compatibility helpers in `src/utils/creative.js` retain requested stacks for other tools.
 
 AutoBuild-inspired pacing defaults to a 50 ms delay after placement and a 150-second batch budget. Adjust `BUILD_PLACEMENT_DELAY_MS` and `BUILD_BATCH_DURATION_MS` in your environment. Continue an advancing batch with the same plan ID. For a paused batch, check `pauseReason`, `stateIssues`, and missing materials first. A partial request may return `ok: true` for progress. Only `complete: true` confirms the full schematic.
+
+Creative construction reuses a visible support face without flying to another face of the same block. `BUILD_NAVIGATION_TIMEOUT_MS` defaults to 4000 per construction cell, separately from general tool timeouts; unreachable cells are deferred so other supported cells can proceed. Each flight's route search is included in its timeout and bounded to 500 ms of planning. Build progress is logged about every 10 seconds between actions, and completed batches include selection/navigation/placement timings and access failure counts. Placement acknowledgement, collision checks, orientation checks and existing-build protection still apply; this is native placement, so complex fixtures and server latency affect throughput.
+
+Thin blocks use hit points on their real collision shapes, including chained top/bottom trapdoors. Flight routes can use half-height slab passages. If flight cannot enter a room, the builder can follow a verified walking route for up to 20 seconds with digging and scaffolding disabled; fresh-login gravity is preserved. After repeated blocked access, one bounded roof escape per batch may open matching project masonry/deepslate cells. Foreign blocks, storage and fixture supports are excluded. The original blueprint retains every opened cell, so the opening must be restored before completion. These verified walking transfers have a separate budget from the 4000 ms flight attempt.
+
+Slab references that would merge an existing identical half slab are excluded when the requested destination is an adjacent cell; intentional double-slab assembly uses its separate configuration action. State repair targets visible faces of the existing block, uses bounded access recovery through matching saved roof stairs/slabs/planks, and moves through already-open hatches. Up to three levels may be traversed during one repair pass. The persisted source is unchanged and every temporary opening remains required for restoration. A blocked repair reports its exact coordinate, expected/actual states and access/material/placement failure instead of only a generic repair error.
+
+Walking may open a wooden door that the saved design expects closed. Resume restores that open/closed state with a normal interaction, waits for both halves to update, and never breaks the door to close it. This interaction works with block breaking disabled while retaining protection checks for other builds. A hinge/facing mismatch or a redstone-only iron door does not qualify for this in-place interaction path.
+
+Decorative placement distinguishes click outlines from collision: stacked banners can use the banner below as a reference, and lanterns can click the actual 1.5-block-high fence top. These special rays still reject intervening walls and unloaded cells. For a low-clearance lantern, the builder may temporarily open at most two matching saved floor panels that support no other fixtures, then queue their exact restoration after placement. It does not excavate terrain or remove the lantern's support, and completion still requires every original panel. Verified walking paths may operate wooden doors but cannot dig, scaffold or interact with containers.
 
 ```text
 src/

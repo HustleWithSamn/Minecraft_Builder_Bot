@@ -5,6 +5,7 @@ const { Vec3 } = require('vec3');
 const { getStructureObjective } = require('../ai/objective');
 
 const { scopeFor } = require('../bot/runtime-context');
+const { resumeSelector, resumeIdentityScore } = require('./resume-selection');
 const { activeComponents, pendingComponents, componentBounds, reconcileProject, intentScore, requestedTemplates, isUnbuildableComponent } = require('./project-state');
 const canonical = value => Array.isArray(value) ? value.map(canonical) : value && typeof value === 'object' ? Object.fromEntries(Object.keys(value).sort().map(k => [k, canonical(value[k])])) : value;
 const hash = value => crypto.createHash('sha256').update(JSON.stringify(canonical(value))).digest('hex').slice(0, 24);
@@ -29,6 +30,7 @@ class BuildProjects {
       taskId: row.task_id, dimension: row.dimension, version: row.version, status: row.status, updatedAt: row.updated_at }, { maxBuildBlocks: this.maxBuildBlocks }) : null;
   }
   recent(limit = 20) {
+    if (limit === null) return this.db.prepare('SELECT id FROM build_projects WHERE scope=? ORDER BY updated_at DESC, rowid DESC').all(this.scope).map(row => this.get(row.id));
     return this.db.prepare('SELECT id FROM build_projects WHERE scope=? ORDER BY updated_at DESC, rowid DESC LIMIT ?').all(this.scope, limit).map(row => this.get(row.id));
   }
   save(project) {
@@ -52,11 +54,17 @@ class BuildProjects {
   }
   findResume(instruction, { dimension, version } = {}) {
     if (explicitNew(instruction)) return null;
-    const candidates = this.recent(20).filter(p => !require('../utils/build-controls').buildControl(p.instruction)&&(!dimension || p.dimension === dimension) && (!version || p.version === version) && Number.isFinite(intentScore(p, instruction))&&
+    const resuming = resumeRequest(instruction);
+    const selector = resuming ? resumeSelector(instruction) : null;
+    const pool = selector?.id ? [this.get(selector.id)].filter(Boolean) : this.recent(selector ? null : 20);
+    const candidates = pool.filter(p => Number.isFinite(resumeIdentityScore(p, selector)) && !require('../utils/build-controls').buildControl(p.instruction)&&(!dimension || p.dimension === dimension) && (!version || p.version === version) && Number.isFinite(intentScore(p, instruction))&&
       (!p.components.some(c=>c.data.operatorTerminated)||(resumeRequest(instruction)&&(String(instruction).includes(p.id)||p.components.some(c=>c.data.filename&&String(instruction).toLowerCase().includes(c.data.filename.toLowerCase()))))));
     let unfinished = candidates.filter(p => p.status !== 'completed');
     if (!unfinished.length && resumeRequest(instruction)) unfinished = candidates;
     if (resumeRequest(instruction)) {
+      if (selector) return [...unfinished].sort((a, b) => resumeIdentityScore(b, selector) - resumeIdentityScore(a, selector) || intentScore(b, instruction) - intentScore(a, instruction))[0] || null;
+      // An unnamed resume uses recency, never the largest accumulated build.
+      if (/^\s*\/?resume(?:\s+building)?\s*$/i.test(instruction)) return unfinished[0] || null;
       const words = instruction.toLowerCase().match(/[a-z_]{3,}/g)?.filter(w => !['resume', 'continue', 'restart', 'building', 'build', 'again', 'please', 'start', 'finish', 'the', 'that', 'this', 'project', 'working', 'work'].includes(w)) || [];
       return [...unfinished].sort((a, b) => (intentScore(b, instruction) + words.filter(w => b.instruction.toLowerCase().includes(w)).length * 3) - (intentScore(a, instruction) + words.filter(w => a.instruction.toLowerCase().includes(w)).length * 3))[0] || null;
     }

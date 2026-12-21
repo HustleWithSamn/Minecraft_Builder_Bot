@@ -48,7 +48,8 @@ test('iron farm schematic fits the new size limit but rejects missing entity sup
   const staged = stageBlueprint(plan), setup = setupSummary(staged);
   assert.equal(setup.counts['minecraft:villager'], 24);
   assert.equal(setup.counts['minecraft:zombie'], 4);
-  assert.equal(staged.setupManifest.filter(e => e.status === 'placement_only').length, 48);
+  assert.equal(staged.setupManifest.filter(e => e.status === 'placement_only').length, 54);
+  assert.ok(staged.setupManifest.filter(e=>e.kind==='block_entity'&&e.status==='placement_only').every(e=>require('../src/builder/staged-schematic').defaultBlockEntity(e.data)));
   assert.ok(staged.setupManifest.filter(e => e.kind === 'entity').every(e =>
     e.offset.x >= 0 && e.offset.x < 53 && e.offset.y >= 0 && e.offset.y < 27 && e.offset.z >= 0 && e.offset.z < 54));
   assert.ok(!staged.blocks.some(b => ['water', 'lava', 'bubble_column'].includes(b.block)));

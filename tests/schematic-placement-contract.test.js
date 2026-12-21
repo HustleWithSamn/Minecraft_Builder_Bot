@@ -157,7 +157,7 @@ test('resume reports every invalid item/state before any world edits', async () 
   const bot = { version: '26.1', blockAt() { assert.fail('preflight must run before world reads'); } };
   const result = await runBlueprint(bot, { origin: { x:0,y:65,z:0 }, blueprint: { name:'bad', template:'schematic', blocks:[
     { dx:0,dy:0,dz:0,block:'piston_head',properties:{} },
-    { dx:1,dy:0,dz:0,block:'water_cauldron',properties:{} },
+    { dx:1,dy:0,dz:0,block:'water_cauldron',properties:{level:'1'} },
     { dx:2,dy:0,dz:0,block:'stone',properties:{facing:'west'} },
   ] } }, { config: buildConfig() });
   assert.equal(result.errorCode,'SCHEMATIC_CATALOG_UNSUPPORTED');

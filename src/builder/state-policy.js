@@ -23,6 +23,21 @@ function isSignChainReference(reference, targetBlock, props = {}) {
   return targetBlock?.endsWith('_wall_sign') && reference?.name?.endsWith('_wall_sign') &&
     reference.getProperties?.()?.facing === props.facing;
 }
+function isBannerReference(reference,targetBlock){
+  return /_banner$/.test(targetBlock||'')&&!targetBlock.includes('_wall_')&&
+    /_banner$/.test(reference?.name||'')&&!reference.name.includes('_wall_');
+}
+
+// Direction points from the destination toward its reference block.
+function legalReferenceDirection(block, props = {}, dir) {
+  props = props || {};
+  if (['x', 'y', 'z'].includes(props.axis) && !dir[props.axis]) return false;
+  if (block?.endsWith('_trapdoor') && !dir.y && props.facing) {
+    const required = { north: [0,0,1], south: [0,0,-1], east: [-1,0,0], west: [1,0,0] }[props.facing];
+    if (required && (dir.x !== required[0] || dir.z !== required[2])) return false;
+  }
+  return true;
+}
 function signClickOffset(facing) {
   return { north: [0.5,0.53125,0.875], south: [0.5,0.53125,0.125], east: [0.125,0.53125,0.5], west: [0.875,0.53125,0.5] }[facing];
 }
@@ -33,7 +48,18 @@ function canRepairPlacedState(step) {
     /_(?:stairs|slab|trapdoor|fence_gate|log|wood|stem|hyphae|pillar|glazed_terracotta)$/.test(step.block);
 }
 
+function canRepairOpenState(step, actual) {
+  if(!actual||actual.name!==step?.block||!/(?:_door|_trapdoor|_fence_gate)$/.test(step.block)||/^iron_(?:door|trapdoor)$/.test(step.block))return false;
+  const body=String(step.rawBlockState||'').match(/\[([^\]]+)\]/)?.[1];
+  const expected=step.properties||(body?Object.fromEntries(body.split(',').map(pair=>pair.split('='))):{});
+  const found=actual.getProperties?.()||{};
+  return expected.open!==undefined&&String(found.open)!==String(expected.open)&&
+    Object.entries(expected).every(([key,value])=>key==='open'||isNeighborProperty(step.block,key)||String(found[key])===String(value));
+}
+
 function attachmentOffset(block, properties = {}) {
+  if ((['lantern', 'soul_lantern'].includes(block) && String(properties.hanging) === 'true') ||
+      (block.endsWith('_hanging_sign') && !block.endsWith('_wall_hanging_sign'))) return [0,1,0];
   if (block === 'hopper') return { down: [0, -1, 0], east: [1, 0, 0], west: [-1, 0, 0], north: [0, 0, -1], south: [0, 0, 1] }[properties.facing];
   if (/(?:_wall_sign|_wall_torch|_wall_banner)$/.test(block) || ['wall_torch', 'ladder'].includes(block)) {
     return { east: [-1, 0, 0], west: [1, 0, 0], north: [0, 0, 1], south: [0, 0, -1] }[properties.facing];
@@ -47,4 +73,4 @@ function chestPartnerOffset(block, properties = {}) {
   return clockwise && clockwise.map(n => n * (properties.type === 'left' ? 1 : -1));
 }
 
-module.exports = { isNeighborProperty, isDeferredInteraction, isUsableReference, requiresPermanentSupport, isSignChainReference, signClickOffset, canRepairPlacedState, attachmentOffset, chestPartnerOffset };
+module.exports = { isNeighborProperty, isDeferredInteraction, isUsableReference, requiresPermanentSupport, isSignChainReference, isBannerReference, signClickOffset, canRepairPlacedState, canRepairOpenState, attachmentOffset, chestPartnerOffset, legalReferenceDirection };

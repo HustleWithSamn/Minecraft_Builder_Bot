@@ -22,7 +22,8 @@ STOPPING AND TASK CONTROL
 /emergency                    Alias of /kill.
 /resetkill                    Clear emergency stop; use /reconnect to rejoin.
 /pause                        Pause the current task for later continuation.
-/resume                       Resume eligible unfinished work; terminated tasks stay cancelled.
+/resume [name|id|filename]    Resume the latest eligible task or the matching saved design at its original site.
+/projects                     List saved project names, IDs, status and locations (latest 20).
 /rerun                        Repeat the last command when available.
 /retry                        Alias of /rerun.
 

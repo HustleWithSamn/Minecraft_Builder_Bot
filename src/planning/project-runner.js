@@ -1,7 +1,7 @@
 'use strict';
 
 const { Vec3 } = require('vec3');
-const { stagedResult, stagedStructureMatches } = require('../builder/staged-schematic');
+const { stagedResult, stagedStructureMatches, stageBlueprint } = require('../builder/staged-schematic');
 const { BlueprintEngine, isReplaceableGroundCover, isNaturalSiteObstacle } = require('./blueprint-engine');
 const { matchesBlock } = require('../builder/schematic-library');
 const { executeStructureEdits } = require('./structure-inspector');
@@ -9,7 +9,7 @@ const { clearCreativeTargets } = require('./creative-clear');
 const { isCreative } = require('../bot/creative');
 const { checkBlockBreakPermission, isNaturalTerrainBlock } = require('../utils/safety');
 const { projectTargets } = require('./construction-verifier');
-const { canRepairPlacedState } = require('../builder/state-policy');
+const { canRepairPlacedState, canRepairOpenState } = require('../builder/state-policy');
 const { auditBlueprint, auditSummary } = require('../builder/schematic-audit');
 
 function ownZone(data) { return `build_${data.blueprint.name}_${data.origin.x}_${data.origin.y}_${data.origin.z}`.toLowerCase(); }
@@ -26,8 +26,14 @@ function priorProjectBlocks(project) {
 }
 
 async function runBlueprint(bot, data, { config, memoryManager, logger, abortSignal, allowedProtectionNames = [], clearMode = 'none', deadlineAt = null, maxPlacements = null, project = null } = {}) {
+  if(data.blueprint.staged&&Array.isArray(data.blueprint.setupManifest)&&Array.isArray(data.blueprint.unsupported))data.blueprint=stageBlueprint(data.blueprint);
   const origin = new Vec3(data.origin.x, data.origin.y, data.origin.z), blueprint = data.blueprint;
   if (blueprint.template === 'schematic') {
+    // Refresh only the derived item mapping of saved schematics. Geometry,
+    // required states, source identity and original coordinates are unchanged.
+    for(const cell of blueprint.blocks){
+      if(['water_cauldron','lava_cauldron','powder_snow_cauldron'].includes(cell.block))cell.item='cauldron';
+    }
     const audit = auditSummary(auditBlueprint(blueprint, bot.version || '1.21.11'));
     if (audit.catalogErrors.length) return { ok: false, complete: false, errorCode: 'SCHEMATIC_CATALOG_UNSUPPORTED',
       error: 'Saved schematic has unavailable items or invalid states. All catalog blockers are included; no blocks changed.', placementAudit: audit };
@@ -54,21 +60,31 @@ async function runBlueprint(bot, data, { config, memoryManager, logger, abortSig
     // Resume old placements with the corrected orientation rules. Restrict this
     // to supported state repairs, never arbitrary obstructions or storage chests.
     const stateIssues = missing.filter(step => {
-      const actual = bot.blockAt(origin.offset(step.dx, step.dy, step.dz));
-      return canRepairPlacedState(step) && actual?.name === step.block &&
-        checkBlockBreakPermission(bot, actual, config, memoryManager, { allowedProtectionNames: [ownZone(data), ...allowedProtectionNames] }).allowed;
+      const pos=origin.offset(step.dx,step.dy,step.dz),actual=bot.blockAt(pos);
+      const allowed=[ownZone(data),...allowedProtectionNames];
+      const interaction=canRepairOpenState(step,actual)&&!memoryManager?.isProtectedPosition?.(pos,bot.game?.dimension||'overworld',{ignoredZoneNames:allowed})?.protected;
+      return actual?.name===step.block&&(interaction||canRepairPlacedState(step)&&
+        checkBlockBreakPermission(bot,actual,config,memoryManager,{allowedProtectionNames:allowed}).allowed);
     })
       .map(cell => ({ cell, x: origin.x + cell.dx, y: origin.y + cell.dy, z: origin.z + cell.dz, reason: 'Different block state' }));
     if (stateIssues.length && !area.protectedConflict && !area.hazardCount) {
-      const repair = await BlueprintEngine.correctMismatchedStates(bot, origin, stateIssues, { config, memoryManager, logger, abortSignal,
-        deadlineAt: Math.min(deadlineAt || Infinity, Date.now() + 20000) });
+      const repairDeadline=Math.min(deadlineAt||Infinity,Date.now()+20000);
+      const repairOptions={config,memoryManager,logger,abortSignal,deadlineAt:repairDeadline};
+      let repair = await BlueprintEngine.correctMismatchedStates(bot, origin, stateIssues, repairOptions);
+      for(let exit=0;exit<3&&!repair.correctedCount&&repair.remaining?.some(issue=>/access|reach|flight/i.test(issue.reason))&&!abortSignal?.aborted&&Date.now()+3000<repairDeadline;exit++){
+        const beforeExit=bot.entity.position.clone();
+        const escape=await require('./build-access').ensureBuildAccess(bot,data,{config,memoryManager,logger,abortSignal,forceExit:true,
+          allowedProtectionNames:[ownZone(data),...allowedProtectionNames]});
+        if(!escape.ok||!escape.changed&&bot.entity.position.distanceTo(beforeExit)<1)break;
+        repair=await BlueprintEngine.correctMismatchedStates(bot,origin,stateIssues,repairOptions);
+      }
       if (abortSignal?.aborted) return { ok: false, complete: false, errorCode: 'CANCELLED', error: 'Saved state repair cancelled.' };
       if (repair.remainingCount) {
         const remaining = repair.remaining.filter(issue => !matchesBlock(bot.blockAt(new Vec3(issue.x, issue.y, issue.z)), issue.cell, { placement: true }));
         const corrected = stateIssues.filter(issue => matchesBlock(bot.blockAt(new Vec3(issue.x, issue.y, issue.z)), issue.cell, { placement: true })).length;
         const verifiedCount = blueprint.blocks.filter(step => matchesBlock(bot.blockAt(origin.offset(step.dx, step.dy, step.dz)), step)).length;
         if (remaining.length) return { ok: corrected > 0, complete: false,
-          ...(corrected > 0 ? { status: 'in_progress', pauseReason: 'STATE_REPAIR_BATCH' } : { errorCode: 'PROJECT_STATE_REPAIR_INCOMPLETE', error: 'Saved state interaction repair made no verified progress. See expected/actual states; do not use generic clearing.' }),
+          ...(corrected > 0 ? { status: 'in_progress', pauseReason: 'STATE_REPAIR_BATCH' } : { errorCode: 'PROJECT_STATE_REPAIR_INCOMPLETE', error: `Saved state repair made no verified progress. ${remaining[0].cell.block} at (${remaining[0].x},${remaining[0].y},${remaining[0].z}): ${remaining[0].reason}. Expected ${JSON.stringify(remaining[0].cell.properties||{})}; actual ${JSON.stringify(bot.blockAt(new Vec3(remaining[0].x,remaining[0].y,remaining[0].z))?.getProperties?.()||{})}.` }),
           correctedStates: corrected, verifiedCount, remainingBlocks: blueprint.blocks.length - verifiedCount,
           failedSample: remaining.slice(0, 3).map(issue => ({ pos: { x: issue.x, y: issue.y, z: issue.z }, block: issue.cell.block,
             expected: issue.cell.properties || issue.cell.rawBlockState, actual: bot.blockAt(new Vec3(issue.x, issue.y, issue.z))?.getProperties?.() || {}, reason: issue.reason })) };
@@ -77,6 +93,18 @@ async function runBlueprint(bot, data, { config, memoryManager, logger, abortSig
   }
   if (/house|cottage|shelter/.test(blueprint.template || '') && area.solidGroundCount === 0 && !data.allowFloating) return { ok: false, complete: false, errorCode: 'UNSUPPORTED_FOUNDATION', error: 'The house footprint has no supporting ground or foundation. Use the saved ground level or construct its requested supports before building.', area, remainingBlocks: missing.length };
   if (area.protectedConflict || area.hazardCount) return { ok: false, complete: false, errorCode: area.protectedConflict ? 'PROTECTED_AREA_CONFLICT' : 'BUILD_AREA_HAZARD', error: 'Resolve the saved project site conflict; do not select a different build site.', area, remainingBlocks: missing.length };
+  if(project&&isCreative(bot)){
+    const {isConfigurationBase,finishPlacement}=require('../builder/placement-configuration');
+    for(const cell of missing){
+      const pos=origin.offset(cell.dx,cell.dy,cell.dz),actual=bot.blockAt(pos);
+      if(!isConfigurationBase(actual,cell))continue;
+      if(!checkBlockBreakPermission(bot,actual,config,memoryManager,{allowedProtectionNames:[ownZone(data),...allowedProtectionNames]}).allowed)continue;
+      try{
+        await require('../bot/creative').reachBuildTarget(bot,pos,{referenceBlock:actual,faceVector:new Vec3(0,1,0),config,abortSignal,deadlineAt});
+        await finishPlacement(bot,pos,cell,cell.properties,{abortSignal});
+      }catch(error){return{ok:false,complete:false,errorCode:error.code||'BLOCK_CONFIGURATION_NOT_VERIFIED',error:error.message,remainingBlocks:missing.length};}
+    }
+  }
   const terrainObstructions = [];
   const seenObstructions = new Set();
   const priorBlocks = priorProjectBlocks(project);

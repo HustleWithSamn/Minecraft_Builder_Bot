@@ -6,10 +6,10 @@ const { normalizeMinecraftName } = require('../utils/validation');
 const { stopPathfinder } = require('../bot/plugins');
 const { SKILL_GENERATOR_NAMES, generateSkillBlueprint } = require('../builder/skill-adapter');
 const { matchesBlock, parseProperties } = require('../builder/schematic-library');
-const { placementGoal, visibleReference, orderBuildBlocks, sleep: buildSleep, placeWithState, setOpenState, placeBlockSafely, isInteractiveBlock, snapshotBlock, clickWithinReach, getSupportConstraint, isHorizontalDirectionalBlock, inferDefaultFacing } = require('../builder/autobuild-policy');
+const { interactionGoal, referenceClickPoints, placementGoal, visibleReference, orderBuildBlocks, sleep: buildSleep, placeWithState, setOpenState, placeBlockSafely, isInteractiveBlock, snapshotBlock, clickWithinReach, getSupportConstraint, isHorizontalDirectionalBlock, inferDefaultFacing } = require('../builder/autobuild-policy');
 const { isCreative, ensureBuildItem, reachBuildTarget, prepareCreativeBreak, throttleCreativeAction } = require('../bot/creative');
 const { checkBlockBreakPermission, isNaturalTerrainBlock } = require('../utils/safety');
-const { isNeighborProperty, isUsableReference, requiresPermanentSupport, isSignChainReference, signClickOffset, canRepairPlacedState } = require('../builder/state-policy');
+const { isNeighborProperty, isUsableReference, requiresPermanentSupport, isSignChainReference, isBannerReference, signClickOffset, canRepairPlacedState, legalReferenceDirection } = require('../builder/state-policy');
 const supportAttempts = new WeakMap();
 
 const REPLACEABLE_FOLIAGE = new Set([
@@ -337,6 +337,7 @@ class BlueprintEngine {
       const itemName = entry.item === undefined ? base : normalizeMinecraftName(entry.item || '');
       if (!itemName) continue;
       counts[itemName] = (counts[itemName] || 0) + (entry.itemCount || 1);
+      for (const [extra,count] of Object.entries(require('../builder/placement-configuration').extraMaterials(base,entry.properties))) counts[extra]=(counts[extra]||0)+count;
     }
     return {
       totalBlocks,
@@ -488,6 +489,9 @@ class BlueprintEngine {
     const changes = [];
     let pauseReason = null;
     let attempts = 0;
+    const batchStartedAt = Date.now();
+    const timings = { selectionMs: 0, navigationMs: 0, placementMs: 0, navigationFailures: 0, accessSample: [] };
+    let lastProgressAt = batchStartedAt;
     let lastPlacementAt = 0;
     const delayMs = config?.safety?.buildPlacementDelayMs ?? 0;
     const defaultDeadline = Date.now() + (config?.safety?.buildBatchDurationMs ?? 150000);
@@ -510,8 +514,16 @@ class BlueprintEngine {
     const triedSupports = supportAttempts.get(bot);
     const leftoverSupports = [];
     let supportAttemptCount = 0, configuredStates = 0;
+    let recoveredAccess = false, failuresSincePlacement = 0;
+    const fixtureAccessTried=new Set();
+    const fixtureOpenings=new Map();
     while (pending.length) {
       if (placed >= maxPlacements || Date.now() >= deadline) { pauseReason = 'BATCH_LIMIT'; break; }
+      if (Date.now() - lastProgressAt >= 10000) {
+        logger?.info?.(`Build progress: ${placed} placed this batch; ${pending.length} queued; navigation ${Math.round(timings.navigationMs / 1000)}s, placement ${Math.round(timings.placementMs / 1000)}s; ${timings.navigationFailures} access failures.`);
+        lastProgressAt = Date.now();
+      }
+      const selectionStartedAt = Date.now();
       let naturalFirstIdx = -1;
       let naturalFirstDistSq = Infinity;
       let naturalFirstPhase = Infinity;
@@ -552,6 +564,7 @@ class BlueprintEngine {
         if (readyCandidates >= 64 || (readyCandidates >= 24 && naturalFirstDistSq <= 5.5 * 5.5)) break;
       }
       const readyIndex = nearbyIdx >= 0 ? nearbyIdx : naturalFirstIdx;
+      timings.selectionMs += Date.now() - selectionStartedAt;
       if (readyIndex < 0) {
         if (supportAttemptCount >= 4) { pauseReason = 'BATCH_LIMIT'; break; }
         if (isCreative(bot) && config?.safety?.allowBlockBreaking !== false && typeof bot.dig === 'function') {
@@ -771,8 +784,12 @@ class BlueprintEngine {
       }
 
       const properties = step.properties || parseProperties(step.rawBlockState);
-      const preRef = findReferenceBlock(bot, targetPos, properties, step.block);
       const goal = placementGoal(bot, targetPos, properties, step.block);
+      const preRef = (goal && visibleReference(bot, goal, step.block, properties)) || findReferenceBlock(bot, targetPos, properties, step.block);
+      if (goal?.facesPos && !goal.facesPos.length) {
+        deferOrFail('NO_REFERENCE_BLOCK', 'No clickable reference surface for the requested block state; navigation was skipped.');
+        continue;
+      }
       const withinPreReach = goal ? Boolean(visibleReference(bot, goal, step.block, properties)) : preRef ? clickWithinReach(bot, preRef.referenceBlock, preRef.faceVector) : false;
 
       // Move within placement range (and eye-to-click reach) bounded strictly by batch deadline
@@ -784,9 +801,28 @@ class BlueprintEngine {
       }
       const dist = bot.entity.position.distanceTo(targetPos);
       if (isCreative(bot)) {
+        const navStartedAt = Date.now();
         try {
-          await reachBuildTarget(bot, targetPos, { ...preRef, abortSignal, config, placementGoal: goal, deadlineAt: deadline });
+          await reachBuildTarget(bot, targetPos, { ...preRef, abortSignal, config, placementGoal: goal, deadlineAt: deadline,
+            timeoutMs: config?.safety?.buildNavigationTimeoutMs ?? 4000, walkingTimeoutMs: 20000, logger });
         } catch (err) {
+          timings.navigationFailures++;
+          failuresSincePlacement++;
+          if(timings.accessSample.length<3)timings.accessSample.push({block:step.block,position:targetPos,code:err.code,reason:err.message});
+          if(isCreative(bot)&&['lantern','soul_lantern'].includes(step.block)&&!fixtureAccessTried.has(cellKey)&&!abortSignal?.aborted&&Date.now()+5000<deadline){
+            fixtureAccessTried.add(cellKey);
+            try{
+              const access=await require('./build-access').prepareFixtureAccess(bot,{origin:start,blueprint},targetPos,step,{config,memoryManager,logger,abortSignal,deadlineAt:deadline,
+                allowedProtectionNames:[`build_${blueprint.name}_${start.x}_${start.y}_${start.z}`.toLowerCase()]});
+              if(access.ok&&access.changed){fixtureOpenings.set(cellKey,access.restore||[]);pending.unshift(entry);continue;}
+            }catch(accessError){if(accessError.code==='CANCELLED')throw accessError;}
+          }
+          if(isCreative(bot)&&!recoveredAccess&&failuresSincePlacement>=6&&config?.safety?.allowBlockBreaking!==false&&!abortSignal?.aborted&&Date.now()+5000<deadline){
+            recoveredAccess=true;
+            const escape=await require('./build-access').ensureBuildAccess(bot,{origin:start,blueprint},{config,memoryManager,logger,abortSignal,forceExit:true,
+              allowedProtectionNames:[`build_${blueprint.name}_${start.x}_${start.y}_${start.z}`.toLowerCase()]});
+            if(escape.ok){pending.unshift(entry);failuresSincePlacement=0;continue;}
+          }
           if (err.code === 'FLIGHT_TIMEOUT' && Date.now() >= deadline) {
             pending.unshift(entry);
             pauseReason = 'BATCH_LIMIT';
@@ -799,6 +835,8 @@ class BlueprintEngine {
           failed.push({ pos: targetPos, block: step.block, reason: err.message });
           pauseReason = err.code || 'BUILD_UNREACHABLE';
           break;
+        } finally {
+          timings.navigationMs += Date.now() - navStartedAt;
         }
       } else if (bot.pathfinder?.goto && (dist > 4.2 || dist < 1.3 || !withinPreReach)) {
         const navTimeoutMs = Math.min(remainingBeforeNav, dist > 12 ? Math.min(18000, Math.round(dist * 350)) : 4500);
@@ -857,6 +895,7 @@ class BlueprintEngine {
         }
       }
 
+      const placementStartedAt = Date.now();
       try {
         if (abortSignal?.aborted) {
           stopPathfinder(bot);
@@ -913,7 +952,7 @@ class BlueprintEngine {
           if (actual && actual.name !== before?.name) changes.push({ position: { x: targetPos.x, y: targetPos.y, z: targetPos.z }, before, after: snapshotBlock(actual) });
           if (matchesBlock(actual, step, { ignoreProperties: survivalBestEffort, placement: true })) { placed++; break; }
           if (actual && !['air', 'cave_air', 'void_air'].includes(actual.name) && !isReplaceableGroundCover(actual)) {
-            const stateErr = new Error('Placed block or state differs from blueprint; stopped without replace loop');
+            const stateErr = new Error(placementError?.message || 'Placed block or state differs from blueprint; stopped without replace loop');
             stateErr.doNotDefer = true;
             throw stateErr;
           }
@@ -928,6 +967,13 @@ class BlueprintEngine {
         }
         if (!deferOrFail('PLACEMENT_NOT_VERIFIED', err.message, { expected: { ...properties }, actual: snapshotBlock(bot.blockAt(targetPos)) })) continue;
         break;
+      } finally {
+        timings.placementMs += Date.now() - placementStartedAt;
+      }
+      failuresSincePlacement=0;
+      if(fixtureOpenings.has(cellKey)&&matchesBlock(bot.blockAt(targetPos),step,{ignoreProperties:survivalBestEffort,placement:true})){
+        for(const restore of fixtureOpenings.get(cellKey))pending.push({step:restore,deferredOnce:false});
+        fixtureOpenings.delete(cellKey);
       }
     }
 
@@ -1028,6 +1074,7 @@ class BlueprintEngine {
       status: complete ? 'complete' : inProgress ? 'in_progress' : 'paused',
       pauseReason,
       attempts,
+      timings: { ...timings, elapsedMs: Date.now() - batchStartedAt },
       changeCount: changes.length,
       changes: changes.slice(-5),
       remainingBlocks: ordered.length - verifiedCount,
@@ -1205,6 +1252,7 @@ class BlueprintEngine {
         ? start.offset(cell.dx, cell.dy, cell.dz)
         : new Vec3(Math.floor(issue.x), Math.floor(issue.y), Math.floor(issue.z));
       const key = `${targetPos.x},${targetPos.y},${targetPos.z}`;
+      if(cell&&matchesBlock(bot.blockAt(targetPos),cell))continue;
       if (handledKeys.has(key) || skipKeys?.has(key) || !cell) {
         remaining.push(issue);
         continue;
@@ -1235,11 +1283,22 @@ class BlueprintEngine {
             (cell.block.endsWith('_fence_gate') && props.facing && props.facing !== liveProps.facing))) {
           skipKeys?.add(key);
           try {
-            if (isCreative(bot) && !cell.block.endsWith('_fence_gate')) await reachBuildTarget(bot, targetPos, { abortSignal, config, deadlineAt });
+            if (isCreative(bot) && !cell.block.endsWith('_fence_gate')) await reachBuildTarget(bot, targetPos, { abortSignal, config, deadlineAt, placementGoal:interactionGoal(bot,targetPos), walkingTimeoutMs:12000, timeoutMs:4000, logger });
             await setOpenState(bot, live, props, { abortSignal, config, deadlineAt });
             const after = bot.blockAt(targetPos);
             if (matchesBlock(after, cell, { placement: true })) {
               handledKeys.add(key);
+              if(cell.block.endsWith('_door')&&['lower','upper'].includes(props.half)){
+                const partner=targetPos.offset(0,props.half==='lower'?1:-1,0);
+                if(bot.blockAt(partner)?.name===cell.block){
+                  handledKeys.add(`${partner.x},${partner.y},${partner.z}`);
+                  const pairDeadline=Math.min(deadlineAt||Infinity,Date.now()+1200);
+                  while(String(bot.blockAt(partner)?.getProperties?.().open)!==String(props.open)&&Date.now()<pairDeadline&&!abortSignal?.aborted)await buildSleep(25,abortSignal);
+                  if(abortSignal?.aborted||String(bot.blockAt(partner)?.getProperties?.().open)!==String(props.open)){
+                    remaining.push({...issue,reason:'Door interaction was not confirmed on both halves; no second toggle sent.'});continue;
+                  }
+                }
+              }
               correctedCount += 1;
               continue;
             }
@@ -1302,8 +1361,8 @@ class BlueprintEngine {
       let item;
       try {
         item = await ensureBuildItem(bot, itemKey, { abortSignal });
-      } catch (_err) {
-        remaining.push(issue);
+      } catch (err) {
+        remaining.push({...issue,reason:`Repair material unavailable (${err.code||'ERROR'}): ${err.message}`});
         continue;
       }
       if (!item) {
@@ -1319,7 +1378,7 @@ class BlueprintEngine {
       if (anchorBlock && !['air', 'cave_air', 'void_air'].includes(anchorBlock.name)) {
         try {
           if (isCreative(bot)) {
-            await reachBuildTarget(bot, anchorPos, { abortSignal, config });
+            await reachBuildTarget(bot, anchorPos, { abortSignal, config, deadlineAt, placementGoal:interactionGoal(bot,anchorPos), walkingTimeoutMs:12000, timeoutMs:4000, logger });
           } else if (bot.pathfinder?.goto && bot.entity.position.distanceTo(anchorPos) > 4.2) {
             await Promise.race([
               bot.pathfinder.goto(new goals.GoalNear(anchorPos.x, anchorPos.y, anchorPos.z, 2)),
@@ -1330,8 +1389,8 @@ class BlueprintEngine {
           const before = snapshotBlock(anchorBlock);
           await bot.dig(anchorBlock);
           changes.push({ position: { x: anchorPos.x, y: anchorPos.y, z: anchorPos.z }, before, after: snapshotBlock(bot.blockAt(anchorPos)) });
-        } catch (_digErr) {
-          remaining.push(issue);
+        } catch (err) {
+          remaining.push({...issue,reason:`Repair access/break failed (${err.code||'ERROR'}): ${err.message}`});
           continue;
         }
       }
@@ -1340,14 +1399,14 @@ class BlueprintEngine {
       const goal = placementGoal(bot, anchorPos, anchorProps, anchorCell.block);
       const ref = (goal && visibleReference(bot, goal, anchorCell.block, anchorProps)) || findReferenceBlock(bot, anchorPos, anchorProps, anchorCell.block);
       if (!ref) {
-        remaining.push(issue);
+        remaining.push({...issue,reason:'Repair needs a valid support face after removing the incorrect block.'});
         continue;
       }
       if (isCreative(bot)) {
         try {
-          await reachBuildTarget(bot, anchorPos, { ...ref, abortSignal, config });
-        } catch (_err) {
-          remaining.push(issue);
+          await reachBuildTarget(bot, anchorPos, { ...ref, abortSignal, config, deadlineAt, placementGoal:goal, walkingTimeoutMs:12000, timeoutMs:4000, logger });
+        } catch (err) {
+          remaining.push({...issue,reason:`Repair placement access failed (${err.code||'ERROR'}): ${err.message}`});
           continue;
         }
       } else if (!clickWithinReach(bot, ref.referenceBlock, ref.faceVector)) {
@@ -1358,7 +1417,7 @@ class BlueprintEngine {
       try {
         await bot.equip(item, 'hand');
         const beforePlace = snapshotBlock(bot.blockAt(anchorPos));
-        await placeWithState(bot, ref.referenceBlock, ref.faceVector, anchorCell, anchorProps, ref.delta);
+        await placeWithState(bot, ref.referenceBlock, ref.faceVector, anchorCell, anchorProps, ref.delta, {abortSignal});
         const after = bot.blockAt(targetPos);
         const afterAnchor = bot.blockAt(anchorPos);
         if (afterAnchor && afterAnchor.name !== beforePlace?.name) {
@@ -1369,10 +1428,10 @@ class BlueprintEngine {
         if (matchesBlock(after, cell)) {
           correctedCount += 1;
         } else {
-          remaining.push(issue);
+          remaining.push({...issue,reason:`Repair placed a different state: ${JSON.stringify(snapshotBlock(after))}`});
         }
-      } catch (_placeErr) {
-        remaining.push(issue);
+      } catch (err) {
+        remaining.push({...issue,reason:`Repair placement failed (${err.code||'ERROR'}): ${err.message}`});
       }
     }
 
@@ -1403,6 +1462,7 @@ function findTemporarySupport(bot, target, properties, blockName = null) {
   const support = getSupportConstraint(blockName, properties || {});
   const directions = [new Vec3(0, -1, 0), new Vec3(1, 0, 0), new Vec3(-1, 0, 0), new Vec3(0, 0, 1), new Vec3(0, 0, -1), new Vec3(0, 1, 0)];
   for (const dir of directions) {
+    if (!legalReferenceDirection(blockName, properties, dir)) continue;
     if (support.referenceOffset && !dir.equals(new Vec3(...support.referenceOffset))) continue;
     if ((half === 'top' && dir.y === -1) || (half === 'bottom' && dir.y === 1)) continue;
     const pos = target.plus(dir);
@@ -1415,6 +1475,7 @@ function findTemporarySupport(bot, target, properties, blockName = null) {
   // temporary block is placed against an already-existing/verified predecessor.
   const queue = [], seen = new Set([target.toString()]);
   for (const dir of directions) {
+    if (!legalReferenceDirection(blockName, properties, dir)) continue;
     if (support.referenceOffset && !dir.equals(new Vec3(...support.referenceOffset))) continue;
     if ((half==='top' && dir.y===-1)||(half==='bottom' && dir.y===1)) continue;
     queue.push([target.plus(dir)]);
@@ -1516,8 +1577,9 @@ function findReferenceCandidates(bot, targetPos, properties = null, blockName = 
       if (!support.validBaseBlocks.has(belowName)) return [];
       return [{ referenceBlock: below, faceVector: new Vec3(0, 1, 0) }];
     }
-    if (isUsableReference(below)) {
-      return [{ referenceBlock: below, faceVector: new Vec3(0, 1, 0) }];
+    if (isUsableReference(below)||isBannerReference(below,blockName)) {
+      const faceVector=new Vec3(0,1,0);
+      return [{ referenceBlock: below, faceVector,delta:referenceClickPoints(below,faceVector,properties||{},blockName)[0] }];
     }
     return [];
   }
@@ -1544,13 +1606,18 @@ function findReferenceCandidates(bot, targetPos, properties = null, blockName = 
   const normal = [];
   const interactive = [];
   for (const dir of offsets) {
+    if (!legalReferenceDirection(blockName, properties, dir)) continue;
     const neighborPos = targetPos.plus(dir);
     if ((preferTop && dir.y === -1) || ((properties?.half === 'bottom' || properties?.type === 'bottom') && dir.y === 1)) continue;
     const neighbor = bot.blockAt(neighborPos);
     if (isUsableReference(neighbor)) {
+      const faceVector = dir.scaled(-1);
+      const points = referenceClickPoints(neighbor,faceVector,properties || {},blockName);
+      if (!points.length) continue;
       const candidate = {
         referenceBlock: neighbor,
-        faceVector: dir.scaled(-1),
+        faceVector,
+        delta: points[0],
       };
       if (isInteractiveBlock(neighbor.name)) interactive.push(candidate);
       else normal.push(candidate);

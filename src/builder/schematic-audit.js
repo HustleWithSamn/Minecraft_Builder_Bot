@@ -7,7 +7,7 @@ const MANUAL = new Set(['water', 'lava', 'bubble_column', 'kelp', 'kelp_plant', 
 // These families have placement-contract regression coverage. This is explicitly
 // not a claim that a remote server or a complete redstone machine was tested.
 function contractFamily(name) {
-  if (['smooth_stone', 'stone', 'glass', 'soul_sand'].includes(name)) return 'solid';
+  if (['smooth_stone', 'stone', 'glass', 'soul_sand', 'bookshelf','enchanting_table','deepslate_tiles','crafting_table','glowstone'].includes(name)||/_(planks|wool)$/.test(name)) return 'solid';
   if (name === 'hopper') return 'hopper';
   if (['chest', 'trapped_chest'].includes(name)) return 'paired-chest';
   if (['campfire', 'soul_campfire'].includes(name)) return 'campfire';
@@ -17,6 +17,19 @@ function contractFamily(name) {
   if (name.endsWith('_fence_gate')) return 'fence-gate';
   if (name.endsWith('_wall')) return 'wall';
   if (name.endsWith('_bed')) return 'bed';
+  if (name.endsWith('_trapdoor')) return 'trapdoor';
+  if (name.endsWith('_door')) return 'door';
+  if (/(?:_log|_wood|_stem|_hyphae|_pillar)$/.test(name)||name==='iron_chain') return 'axis';
+  if (['lantern','soul_lantern'].includes(name)) return 'lantern';
+  if (name.endsWith('_fence')) return 'fence';
+  if (name.endsWith('_hanging_sign')) return 'hanging-sign';
+  if (name.endsWith('_banner')) return 'banner';
+  if (name.endsWith('_carpet')||name.endsWith('_coral_fan')||['brewing_stand','ladder'].includes(name)) return 'fixture';
+  if (['barrel','ender_chest','chiseled_bookshelf'].includes(name)) return 'directional';
+  if (name==='composter') return 'empty-composter';
+  if (name==='nether_wart') return 'crop-growth';
+  if (name.startsWith('potted_')||['water_cauldron','lava_cauldron','powder_snow_cauldron'].includes(name)) return 'composite';
+  if (name.endsWith('_copper_golem_statue')||name==='copper_golem_statue') return 'statue';
   return null;
 }
 
@@ -46,6 +59,8 @@ function auditBlueprint(blueprint, version = '26.1') {
       }
       const item = blockStateToSurvivalItem(group.block, props);
       if (!MANUAL.has(group.block) && !item.skipPlacement && !mc.itemsByName[item.item]) errors.add(`No creative inventory item ${item.item}`);
+      for(const name of Object.keys(require('./placement-configuration').extraMaterials(group.block,props)))if(!mc.itemsByName[name])errors.add(`No configuration item ${name}`);
+      if(group.block==='water_cauldron'&&Number(props.level||3)!==3)errors.add('Partial cauldron fill requires an explicit water-potion adapter.');
     }
     if (!def) errors.add('Unknown block');
     if (/^potted_|cauldron|piston_head/.test(group.block)) notes.add('Composite or derived block: ordinary item placement is insufficient.');

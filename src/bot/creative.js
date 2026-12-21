@@ -198,7 +198,7 @@ function findClearGridEntry(bot, point, allowCurrentPoint = false) {
   const base = point.floored().offset(0.5, 0, 0.5);
   if (clearSegment(bot, point, base)) return base;
   const candidates = [];
-  for (const dy of [0, 1, -1]) {
+  for (const dy of [0, 0.5, -0.5, 1, -1]) {
     for (const dx of [-1, 0, 1]) {
       for (const dz of [-1, 0, 1]) {
         const adj = base.offset(dx, dy, dz);
@@ -214,43 +214,64 @@ function findClearGridEntry(bot, point, allowCurrentPoint = false) {
   return candidates[0] || null;
 }
 
-function flightRoute(bot, target) {
+function flightRoute(bot, target, { deadlineAt = Infinity, abortSignal } = {}) {
+  const checkBudget = () => {
+    if (abortSignal?.aborted) throw error('CANCELLED', 'Flight route planning cancelled.');
+    if (Date.now() >= deadlineAt) throw error('FLIGHT_TIMEOUT', 'Creative flight route planning exceeded its time budget.');
+  };
+  const finish = route => { checkBudget(); return route; };
+  checkBudget();
   const from = bot.entity.position.clone();
   if (!clearBody(bot, target)) throw error('FLIGHT_BLOCKED', 'Flight destination is obstructed or unloaded.');
-  if (clearSegment(bot, from, target)) return [target];
+  if (clearSegment(bot, from, target)) return finish([target]);
   // Horizontal L-routes & bounded vertical detours handle porches, ceilings, walls, and doorways without noclip.
   const lRoutes = [
     [new Vec3(target.x, from.y, from.z), target],
     [new Vec3(from.x, from.y, target.z), target],
   ];
   for (const route of lRoutes) {
-    if (route.every((p, i) => clearSegment(bot, i ? route[i - 1] : from, p))) return route;
+    checkBudget();
+    if (route.every((p, i) => clearSegment(bot, i ? route[i - 1] : from, p))) return finish(route);
   }
   for (const lift of [1, 2, -1, -2, 3, -3, 6, 12, 20]) {
+    checkBudget();
     const y = lift < 0 ? Math.min(from.y, target.y) + lift : Math.max(from.y, target.y) + lift;
     const route = [new Vec3(from.x, y, from.z), new Vec3(target.x, y, target.z), target];
-    if (route.every((p, i) => clearSegment(bot, i ? route[i - 1] : from, p))) return route;
+    if (route.every((p, i) => clearSegment(bot, i ? route[i - 1] : from, p))) return finish(route);
   }
   const start = findClearGridEntry(bot, from, true);
   const end = findClearGridEntry(bot, target, false);
   if (!start || !end) throw error('FLIGHT_BLOCKED', 'No clear flight entry or exit.');
   const key = p => `${p.x},${p.y},${p.z}`;
-  const open = [{ p: start, g: 0, f: start.distanceTo(end), route: [start] }];
+  // Half-height floors and stairs can leave no valid integer-height passage.
+  // Keep fractional Y nodes and use a heap/parent chain so searching them does
+  // not copy every route or scan the whole frontier for every expansion.
+  const heuristic = p => Math.abs(p.x-end.x)+Math.abs(p.y-end.y)+Math.abs(p.z-end.z);
+  const open = [];
+  const push = node => {
+    let i=open.length;open.push(node);
+    while(i>0){const parent=(i-1)>>1;if(open[parent].f<=node.f)break;open[i]=open[parent];i=parent;}open[i]=node;
+  };
+  const pop = () => {
+    const head=open[0],tail=open.pop();
+    if(open.length){let i=0;while(i*2+1<open.length){let child=i*2+1;if(child+1<open.length&&open[child+1].f<open[child].f)child++;if(open[child].f>=tail.f)break;open[i]=open[child];i=child;}open[i]=tail;}
+    return head;
+  };
+  push({ p: start, g: 0, f: heuristic(start), parent: null });
   const visited = new Map([[key(start), 0]]);
   for (let count = 0; open.length && count < 8000; count++) {
-    let bestIdx = 0;
-    for (let i = 1; i < open.length; i++) {
-      if (open[i].f < open[bestIdx].f) bestIdx = i;
+    if ((count & 15) === 0) checkBudget();
+    const node = pop();
+    if(node.g>visited.get(key(node.p)))continue;
+    if (node.p.equals(end)) {
+      const route=[];for(let step=node;step;step=step.parent)route.push(step.p);
+      return finish([...route.reverse(), target]);
     }
-    const node = open[bestIdx];
-    open[bestIdx] = open[open.length - 1];
-    open.pop();
-    if (node.p.equals(end)) return [...node.route, target];
-    for (const [x, y, z] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) {
-      const p = node.p.offset(x, y, z), g = node.g + 1;
+    for (const [x, y, z] of [[1, 0, 0], [-1, 0, 0], [0, 0.5, 0], [0, -0.5, 0], [0, 0, 1], [0, 0, -1]]) {
+      const p = node.p.offset(x, y, z), g = node.g + Math.abs(x)+Math.abs(y)+Math.abs(z);
       if (g > from.distanceTo(target) + 48 || (visited.get(key(p)) ?? Infinity) <= g || !clearSegment(bot, node.p, p)) continue;
       visited.set(key(p), g);
-      open.push({ p, g, f: g + p.distanceTo(end), route: [...node.route, p] });
+      push({ p, g, f: g + heuristic(p), parent: node });
     }
   }
   throw error('FLIGHT_BLOCKED', 'No loaded collision-free flight route; move closer or clear access.');
@@ -323,7 +344,13 @@ function canHitAnyPoint(bot, position, hitPoints, target, { requireNoOverlap = f
     if (overlapsTarget) return false;
   }
   const eye = position.offset(0, bot.entity.eyeHeight ?? 1.62, 0);
-  if (placementGoal && !placementGoal.getFaceAndRef(eye)) return false;
+  if (placementGoal) {
+    const visible = placementGoal.getFaceAndRef(eye);
+    if (!visible) return false;
+    // GoalPlaceBlock has already selected a usable face at this viewpoint.
+    // Testing a different, hidden reference forces unnecessary repositioning.
+    hitPoints = [{ hit: visible.to, allowed: visible.ref }];
+  }
   const pointsToTest = bot.world?.raycast ? hitPoints : hitPoints.slice(0, 1);
   for (const { hit, allowed } of pointsToTest) {
     const delta = hit.minus(eye), distance = delta.norm();
@@ -347,7 +374,11 @@ async function flyTo(bot, target, { abortSignal, timeoutMs = 15000, maxDistance 
   if (!bot.entity || ![target.x, target.y, target.z].every(Number.isFinite)) throw error('INVALID_FLIGHT_TARGET', 'Flight requires a spawned bot and finite coordinates.');
   if (bot.entity.position.distanceTo(target) > maxDistance) throw error('FLIGHT_TOO_FAR', 'Flight exceeds the configured navigation distance.');
   if (abortSignal?.aborted) throw error('CANCELLED', 'Flight cancelled.');
-  const route = flightRoute(bot, target), state = stateFor(bot), deadline = Date.now() + timeoutMs, dimension = bot.game?.dimension;
+  // Route search is part of the deadline. Previously its synchronous 8000-node
+  // search happened before the timeout even began, stalling the bot's loop.
+  const deadline = Date.now() + timeoutMs;
+  const route = flightRoute(bot, target, { deadlineAt: Math.min(deadline, Date.now() + 500), abortSignal });
+  const state = stateFor(bot), dimension = bot.game?.dimension;
   let forcedMoves = 0;
   const onForcedMove = () => { forcedMoves += 1; };
   bot.on?.('forcedMove', onForcedMove);
@@ -468,12 +499,62 @@ function canReachPlacement(bot, target, { referenceBlock, faceVector, blockHeigh
   });
 }
 
-async function reachBuildTarget(bot, target, { referenceBlock, faceVector, delta, abortSignal, config, timeoutMs = null, blockHeight = 1, maxReach = null, placementGoal = null, deadlineAt = null } = {}) {
+async function walkToPlacement(bot, goal, reachable, { abortSignal, deadlineAt, timeoutMs, logger } = {}) {
+  const pf=bot.pathfinder,previous=pf?.movements;
+  if(!previous||typeof pf.getPathFromTo!=='function'||typeof pf.goto!=='function')return false;
+  const safe=Object.assign(Object.create(Object.getPrototypeOf(previous)),previous,{
+    canDig:false,allow1by1towers:false,allowParkour:false,scaffoldingBlocks:[],
+  });
+  const preview=pf.getPathFromTo(safe,bot.entity.position,goal,{timeout:500,tickTimeout:40});
+  let path;
+  for(const value of preview){path=value.result;if(abortSignal?.aborted)throw error('CANCELLED','Build access walk cancelled.');if(path.status!=='partial')break;}
+  const doorUse=action=>action.useOne===true&&/_door$/.test(bot.blockAt(new Vec3(action.x,action.y,action.z))?.name||'')&&bot.blockAt(new Vec3(action.x,action.y,action.z))?.name!=='iron_door';
+  if(path?.status!=='success'||path.path.some(node=>node.toBreak?.length||node.toPlace?.some(action=>!doorUse(action))))return false;
+  const duration=Math.min(timeoutMs,Math.max(2500,path.path.length*550+1500),Number.isFinite(deadlineAt)?deadlineAt-Date.now():Infinity);
+  if(duration<500)return false;
+  logger?.info?.(`Build access: walking a verified ${path.path.length}-step route to the placement face; no digging or scaffolding.`);
+  // Mineflayer's stopFlying assigns its saved gravity, which is null until
+  // startFlying has run. Calling it on a fresh login disables falling, making
+  // a valid descending walking route stall forever at its first drop.
+  const state=stateFor(bot);
+  if(state.flying)bot.creative.stopFlying();
+  state.flying=false;
+  bot.entity.flying=false;
+  if(bot.abilities?.flying&&typeof bot._client?.write==='function'){
+    bot._client.write('abilities',{flags:0});bot.abilities.flying=false;
+  }
+  pf.setMovements(safe);
+  let timer,onAbort,watch;
+  try{
+    await Promise.race([pf.goto(goal),new Promise((_,reject)=>{
+      timer=setTimeout(()=>reject(error('BUILD_UNREACHABLE','Verified access walk timed out.')),duration);
+      onAbort=()=>reject(error('CANCELLED','Build access walk cancelled.'));
+      abortSignal?.addEventListener('abort',onAbort,{once:true});if(abortSignal?.aborted)onAbort();
+      let lastPosition=bot.entity.position.clone(),lastProgress=Date.now();
+      watch=setInterval(()=>{
+        if(bot.entity.position.distanceTo(lastPosition)>0.1){lastPosition=bot.entity.position.clone();lastProgress=Date.now();}
+        else if(Date.now()-lastProgress>4000)reject(error('BUILD_ACCESS_STALLED','Access walk made no movement for four seconds.'));
+      },500);
+    })]);
+    return reachable(bot.entity.position);
+  }catch(err){if(err.code==='CANCELLED'||abortSignal?.aborted)throw err;logger?.warn?.(`Build access walk stopped (${err.code||err.name}): ${err.message}`);return false;}
+  finally{
+    clearTimeout(timer);clearInterval(watch);abortSignal?.removeEventListener('abort',onAbort);
+    pf.setGoal(null);bot.clearControlStates?.();
+    if(pf.movements===safe)pf.setMovements(previous);
+    if(bot.entity&&isCreative(bot)&&!abortSignal?.aborted)startCreativeHover(bot);
+  }
+}
+
+async function reachBuildTarget(bot, target, { referenceBlock, faceVector, delta, abortSignal, config, timeoutMs = null, blockHeight = 1, maxReach = null, placementGoal = null, deadlineAt = null, walkingTimeoutMs = 0, logger = null } = {}) {
+  const maxBudgetMs = Number.isFinite(timeoutMs) ? timeoutMs : (config?.safety?.toolExecutionTimeoutMs || 15000);
+  const overallDeadline = Math.min(Date.now() + maxBudgetMs, Number.isFinite(deadlineAt) ? deadlineAt : Infinity);
+  if(abortSignal?.aborted)throw error('CANCELLED','Build navigation cancelled.');
   const hitPoints = exposedHitPoints(bot, target, { referenceBlock, faceVector, delta });
   const requireNoOverlap = Boolean(referenceBlock && faceVector);
   const effectiveReach = maxReach ?? (requireNoOverlap ? (config?.safety?.placementReach ?? DEFAULT_PLACEMENT_REACH) : 4.2);
   const reachable = position => canHitAnyPoint(bot, position, hitPoints, target, { requireNoOverlap, blockHeight, maxReach: effectiveReach, placementGoal });
-  if (reachable(bot.entity.position) && (!requireNoOverlap || Math.abs(bot.entity.position.y - target.y) <= 2.1)) return;
+  if (reachable(bot.entity.position)) return;
   const hitCenter = hitPoints[0]?.hit || target.offset(0.5, 0.5, 0.5);
   const offsets = [
     [0, 1, 0], // Hover directly above a floor gap without overlapping its target.
@@ -486,10 +567,12 @@ async function reachBuildTarget(bot, target, { referenceBlock, faceVector, delta
     [1, 2, 1], [-1, 2, 1], [1, 2, -1], [-1, 2, -1],
     [0, 2, 2], [2, 2, 0], [-2, 2, 0], [0, 2, -2],
     [1, -1, 0], [-1, -1, 0], [0, -1, 1], [0, -1, -1],
+    ...[-0.5,-1.5,-2,-2.5,-3].flatMap(y=>[[1,y,0],[-1,y,0],[0,y,1],[0,y,-1],[1,y,1],[-1,y,-1],[1,y,-1],[-1,y,1]]),
   ];
   const seen = new Set();
   const candidates = [];
   for (const [x, y, z] of offsets) {
+    if(Date.now()>=overallDeadline)throw error('FLIGHT_TIMEOUT','Build access survey exceeded its time budget.');
     const p = target.offset(x + 0.5, y, z + 0.5);
     const k = `${p.x},${p.y},${p.z}`;
     if (seen.has(k)) continue;
@@ -507,8 +590,6 @@ async function reachBuildTarget(bot, target, { referenceBlock, faceVector, delta
   } else {
     candidates.sort((a, b) => a.distanceTo(bot.entity.position) - b.distanceTo(bot.entity.position));
   }
-  const maxBudgetMs = Number.isFinite(timeoutMs) ? timeoutMs : (config?.safety?.toolExecutionTimeoutMs || 15000);
-  const overallDeadline = Math.min(Date.now() + maxBudgetMs, Number.isFinite(deadlineAt) ? deadlineAt : Infinity);
   let failure;
   for (const p of candidates) {
     const remainingMs = overallDeadline - Date.now();
@@ -522,12 +603,15 @@ async function reachBuildTarget(bot, target, { referenceBlock, faceVector, delta
       failure = err;
     }
   }
-  if (typeof bot.pathfinder?.goto === 'function' && !abortSignal?.aborted && (overallDeadline - Date.now()) > 800) {
+  if(walkingTimeoutMs>0&&placementGoal&&!abortSignal?.aborted&&(!deadlineAt||Date.now()<deadlineAt)){
+    if(await walkToPlacement(bot,placementGoal,reachable,{abortSignal,deadlineAt,timeoutMs:walkingTimeoutMs,logger}))return;
+  }
+  if (!(walkingTimeoutMs > 0 && placementGoal) && typeof bot.pathfinder?.goto === 'function' && !abortSignal?.aborted && (overallDeadline - Date.now()) > 800) {
     const navBudgetMs = Math.min(4500, Math.max(800, overallDeadline - Date.now() - 100));
     let navTimer = null;
     try {
       await Promise.race([
-        bot.pathfinder.goto(new goals.GoalNear(target.x, target.y, target.z, Math.max(1, Math.floor(effectiveReach - 0.5)))),
+        bot.pathfinder.goto(placementGoal || new goals.GoalNear(target.x, target.y, target.z, Math.max(1, Math.floor(effectiveReach - 0.5)))),
         new Promise((_, reject) => {
           navTimer = setTimeout(() => reject(new Error('Pathfinder fallback timed out')), navBudgetMs);
         }),
@@ -537,7 +621,7 @@ async function reachBuildTarget(bot, target, { referenceBlock, faceVector, delta
     } finally {
       if (navTimer) clearTimeout(navTimer);
     }
-    if (reachable(bot.entity.position) && (!requireNoOverlap || Math.abs(bot.entity.position.y - target.y) <= 2.1)) {
+    if (reachable(bot.entity.position)) {
       return;
     }
   }

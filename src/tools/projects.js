@@ -38,6 +38,7 @@ function createProjectTools({ config, memoryManager, logger }) {
       logger?.info?.(`Continuing saved project ${id} at its recorded site (${component.kind} batch).`);
       const result = await runComponent(bot, component, { config, memoryManager, logger, abortSignal, allowedProtectionNames, project });
       logger?.info?.(`Saved project batch: ${result.placed || 0} placed, ${result.verifiedCount ?? 'unknown'} verified, ${result.remainingBlocks ?? 'unknown'} remaining; ${result.pauseReason || result.errorCode || result.status || 'returned'}.`);
+      if (result.timings) logger?.info?.(`Build timing: ${JSON.stringify(result.timings)}`);
       if (task && result.staged) task.progress.schematicSetup = result.setup;
       projects.update(id, component.id, result, task);
       const after = projects.get(id);

@@ -5,8 +5,10 @@
 // Mineflayer places through normal inventory and movement APIs.
 const { Vec3 } = require('vec3');
 const { goals } = require('mineflayer-pathfinder');
+const { getShapeFaceCenters } = require('mineflayer-pathfinder/lib/shapes');
+const { RaycastIterator } = require('prismarine-world/src/iterators');
 const { normalizeMinecraftName } = require('../utils/validation');
-const { attachmentOffset, chestPartnerOffset, isSignChainReference, signClickOffset } = require('./state-policy');
+const { attachmentOffset, chestPartnerOffset, isSignChainReference, isBannerReference, signClickOffset, legalReferenceDirection } = require('./state-policy');
 const { isCreative, flyNear } = require('../bot/creative');
 
 const CARDINAL_DIRS = [
@@ -183,6 +185,7 @@ function isInteractiveBlock(blockName) {
     clean.endsWith('_fence_gate') ||
     clean.endsWith('_button') ||
     clean.endsWith('_sign') ||
+    clean.endsWith('_copper_golem_statue') || clean === 'copper_golem_statue' || /cauldron$/.test(clean) || clean === 'flower_pot' ||
     clean.endsWith('_bed') ||
     clean.endsWith('_shulker_box')
   );
@@ -227,7 +230,7 @@ function getSupportConstraint(blockName, properties = {}, bot = null, target = n
   const referenceOffset = partner?.name === clean && partner.getProperties?.().facing === properties.facing
     ? partnerOffset : attachmentOffset(clean, properties);
   if (referenceOffset) {
-    return { bottomOnly: false, validBaseBlocks: null, phase: 0, referenceOffset };
+    return { bottomOnly: false, validBaseBlocks: null, phase: referenceOffset[1] === 1 ? 100 : 0, referenceOffset };
   }
   if (/(^|_)chain$/.test(clean) || (clean === 'lantern' && String(properties?.hanging) === 'true') ||
       (clean === 'soul_lantern' && String(properties?.hanging) === 'true')) {
@@ -235,6 +238,10 @@ function getSupportConstraint(blockName, properties = {}, bot = null, target = n
   }
   if (clean === 'sugar_cane') {
     return { bottomOnly: true, validBaseBlocks: SUGAR_CANE_SUBSTRATES, phase: 92 };
+  }
+  if (clean === 'nether_wart') return { bottomOnly: true, validBaseBlocks: new Set(['soul_sand']), phase: 92 };
+  if (/^potted_|_banner$|_coral_fan$/.test(clean) || ['brewing_stand','flower_pot'].includes(clean)) {
+    return { bottomOnly: true, validBaseBlocks: null, phase: 92 };
   }
   if (clean === 'cactus') {
     return { bottomOnly: true, validBaseBlocks: CACTUS_SUBSTRATES, phase: 92 };
@@ -261,6 +268,44 @@ function getSupportConstraint(blockName, properties = {}, bot = null, target = n
 
 // Offsets point from the destination to the support. Mineflayer clicks the
 // opposite face. Restrict supports before pathfinding so the goal and click agree.
+function referenceClickPoints(reference, face, props = {}, targetBlock = null) {
+  const half = props?.half || props?.type;
+  if(targetBlock?.endsWith('_slab')&&reference.name===targetBlock){
+    const type=reference.getProperties?.().type;
+    if(type==='bottom'&&face.y>0||type==='top'&&face.y<0)return[];
+  }
+  const shapes = isBannerReference(reference,targetBlock)?[[0.25,0,0.25,0.75,1,0.75]]:
+    reference.shapes || (reference.boundingBox === 'block' ? [[0,0,0,1,1,1]] : []);
+  // A top trapdoor only occupies y=.8125..1. A fixed .75 click aims into air.
+  // Filter horizontal clicks to the requested half of the actual collision
+  // shape; vertical clicks determine the destination half by their direction.
+  return shapes.flatMap(shape=>{
+    const point=getShapeFaceCenters([shape],face)[0];
+    if(!face.y&&['top','bottom'].includes(half)){
+      const low=half==='top'?Math.max(shape[1],0.5):shape[1];
+      const high=half==='bottom'?Math.min(shape[4],0.5):shape[4];
+      if(high-low<=0.001)return[];
+      point.y=(low+high)/2;
+    }
+    return[point];
+  });
+}
+
+function interactionGoal(bot,target){
+  if(!bot.world?.raycast)return null;
+  const goal=new goals.GoalNear(target.x,target.y,target.z,3);
+  goal.getFaceAndRef=eye=>{
+    const live=bot.blockAt(target);if(!live)return null;
+    const points=[new Vec3(0,1,0),new Vec3(0,-1,0),new Vec3(1,0,0),new Vec3(-1,0,0),new Vec3(0,0,1),new Vec3(0,0,-1)]
+      .flatMap(face=>referenceClickPoints(live,face).map(delta=>({face,to:target.plus(delta),ref:target})));
+    points.sort((a,b)=>eye.distanceSquared(a.to)-eye.distanceSquared(b.to));
+    return points.find(p=>{const delta=p.to.minus(eye),distance=delta.norm();if(distance>3.9||distance<0.01)return false;
+      const hit=bot.world.raycast(eye,delta.scaled(1/distance),distance+0.001);return hit?.position?.equals(target);})||null;
+  };
+  goal.isEnd=node=>Boolean(goal.getFaceAndRef(node.offset(0.5,1.62,0.5)));
+  return goal;
+}
+
 function placementGoal(bot, target, props, block) {
   const half = props.half || props.type;
   const support = getSupportConstraint(block, props, bot, target);
@@ -282,6 +327,9 @@ function placementGoal(bot, target, props, block) {
   if (!bot.world?.getBlock || !bot.world.raycast) return null;
   const faces = [new Vec3(0,-1,0), new Vec3(0,1,0), new Vec3(1,0,0),
     new Vec3(-1,0,0), new Vec3(0,0,1), new Vec3(0,0,-1)].filter(dir => {
+    const reference=bot.blockAt(target.plus(dir));
+    if(reference&&!referenceClickPoints(reference,dir.scaled(-1),props,block).length)return false;
+    if (!legalReferenceDirection(block, props, dir)) return false;
     if (support.referenceOffset) return dir.equals(new Vec3(...support.referenceOffset));
     if (support.bottomOnly || block.endsWith('_door') || block.endsWith('_bed')) return dir.y === -1;
     if (props.axis && /_(log|wood|stem|hyphae|pillar)$/.test(block)) return !!dir[props.axis];
@@ -290,13 +338,40 @@ function placementGoal(bot, target, props, block) {
     return true;
   });
   const goal = new goals.GoalPlaceBlock(target, bot.world, { faces, range: 4.5, LOS: true });
-  // The half describes the destination. Vertical clicks use the opposite
-  // surface of the supporting block, so only adjust horizontal clicks.
-  if (half === 'top' || half === 'bottom') {
-    for (const [dir, hit, ref] of goal.facesPos) {
-      if (!dir.y) hit.y = ref.y + (half === 'top' ? 0.75 : 0.25);
-    }
+  if (half === 'top' || half === 'bottom' || faces.some(dir=>isBannerReference(bot.blockAt(target.plus(dir)),block))) {
+    goal.facesPos = faces.flatMap(dir => {
+      const ref = target.plus(dir), reference = bot.blockAt(ref);
+      return reference ? referenceClickPoints(reference,dir.scaled(-1),props,block).map(delta=>[dir,ref.plus(delta),ref]) : [];
+    });
   }
+  const nativeFace=goal.getFaceAndRef.bind(goal);
+  goal.getFaceAndRef=eye=>{
+    const ordinary=nativeFace(eye);if(ordinary)return ordinary;
+    for(const [face,to,ref]of goal.facesPos){
+      const reference=bot.blockAt(ref);
+      const outline=isBannerReference(reference,block);
+      const protruding=to.y-ref.y>1.001||to.y-ref.y<0;
+      if(!outline&&!protruding)continue;
+      const delta=to.minus(eye),distance=delta.norm();
+      if(distance>3.9||distance<0.01||eye.minus(to).dot(face.scaled(-1))<=0)continue;
+      const obstruction=bot.world.raycast(eye,delta.scaled(1/distance),Math.max(0,distance-0.01));
+      if(obstruction?.position&&!obstruction.position.equals(ref))continue;
+      const trace=new RaycastIterator(eye,delta.scaled(1/distance),distance-0.01);
+      let at=eye.floored(),clear=true;
+      while(at){
+        if(!bot.blockAt(new Vec3(at.x,at.y,at.z))){clear=false;break;}
+        const below=bot.blockAt(new Vec3(at.x,at.y-1,at.z));
+        if(below&&!below.position.equals(ref)&&below.shapes?.some(shape=>shape[4]>1)){
+          const hit=trace.intersect(below.shapes,below.position);
+          if(hit&&eye.distanceTo(hit.pos)<distance-0.01){clear=false;break;}
+        }
+        at=trace.next();
+      }
+      if(!clear)continue;
+      return{face,to,ref};
+    }
+    return null;
+  };
   return goal;
 }
 
@@ -311,7 +386,7 @@ function visibleReference(bot, goal, blockName = null, properties = {}) {
     if (hit.face.y !== -1) return null;
     const baseName = String(referenceBlock.name || '').replace(/^minecraft:/, '').toLowerCase();
     if (!support.validBaseBlocks.has(baseName)) return null;
-  } else if (referenceBlock.boundingBox === 'empty' && !isSignChainReference(referenceBlock, blockName, properties)) {
+  } else if (referenceBlock.boundingBox === 'empty' && !isSignChainReference(referenceBlock, blockName, properties) && !isBannerReference(referenceBlock,blockName)) {
     return null;
   }
   return { referenceBlock, faceVector: hit.face.scaled(-1), delta: hit.to.minus(hit.ref) };
@@ -344,10 +419,23 @@ async function placeWithState(bot, reference, face, step, properties = {}, delta
   if (delta) {
     options.delta = delta;
   } else if ((half === 'top' || half === 'bottom') && face && face.y === 0) {
-    options.delta = new Vec3(0.5, half === 'top' ? 0.75 : 0.25, 0.5);
+    options.delta = referenceClickPoints(reference,face,props,step?.block)[0];
+    if (!options.delta) throw Object.assign(new Error('Reference has no clickable surface in the requested half.'), { code: 'NO_REFERENCE_BLOCK' });
   }
   const facing = props.facing;
   const blockName = String(step?.block || '');
+  if (blockName.endsWith('_door') && ['left','right'].includes(props.hinge)) {
+    const left = { north: [-1,0], south: [1,0], east: [0,-1], west: [0,1] }[facing];
+    if (left) {
+      const side = props.hinge === 'left' ? 0.3 : -0.3;
+      options.delta = new Vec3(0.5 + left[0]*side, 1, 0.5 + left[1]*side);
+    }
+  }
+  if (props.rotation !== undefined && bot.look) {
+    // Standing signs/banners face opposite the player's direction.
+    const rotation = Number(props.rotation), yaw = Math.PI - ((rotation*22.5-180)*Math.PI/180);
+    await bot.look(yaw, 0, true);options.forceLook='ignore';
+  }
   if (facing && bot.look) {
     if (facing === 'up' || facing === 'down') {
       const yaw = bot.entity?.yaw ?? 0;
@@ -367,7 +455,8 @@ async function placeWithState(bot, reference, face, step, properties = {}, delta
     }
     // Mineflayer updates local yaw before the server receives its rotation
     // packet. Wait one tick before placing blocks whose state follows yaw.
-    if (bot.waitForTicks) {
+  }
+  if ((facing || props.rotation !== undefined) && bot.waitForTicks) {
       let timer;
       let onAbort;
       try {
@@ -384,7 +473,6 @@ async function placeWithState(bot, reference, face, step, properties = {}, delta
         clearTimeout(timer);
         abortSignal?.removeEventListener('abort', onAbort);
       }
-    }
   }
   if (half === 'top' || half === 'bottom') options.half = half;
   if (abortSignal?.aborted) throw Object.assign(new Error('Placement cancelled.'), { code: 'CANCELLED' });
@@ -394,6 +482,7 @@ async function placeWithState(bot, reference, face, step, properties = {}, delta
     options,
     usePlaceOptions: Boolean(bot._placeBlockWithOptions),
   });
+  await require('./placement-configuration').finishPlacement(bot, reference.position.plus(face), step, props, { abortSignal });
 
   if (!(placementOptions.deferInteractions && blockName.endsWith('_fence_gate')) && String(props.open) === 'true' && typeof bot.activateBlock === 'function' && reference?.position && face) {
     const targetPos = reference.position.plus(face);
@@ -520,6 +609,8 @@ function checkDoorPlacement(bot, pos, blockName) {
 }
 
 module.exports = {
+  interactionGoal,
+  referenceClickPoints,
   placementGoal,
   visibleReference,
   orderBuildBlocks,

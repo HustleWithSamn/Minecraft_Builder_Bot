@@ -42,6 +42,7 @@ function inspectPlan(bot, plan, memoryManager, config = null) {
     }
     if (matchesBlock(actual, cell) || (AIR.has(cell.block) && (AIR.has(actual.name) || isReplaceableGroundCover(actual)))) continue;
     const protection = memoryManager?.isProtectedPosition(pos);
+    if(protection?.protected&&String(protection.reason||'').toLowerCase().startsWith(ownZonePrefix)&&require('../builder/placement-configuration').isConfigurationBase(actual,cell)){missing.push(cell);continue;}
     if (protection?.protected && !String(protection.reason || '').toLowerCase().startsWith(ownZonePrefix)) {
       conflicts.push({ ...pos, reason: 'Protected' });
       continue;

@@ -140,7 +140,7 @@ function createSchematicSetupTools({config,memoryManager,logger}){
         cancelled(abortSignal);
         const p=new Vec3(c.data.origin.x+cell.dx,c.data.origin.y+cell.dy,c.data.origin.z+cell.dz);
         const structural=cell.block.endsWith('_bed')?{...cell,properties:Object.fromEntries(Object.entries(cell.properties||{}).filter(([key])=>key!=='occupied'))}:cell;
-        if(!matchesBlock(safePosition(p),structural))return{ok:false,errorCode:'SETUP_STRUCTURE_INCOMPLETE',error:`Saved structure mismatch at ${p}. Resume construction before setup.`};
+        if(!matchesBlock(safePosition(p),structural))return{ok:false,complete:false,errorCode:'SETUP_STRUCTURE_INCOMPLETE',error:`Saved structure mismatch at ${p}. Resume construction before setup.`};
       }
       if(task){task.progress||={};task.progress.localSchematicSetup=null;task.progress.localProjectPending=false;}
       if(repair){for(const c of components)c.data.blueprint.setupRepairEnabled=true;save();}
@@ -328,19 +328,32 @@ function createSchematicSetupTools({config,memoryManager,logger}){
       const remainingPlaceableEntities=entities.filter(x=>needsPlacement(x)&&x.entry.accessReview?.run!==reviewRun&&x.entry.repairIssue?.run!==reviewRun).length;
       const pendingReviews=entities.some(x=>x.entry.spawn?.uuid&&x.entry.status!=='verified'&&x.entry.spawn.review?.run!==reviewRun);
       const more=phase!=='verify'&&(completion.more||flowSurveyPending||(['all','entities'].includes(phase)&&pendingReviews&&(inspections>0||actions>0||batchLimited))||((actions>0||batchLimited||inspections>0)&&((['all','fluids'].includes(phase)&&remainingSources>0)||(['all','entities'].includes(phase)&&remainingPlaceableEntities>0))));
+      for(const component of components)for(const entry of component.data.blueprint.setupManifest){
+        if(entry.kind!=='growth_state'||entry.status!=='pending')continue;
+        const pos=new Vec3(component.data.origin.x+entry.offset.x,component.data.origin.y+entry.offset.y,component.data.origin.z+entry.offset.z);
+        if(matchesBlock(bot.blockAt(pos),entry.data)){entry.status='verified';entry.reason='Natural growth now matches the saved source.';verified++;}
+      }
+      save();
       const setup=components.map(c=>setupSummary(c.data.blueprint,c.data.origin));
+      const pendingGrowth=components.reduce((n,c)=>n+c.data.blueprint.setupManifest.filter(e=>e.kind==='growth_state'&&e.status==='pending').length,0);
       if(task){task.progress.schematicSetup={pendingCount:setup.reduce((n,s)=>n+s.pendingCount,0)};task.progress.localSchematicSetup=more?{projectId:id,phase,maxActions,repair}:null;task.progress.setupVerifiedCount=(task.progress.setupVerifiedCount||0)+verified+spawned;task.progress.setupInspectionCount=(task.progress.setupInspectionCount||0)+inspections;}
       const unverifiedFluids=fluids.filter(x=>!['verified','adapted'].includes(x.entry.status));
       const fluidIssues=unverifiedFluids.map(x=>({position:x.pos,expected:{name:x.entry.type,properties:x.entry.data.properties},actual:x.entry.observation,issue:bot.blockAt(x.pos)?.name===x.entry.type?'state_mismatch':'missing_or_wrong_fluid'}));
       if(fluidIssues.length)logger?.warn?.(`Setup fluid review: ${fluidIssues.length} unmatched cells; ${JSON.stringify(fluidIssues.slice(0,5))}`);
       const entityIssues=entities.filter(x=>x.entry.status!=='verified'&&(x.entry.spawn?.uuid||x.entry.accessReview)).map(x=>({id:x.entry.id,type:x.entry.type,uuid:x.entry.spawn?.uuid||null,expectedPosition:x.pos,review:x.entry.repairIssue?.run===reviewRun?x.entry.repairIssue:x.entry.accessReview||x.entry.spawn?.review||{state:'pending_visit'}}));
       const flowWarnings=fluids.filter(x=>x.entry.status==='adapted').map(x=>({position:x.pos,expected:x.entry.data.properties,actual:x.entry.observation}));
-      const setupComplete=repair&&!more&&setup.every(s=>s.pendingCount===0)&&!entityIssues.length&&!remainingSources&&!remainingEntities;
+      const setupComplete=!more&&setup.every(s=>s.pendingCount===0)&&!entityIssues.length&&!remainingSources&&!remainingEntities;
       if(setupComplete){
         for(const c of components)c.data.blueprint.setupState={setupComplete:true,functionalVerified:false,flowWarningCount:flowWarnings.length,at:new Date().toISOString()};save();
+        const house=components.every(c=>/house|cabin|cottage|shelter/i.test(c.data.filename||c.data.blueprint.name||''));
+        if(house&&!components.every(c=>require('../builder/staged-schematic').stagedStructureMatches(bot,c.data)))return{ok:false,complete:false,setupComplete:true,projectId:id,errorCode:'SCHEMATIC_STRUCTURE_INCOMPLETE',error:'House setup requirements are satisfied, but its full saved geometry is not verified or loaded. Continue the same project before declaring completion.'};
+        if(house){
+          for(const c of components){c.complete=true;c.result={ok:true,complete:true,verifiedCount:c.data.blueprint.blocks.length,remainingBlocks:0};}save();
+          return{ok:true,complete:true,structureComplete:true,setupComplete:true,functionalVerified:false,projectId:id,setup,actions,verified,inspections,message:'House geometry and all saved setup requirements are verified. General gameplay behavior was not certified.'};
+        }
         return{ok:false,complete:false,status:'ready_for_functional_test',errorCode:'SCHEMATIC_FUNCTION_TEST_REQUIRED',error:`Automatic setup applied. Native names/persistence verified; export-only settings archived. ${flowWarnings.length} hydraulic snapshot differences remain recorded for production testing. Observe golem spawning and iron collection before declaring the farm functional.`,projectId:id,setupComplete:true,functionalVerified:false,setup,flowWarnings,actions,verified,inspections};
       }
-      return{ok:more,configurationIssues:completion.issues,flowWarnings,complete:false,status:more?'in_progress':'setup_required',...(more?{}:{errorCode:'SCHEMATIC_SETUP_REQUIRED',error:`Automatic setup batch finished. ${remainingSources} source/bubble actions and ${remainingEntities} supported entity placements remain. ${entityIssues.length} mob placements require review; replacement history is preserved. ${unverifiedFluids.length} fluid states require review${fluidIssues.length?`; first: ${JSON.stringify(fluidIssues[0])}`:''}; saved entity/block configuration and farm function remain unverified. Structure was preserved.`}),projectId:id,actions,verified,spawned,inspections,entityIssues,remainingSources,remainingEntities,unverifiedFluidCount:unverifiedFluids.length,unverifiedFluidSample:fluidIssues.slice(0,5),setup,functionalVerified:false};
+      return{ok:more,configurationIssues:completion.issues,flowWarnings,complete:false,status:more?'in_progress':'setup_required',...(more?{}:{errorCode:'SCHEMATIC_SETUP_REQUIRED',error:`Automatic setup batch finished. ${remainingSources} source/bubble actions and ${remainingEntities} supported entity placements remain. ${pendingGrowth} crop maturity requirements remain. ${entityIssues.length} mob placements require review; replacement history is preserved. ${unverifiedFluids.length} fluid states require review${fluidIssues.length?`; first: ${JSON.stringify(fluidIssues[0])}`:''}; saved entity/block configuration and build behavior remain unverified. Structure was preserved.`}),projectId:id,actions,verified,spawned,inspections,entityIssues,remainingSources,remainingEntities,pendingGrowth,unverifiedFluidCount:unverifiedFluids.length,unverifiedFluidSample:fluidIssues.slice(0,5),setup,functionalVerified:false};
     }
   }];
 }

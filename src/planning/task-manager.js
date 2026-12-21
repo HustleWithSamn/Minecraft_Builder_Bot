@@ -108,6 +108,8 @@ class TaskManager extends EventEmitter {
     }
 
     const executionContext = this.syncContext();
+    const { resumeSelector, resumeIdentityScore } = require('../memory/resume-selection');
+    const selector = resumeRequest(cleanInstruction) ? resumeSelector(cleanInstruction) : null;
     let project = this.projects?.findResume(cleanInstruction, { dimension: executionContext.dimension, version: this.connectionManager?.getBot()?.version });
     if (project && !resumeRequest(cleanInstruction) && !this.sessionTaskIds.has(project.taskId)) project = null;
     if (project && this.connectionManager?.getBot()?.entity) reopenChangedComponents(project, this.connectionManager.getBot());
@@ -116,11 +118,13 @@ class TaskManager extends EventEmitter {
       if (bot?.entity) {
         for (const previous of this.memoryManager.getLegacyBuildTasks?.(20) || this.memoryManager.getRecentTasks(20)) {
           if (previous.status === 'completed' || previous.progress?.operatorTerminated || require('../utils/build-controls').buildControl(previous.instruction) || !previous.progress?.latestBlueprintTargets?.length) continue;
+          if (selector && !Number.isFinite(resumeIdentityScore({ instruction: previous.instruction, components: [] }, selector))) continue;
           project = this.projects?.migrateLegacy(previous, bot);
           if (project) break;
         }
       }
     }
+    if (!project && selector) throw Object.assign(new Error('No matching saved project in this server/player, dimension and Minecraft version. Use /projects to check names and IDs. No other build was started.'), { code: 'PROJECT_NOT_FOUND' });
     const previous = project && (this.activeTask?.progress?.projectId === project.id ? this.activeTask : this.memoryManager?.getTask?.(project.taskId));
     const restored = previous ? JSON.parse(JSON.stringify(previous.progress || {})) : {};
     const reusePlan = project && sameContext(restored.executionContext, executionContext);
@@ -231,11 +235,12 @@ class TaskManager extends EventEmitter {
    * Load unfinished tasks from SQLite (e.g. after reconnect or bot restart)
    * and resume them when connected.
    */
-  resumePersistedTasks({ includeManual = true, includeEmergency = false, manual = false } = {}) {
+  resumePersistedTasks({ includeManual = true, includeEmergency = false, manual = false, selector = null } = {}) {
     if(this.buildsTerminated)return [];
     if (this.emergencyStopped) return [];
     if (!this.memoryManager) return [];
     this.syncContext?.();
+    if (manual && selector) return [this.enqueueTask({ instruction: `resume ${selector}`, requestedBy: 'terminal' })];
     if (manual) {
       const previous = this.memoryManager.getRecentTasks?.(1)[0];
       if (!previous?.progress?.operatorTerminated && previous?.progress?.creativeSitePreparation && ['failed', 'cancelled'].includes(previous.status) &&
@@ -257,11 +262,7 @@ class TaskManager extends EventEmitter {
     }).slice(0, 1);
 
     if (manual && allResumable[0]?.progress?.projectId) {
-      const command = 'resume ' + allResumable[0].instruction;
-      const selected = this.projects?.findResume(command, { dimension: this.runtimeContext?.dimension, version: this.connectionManager?.getBot()?.version });
-      if (selected && selected.id !== allResumable[0].progress.projectId) {
-        return [this.enqueueTask({ instruction: command, requestedBy: 'terminal' })];
-      }
+      return [this.enqueueTask({ instruction: `resume ${allResumable[0].progress.projectId}`, requestedBy: 'terminal' })];
     }
     if (manual && !allResumable.length && (this.projects?.recent(20).some(project => project.status !== 'completed'&&!project.components.some(c=>c.data.operatorTerminated)) || this.memoryManager.getLegacyBuildTasks?.(20).some(task => task.status !== 'completed'&&!task.progress?.operatorTerminated&&!require('../utils/build-controls').buildControl(task.instruction)))) {
       return [this.enqueueTask({ instruction: 'resume building', requestedBy: 'terminal' })];

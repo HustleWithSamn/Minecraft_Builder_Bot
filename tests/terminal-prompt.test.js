@@ -120,6 +120,30 @@ test('TerminalPrompt executes slash commands, switches model, and routes natural
   assert.equal(openrouter.getModel(), 'deepseek/deepseek-chat');
   assert.match(printed, /Switched active OpenRouter model to: deepseek\/deepseek-chat/);
 
+  const projectId = '6da16939-60c1-425b-8a46-b1e87b620043';
+  const savedProject = { id: projectId, status: 'unfinished', components: [{ data: {
+    filename: 'JP-House1-from-abfielder.litematic', blueprint: { name: 'JP house' }, origin: { x: 0, y: 70, z: 146 },
+  } }] };
+  fakeTaskManager.projects = { get: id => id === projectId ? savedProject : null, recent: () => [savedProject] };
+  const resumes = [];
+  fakeTaskManager.resumePersistedTasks = args => {
+    resumes.push(args);
+    if (args.selector === 'unknown house') throw Object.assign(new Error('No matching saved project. No other build was started.'), { code: 'PROJECT_NOT_FOUND' });
+    return [{ id: 'resumed-jp', progress: { projectId } }];
+  };
+  for (const command of ['/resume jp house', 'resume jp house', '/resume JP-House1-from-abfielder.litematic', `/resume ${projectId}`, '/resume']) {
+    assert.equal((await cli.handleLine(command)).command, 'resume');
+  }
+  assert.deepEqual(resumes, [
+    { manual: true, selector: 'jp house' }, { manual: true, selector: 'jp house' },
+    { manual: true, selector: 'JP-House1-from-abfielder.litematic' }, { manual: true, selector: projectId }, { manual: true },
+  ]);
+  assert.match(printed, /JP-House1-from-abfielder.litematic at \(0, 70, 146\)/);
+  assert.equal((await cli.handleLine('/resume unknown house')).error, 'PROJECT_NOT_FOUND');
+  assert.equal((await cli.handleLine('/projects')).command, 'projects');
+  assert.ok(printed.includes(`${projectId} | unfinished | JP-House1-from-abfielder.litematic | (0, 70, 146)`));
+  assert.equal(routed.length, 0, 'Resume commands must never become new AI objectives');
+
   await cli.handleLine('collect 32 oak logs and return to base');
   assert.equal(routed.length, 1);
   assert.equal(routed[0].requestedBy, 'terminal');
