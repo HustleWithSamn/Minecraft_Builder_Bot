@@ -151,6 +151,7 @@ class SkillLoader {
 
     this._lastFingerprint = '';
     this._skills = [];
+    this._truncationWarnings = new Set();
 
     if (this.enabled) {
       this.reloadIfChanged();
@@ -327,10 +328,19 @@ class SkillLoader {
       }
 
       if (score > 0) {
-        const clippedBody =
-          skill.body.length > maxCharsPerSkill
-            ? `${skill.body.slice(0, maxCharsPerSkill)}...`
-            : skill.body;
+        const truncated = skill.body.length > maxCharsPerSkill;
+        const clippedBody = truncated
+          ? `${skill.body.slice(0, maxCharsPerSkill)}...`
+          : skill.body;
+        if (truncated) {
+          const warnKey = `${skill.id}:${skill.body.length}:${maxCharsPerSkill}`;
+          if (!this._truncationWarnings.has(warnKey)) {
+            this._truncationWarnings.add(warnKey);
+            this.logger?.warn?.(
+              `Skill "${skill.id}" (${skill.body.length} chars) exceeds maxCharsPerSkill (${maxCharsPerSkill}) and was truncated.`
+            );
+          }
+        }
         scored.push({
           id: skill.id,
           name: skill.name,

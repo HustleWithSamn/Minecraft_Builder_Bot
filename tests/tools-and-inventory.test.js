@@ -665,7 +665,9 @@ test('craft_item clamps craftable iterations cleanly, eat_food guards full hunge
   // The planner's 1700-character allowance fits each skill and preserves matching.
   const loader = new SkillLoader(path.resolve(__dirname, '../skills'));
   const skills = loader.listSkills();
-  assert.equal(skills.length, 43);
+  const skillFolders = require('fs').readdirSync(path.resolve(__dirname, '../skills'), { withFileTypes: true })
+    .filter(e => e.isDirectory() && require('fs').existsSync(path.resolve(__dirname, '../skills', e.name, 'SKILL.md')));
+  assert.equal(skills.length, skillFolders.length);
   for (const s of skills) {
     assert.ok(s.bodyLength <= 1700, `Skill ${s.id} bodyLength (${s.bodyLength}) exceeds 1700`);
   }

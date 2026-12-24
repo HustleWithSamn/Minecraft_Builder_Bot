@@ -1,0 +1,3624 @@
+{
+  "schemaVersion": 1,
+  "version": "26.1",
+  "scope": "Read-only contract classification. Does not certify placement, complete substrate physics, state validity or farm function.",
+  "reports": [
+    {
+      "filename": "Bone_Meal_Farm-from-abfielder.litematic",
+      "loaded": true,
+      "sourceCells": 555,
+      "variants": 82,
+      "supportKinds": {
+        "substrate": 1,
+        "none": 71,
+        "floor": 4,
+        "attachment": 6
+      },
+      "unknownBlocks": [],
+      "dependencyVariants": [
+        {
+          "block": "short_grass",
+          "properties": {},
+          "support": {
+            "kind": "substrate",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": [
+              "dirt",
+              "grass_block",
+              "coarse_dirt",
+              "rooted_dirt",
+              "podzol",
+              "mycelium",
+              "mud",
+              "moss_block",
+              "farmland"
+            ]
+          }
+        },
+        {
+          "block": "powered_rail",
+          "properties": {
+            "waterlogged": "false",
+            "powered": "true",
+            "shape": "east_west"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "redstone_wall_torch",
+          "properties": {
+            "facing": "south",
+            "lit": "false"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              0,
+              -1
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "lever",
+          "properties": {
+            "powered": "true",
+            "facing": "north",
+            "face": "floor"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "powered_rail",
+          "properties": {
+            "waterlogged": "false",
+            "powered": "false",
+            "shape": "east_west"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "powered_rail",
+          "properties": {
+            "waterlogged": "false",
+            "powered": "false",
+            "shape": "north_south"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "powered_rail",
+          "properties": {
+            "waterlogged": "false",
+            "powered": "true",
+            "shape": "north_south"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "oak_wall_sign",
+          "properties": {
+            "waterlogged": "false",
+            "facing": "north"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              0,
+              1
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "oak_wall_sign",
+          "properties": {
+            "waterlogged": "false",
+            "facing": "west"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              1,
+              0,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "oak_wall_sign",
+          "properties": {
+            "waterlogged": "false",
+            "facing": "east"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              -1,
+              0,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "oak_wall_sign",
+          "properties": {
+            "waterlogged": "false",
+            "facing": "south"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              0,
+              -1
+            ],
+            "baseBlocks": null
+          }
+        }
+      ],
+      "liveVerified": false
+    },
+    {
+      "filename": "Himeji_Castle_2_0_66a4c9-from-abfielder.litematic",
+      "loaded": false,
+      "errorCode": "SCHEMATIC_TOO_LARGE",
+      "error": "Litematica region is 86x96x97 (800832 cells), exceeding the supported 256-axis / 100000-volume limit.",
+      "liveVerified": false
+    },
+    {
+      "filename": "Iron_farm_3-4kh-from-abfielder.litematic",
+      "loaded": true,
+      "sourceCells": 3809,
+      "variants": 55,
+      "supportKinds": {
+        "none": 46,
+        "attachment": 1,
+        "floor": 8
+      },
+      "unknownBlocks": [],
+      "dependencyVariants": [
+        {
+          "block": "oak_wall_sign",
+          "properties": {
+            "waterlogged": "false",
+            "facing": "north"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              0,
+              1
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "red_bed",
+          "properties": {
+            "occupied": "false",
+            "part": "foot",
+            "facing": "south"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "red_bed",
+          "properties": {
+            "occupied": "false",
+            "part": "head",
+            "facing": "west"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "red_bed",
+          "properties": {
+            "occupied": "false",
+            "part": "foot",
+            "facing": "west"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "red_bed",
+          "properties": {
+            "occupied": "false",
+            "part": "head",
+            "facing": "south"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "red_bed",
+          "properties": {
+            "occupied": "false",
+            "part": "head",
+            "facing": "north"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "red_bed",
+          "properties": {
+            "occupied": "false",
+            "part": "foot",
+            "facing": "north"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "red_bed",
+          "properties": {
+            "occupied": "false",
+            "part": "foot",
+            "facing": "east"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "red_bed",
+          "properties": {
+            "occupied": "false",
+            "part": "head",
+            "facing": "east"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        }
+      ],
+      "liveVerified": false
+    },
+    {
+      "filename": "JP-House1-from-abfielder.litematic",
+      "loaded": true,
+      "sourceCells": 4188,
+      "variants": 189,
+      "supportKinds": {
+        "none": 158,
+        "floor": 18,
+        "substrate": 1,
+        "attachment": 12
+      },
+      "unknownBlocks": [],
+      "dependencyVariants": [
+        {
+          "block": "lantern",
+          "properties": {
+            "hanging": "false",
+            "waterlogged": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "nether_wart",
+          "properties": {
+            "age": "3"
+          },
+          "support": {
+            "kind": "substrate",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": [
+              "soul_sand"
+            ]
+          }
+        },
+        {
+          "block": "white_banner",
+          "properties": {
+            "rotation": "12"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "birch_door",
+          "properties": {
+            "facing": "south",
+            "half": "lower",
+            "hinge": "left",
+            "open": "false",
+            "powered": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "ladder",
+          "properties": {
+            "facing": "north",
+            "waterlogged": "false"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              0,
+              1
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "birch_door",
+          "properties": {
+            "facing": "south",
+            "half": "upper",
+            "hinge": "left",
+            "open": "false",
+            "powered": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "ladder",
+          "properties": {
+            "facing": "east",
+            "waterlogged": "false"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              -1,
+              0,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "white_carpet",
+          "properties": {},
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "lantern",
+          "properties": {
+            "hanging": "true",
+            "waterlogged": "false"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "dark_oak_wall_sign",
+          "properties": {
+            "facing": "north",
+            "waterlogged": "false"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              0,
+              1
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "dark_oak_wall_sign",
+          "properties": {
+            "facing": "west",
+            "waterlogged": "false"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              1,
+              0,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "dark_oak_wall_sign",
+          "properties": {
+            "facing": "east",
+            "waterlogged": "false"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              -1,
+              0,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "dark_oak_wall_sign",
+          "properties": {
+            "facing": "south",
+            "waterlogged": "false"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              0,
+              -1
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "spruce_hanging_sign",
+          "properties": {
+            "attached": "false",
+            "rotation": "8",
+            "waterlogged": "false"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "spruce_wall_sign",
+          "properties": {
+            "facing": "north",
+            "waterlogged": "false"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              0,
+              1
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "spruce_wall_sign",
+          "properties": {
+            "facing": "west",
+            "waterlogged": "false"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              1,
+              0,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "spruce_wall_sign",
+          "properties": {
+            "facing": "east",
+            "waterlogged": "false"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              -1,
+              0,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "spruce_wall_sign",
+          "properties": {
+            "facing": "south",
+            "waterlogged": "false"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              0,
+              -1
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "dead_fire_coral_fan",
+          "properties": {
+            "waterlogged": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "birch_door",
+          "properties": {
+            "facing": "north",
+            "half": "lower",
+            "hinge": "left",
+            "open": "false",
+            "powered": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "birch_door",
+          "properties": {
+            "facing": "north",
+            "half": "lower",
+            "hinge": "right",
+            "open": "false",
+            "powered": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "red_bed",
+          "properties": {
+            "facing": "west",
+            "occupied": "false",
+            "part": "head"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "red_bed",
+          "properties": {
+            "facing": "west",
+            "occupied": "false",
+            "part": "foot"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "dark_oak_door",
+          "properties": {
+            "facing": "east",
+            "half": "lower",
+            "hinge": "left",
+            "open": "false",
+            "powered": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "dark_oak_door",
+          "properties": {
+            "facing": "west",
+            "half": "lower",
+            "hinge": "right",
+            "open": "false",
+            "powered": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "birch_door",
+          "properties": {
+            "facing": "north",
+            "half": "upper",
+            "hinge": "left",
+            "open": "false",
+            "powered": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "birch_door",
+          "properties": {
+            "facing": "north",
+            "half": "upper",
+            "hinge": "right",
+            "open": "false",
+            "powered": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "dark_oak_door",
+          "properties": {
+            "facing": "west",
+            "half": "lower",
+            "hinge": "left",
+            "open": "false",
+            "powered": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "dark_oak_door",
+          "properties": {
+            "facing": "east",
+            "half": "upper",
+            "hinge": "left",
+            "open": "false",
+            "powered": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "dark_oak_door",
+          "properties": {
+            "facing": "west",
+            "half": "upper",
+            "hinge": "right",
+            "open": "false",
+            "powered": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "dark_oak_door",
+          "properties": {
+            "facing": "west",
+            "half": "upper",
+            "hinge": "left",
+            "open": "false",
+            "powered": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        }
+      ],
+      "liveVerified": false
+    },
+    {
+      "filename": "Medieval_House_With_Full_Interior-from-abfielder.litematic",
+      "loaded": true,
+      "sourceCells": 6218,
+      "variants": 277,
+      "supportKinds": {
+        "none": 232,
+        "substrate": 7,
+        "floor": 21,
+        "attachment": 17
+      },
+      "unknownBlocks": [],
+      "dependencyVariants": [
+        {
+          "block": "short_grass",
+          "properties": {},
+          "support": {
+            "kind": "substrate",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": [
+              "dirt",
+              "grass_block",
+              "coarse_dirt",
+              "rooted_dirt",
+              "podzol",
+              "mycelium",
+              "mud",
+              "moss_block",
+              "farmland"
+            ]
+          }
+        },
+        {
+          "block": "red_carpet",
+          "properties": {},
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "dark_oak_wall_sign",
+          "properties": {
+            "waterlogged": "false",
+            "facing": "west"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              1,
+              0,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "dark_oak_wall_sign",
+          "properties": {
+            "waterlogged": "false",
+            "facing": "east"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              -1,
+              0,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "spruce_door",
+          "properties": {
+            "hinge": "right",
+            "half": "lower",
+            "powered": "false",
+            "facing": "east",
+            "open": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "ladder",
+          "properties": {
+            "waterlogged": "false",
+            "facing": "east"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              -1,
+              0,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "spruce_door",
+          "properties": {
+            "hinge": "left",
+            "half": "lower",
+            "powered": "false",
+            "facing": "south",
+            "open": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "wheat",
+          "properties": {
+            "age": "7"
+          },
+          "support": {
+            "kind": "substrate",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": [
+              "farmland"
+            ]
+          }
+        },
+        {
+          "block": "gray_carpet",
+          "properties": {},
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "lantern",
+          "properties": {
+            "waterlogged": "false",
+            "hanging": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "spruce_door",
+          "properties": {
+            "hinge": "right",
+            "half": "upper",
+            "powered": "false",
+            "facing": "east",
+            "open": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "anvil",
+          "properties": {
+            "facing": "north"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "spruce_door",
+          "properties": {
+            "hinge": "left",
+            "half": "upper",
+            "powered": "false",
+            "facing": "south",
+            "open": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "lantern",
+          "properties": {
+            "waterlogged": "false",
+            "hanging": "true"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "dark_oak_wall_sign",
+          "properties": {
+            "waterlogged": "false",
+            "facing": "south"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              0,
+              -1
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "red_bed",
+          "properties": {
+            "part": "head",
+            "facing": "north",
+            "occupied": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "red_bed",
+          "properties": {
+            "part": "foot",
+            "facing": "north",
+            "occupied": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "spruce_door",
+          "properties": {
+            "hinge": "right",
+            "half": "lower",
+            "powered": "false",
+            "facing": "south",
+            "open": "true"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "spruce_wall_sign",
+          "properties": {
+            "waterlogged": "false",
+            "facing": "east"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              -1,
+              0,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "spruce_door",
+          "properties": {
+            "hinge": "right",
+            "half": "lower",
+            "powered": "false",
+            "facing": "west",
+            "open": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "spruce_wall_sign",
+          "properties": {
+            "waterlogged": "false",
+            "facing": "south"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              0,
+              -1
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "spruce_wall_sign",
+          "properties": {
+            "waterlogged": "false",
+            "facing": "north"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              0,
+              1
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "spruce_door",
+          "properties": {
+            "hinge": "left",
+            "half": "lower",
+            "powered": "false",
+            "facing": "north",
+            "open": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "spruce_door",
+          "properties": {
+            "hinge": "right",
+            "half": "lower",
+            "powered": "false",
+            "facing": "south",
+            "open": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "sweet_berry_bush",
+          "properties": {
+            "age": "2"
+          },
+          "support": {
+            "kind": "substrate",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": [
+              "dirt",
+              "grass_block",
+              "coarse_dirt",
+              "rooted_dirt",
+              "podzol",
+              "mycelium",
+              "mud",
+              "moss_block",
+              "farmland"
+            ]
+          }
+        },
+        {
+          "block": "fern",
+          "properties": {},
+          "support": {
+            "kind": "substrate",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": [
+              "dirt",
+              "grass_block",
+              "coarse_dirt",
+              "rooted_dirt",
+              "podzol",
+              "mycelium",
+              "mud",
+              "moss_block",
+              "farmland"
+            ]
+          }
+        },
+        {
+          "block": "ladder",
+          "properties": {
+            "waterlogged": "false",
+            "facing": "south"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              0,
+              -1
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "azure_bluet",
+          "properties": {},
+          "support": {
+            "kind": "substrate",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": [
+              "dirt",
+              "grass_block",
+              "coarse_dirt",
+              "rooted_dirt",
+              "podzol",
+              "mycelium",
+              "mud",
+              "moss_block",
+              "farmland"
+            ]
+          }
+        },
+        {
+          "block": "spruce_door",
+          "properties": {
+            "hinge": "right",
+            "half": "upper",
+            "powered": "false",
+            "facing": "south",
+            "open": "true"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "spruce_door",
+          "properties": {
+            "hinge": "right",
+            "half": "upper",
+            "powered": "false",
+            "facing": "west",
+            "open": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "spruce_door",
+          "properties": {
+            "hinge": "left",
+            "half": "upper",
+            "powered": "false",
+            "facing": "north",
+            "open": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "brown_carpet",
+          "properties": {},
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "spruce_door",
+          "properties": {
+            "hinge": "right",
+            "half": "upper",
+            "powered": "false",
+            "facing": "south",
+            "open": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "gray_wall_banner",
+          "properties": {
+            "facing": "east"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              -1,
+              0,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "gray_wall_banner",
+          "properties": {
+            "facing": "west"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              1,
+              0,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "polished_blackstone_button",
+          "properties": {
+            "face": "wall",
+            "powered": "false",
+            "facing": "north"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              0,
+              1
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "polished_blackstone_button",
+          "properties": {
+            "face": "wall",
+            "powered": "false",
+            "facing": "west"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              1,
+              0,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "polished_blackstone_button",
+          "properties": {
+            "face": "wall",
+            "powered": "false",
+            "facing": "east"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              -1,
+              0,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "polished_blackstone_button",
+          "properties": {
+            "face": "wall",
+            "powered": "false",
+            "facing": "south"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              0,
+              -1
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "brown_bed",
+          "properties": {
+            "part": "head",
+            "facing": "north",
+            "occupied": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "brown_bed",
+          "properties": {
+            "part": "foot",
+            "facing": "north",
+            "occupied": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "allium",
+          "properties": {},
+          "support": {
+            "kind": "substrate",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": [
+              "dirt",
+              "grass_block",
+              "coarse_dirt",
+              "rooted_dirt",
+              "podzol",
+              "mycelium",
+              "mud",
+              "moss_block",
+              "farmland"
+            ]
+          }
+        },
+        {
+          "block": "grindstone",
+          "properties": {
+            "face": "wall",
+            "facing": "north"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              0,
+              1
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "lily_of_the_valley",
+          "properties": {},
+          "support": {
+            "kind": "substrate",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": [
+              "dirt",
+              "grass_block",
+              "coarse_dirt",
+              "rooted_dirt",
+              "podzol",
+              "mycelium",
+              "mud",
+              "moss_block",
+              "farmland"
+            ]
+          }
+        },
+        {
+          "block": "dark_oak_wall_sign",
+          "properties": {
+            "waterlogged": "false",
+            "facing": "north"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              0,
+              1
+            ],
+            "baseBlocks": null
+          }
+        }
+      ],
+      "liveVerified": false
+    },
+    {
+      "filename": "Raid_farm_1_21_1-1_21_3-from-abfielder.litematic",
+      "loaded": true,
+      "sourceCells": 4310,
+      "variants": 125,
+      "supportKinds": {
+        "none": 110,
+        "attachment": 13,
+        "floor": 2
+      },
+      "unknownBlocks": [],
+      "dependencyVariants": [
+        {
+          "block": "ladder",
+          "properties": {
+            "waterlogged": "false",
+            "facing": "north"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              0,
+              1
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "wall_torch",
+          "properties": {
+            "facing": "south"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              0,
+              -1
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "redstone_wall_torch",
+          "properties": {
+            "lit": "true",
+            "facing": "east"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              -1,
+              0,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "wall_torch",
+          "properties": {
+            "facing": "west"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              1,
+              0,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "wall_torch",
+          "properties": {
+            "facing": "north"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              0,
+              1
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "stone_button",
+          "properties": {
+            "face": "floor",
+            "powered": "false",
+            "facing": "north"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "stone_button",
+          "properties": {
+            "face": "floor",
+            "powered": "false",
+            "facing": "east"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "stone_button",
+          "properties": {
+            "face": "floor",
+            "powered": "false",
+            "facing": "south"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "stone_button",
+          "properties": {
+            "face": "floor",
+            "powered": "false",
+            "facing": "west"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "oak_button",
+          "properties": {
+            "face": "wall",
+            "powered": "false",
+            "facing": "south"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              0,
+              -1
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "powered_rail",
+          "properties": {
+            "waterlogged": "false",
+            "powered": "false",
+            "shape": "ascending_north"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "powered_rail",
+          "properties": {
+            "waterlogged": "false",
+            "powered": "false",
+            "shape": "north_south"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "oak_button",
+          "properties": {
+            "face": "floor",
+            "powered": "false",
+            "facing": "north"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "oak_button",
+          "properties": {
+            "face": "floor",
+            "powered": "false",
+            "facing": "south"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "oak_button",
+          "properties": {
+            "face": "floor",
+            "powered": "false",
+            "facing": "east"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        }
+      ],
+      "liveVerified": false
+    },
+    {
+      "filename": "Super_Smelter_81K_Items_Per_Hour-from-abfielder.litematic",
+      "loaded": true,
+      "sourceCells": 2397,
+      "variants": 66,
+      "supportKinds": {
+        "attachment": 5,
+        "substrate": 4,
+        "none": 53,
+        "floor": 4
+      },
+      "unknownBlocks": [],
+      "dependencyVariants": [
+        {
+          "block": "dark_oak_wall_sign",
+          "properties": {
+            "waterlogged": "false",
+            "facing": "north"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              0,
+              1
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "short_grass",
+          "properties": {},
+          "support": {
+            "kind": "substrate",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": [
+              "dirt",
+              "grass_block",
+              "coarse_dirt",
+              "rooted_dirt",
+              "podzol",
+              "mycelium",
+              "mud",
+              "moss_block",
+              "farmland"
+            ]
+          }
+        },
+        {
+          "block": "sand",
+          "properties": {},
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "redstone_wall_torch",
+          "properties": {
+            "lit": "false",
+            "facing": "north"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              0,
+              1
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "dark_oak_wall_sign",
+          "properties": {
+            "waterlogged": "false",
+            "facing": "west"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              1,
+              0,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "cactus",
+          "properties": {
+            "age": "0"
+          },
+          "support": {
+            "kind": "substrate",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": [
+              "sand",
+              "red_sand",
+              "cactus"
+            ]
+          }
+        },
+        {
+          "block": "cactus",
+          "properties": {
+            "age": "1"
+          },
+          "support": {
+            "kind": "substrate",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": [
+              "sand",
+              "red_sand",
+              "cactus"
+            ]
+          }
+        },
+        {
+          "block": "cactus",
+          "properties": {
+            "age": "8"
+          },
+          "support": {
+            "kind": "substrate",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": [
+              "sand",
+              "red_sand",
+              "cactus"
+            ]
+          }
+        },
+        {
+          "block": "redstone_wall_torch",
+          "properties": {
+            "lit": "true",
+            "facing": "north"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              0,
+              1
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "powered_rail",
+          "properties": {
+            "waterlogged": "false",
+            "powered": "false",
+            "shape": "north_south"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "dark_oak_wall_sign",
+          "properties": {
+            "waterlogged": "false",
+            "facing": "south"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              0,
+              -1
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "redstone_torch",
+          "properties": {
+            "lit": "true"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "white_carpet",
+          "properties": {},
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        }
+      ],
+      "liveVerified": false
+    },
+    {
+      "filename": "TheySix_-_CEX_V2_BoneMeal_Farm-from-abfielder.litematic",
+      "loaded": true,
+      "sourceCells": 954,
+      "variants": 95,
+      "supportKinds": {
+        "none": 88,
+        "substrate": 1,
+        "attachment": 6
+      },
+      "unknownBlocks": [],
+      "dependencyVariants": [
+        {
+          "block": "short_grass",
+          "properties": {},
+          "support": {
+            "kind": "substrate",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": [
+              "dirt",
+              "grass_block",
+              "coarse_dirt",
+              "rooted_dirt",
+              "podzol",
+              "mycelium",
+              "mud",
+              "moss_block",
+              "farmland"
+            ]
+          }
+        },
+        {
+          "block": "lever",
+          "properties": {
+            "powered": "true",
+            "facing": "east",
+            "face": "floor"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "redstone_wall_torch",
+          "properties": {
+            "facing": "west",
+            "lit": "false"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              1,
+              0,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "oak_wall_sign",
+          "properties": {
+            "waterlogged": "false",
+            "facing": "south"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              0,
+              -1
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "oak_wall_sign",
+          "properties": {
+            "waterlogged": "false",
+            "facing": "north"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              0,
+              1
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "oak_wall_sign",
+          "properties": {
+            "waterlogged": "false",
+            "facing": "west"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              1,
+              0,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "oak_wall_sign",
+          "properties": {
+            "waterlogged": "false",
+            "facing": "east"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              -1,
+              0,
+              0
+            ],
+            "baseBlocks": null
+          }
+        }
+      ],
+      "liveVerified": false
+    },
+    {
+      "filename": "big-from-abfielder.litematic",
+      "loaded": true,
+      "sourceCells": 6603,
+      "variants": 129,
+      "supportKinds": {
+        "substrate": 3,
+        "none": 108,
+        "attachment": 5,
+        "floor": 13
+      },
+      "unknownBlocks": [],
+      "dependencyVariants": [
+        {
+          "block": "tall_grass",
+          "properties": {
+            "half": "lower"
+          },
+          "support": {
+            "kind": "substrate",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": [
+              "dirt",
+              "grass_block",
+              "coarse_dirt",
+              "rooted_dirt",
+              "podzol",
+              "mycelium",
+              "mud",
+              "moss_block",
+              "farmland"
+            ]
+          }
+        },
+        {
+          "block": "tall_grass",
+          "properties": {
+            "half": "upper"
+          },
+          "support": {
+            "kind": "substrate",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": [
+              "dirt",
+              "grass_block",
+              "coarse_dirt",
+              "rooted_dirt",
+              "podzol",
+              "mycelium",
+              "mud",
+              "moss_block",
+              "farmland"
+            ]
+          }
+        },
+        {
+          "block": "short_grass",
+          "properties": {},
+          "support": {
+            "kind": "substrate",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": [
+              "dirt",
+              "grass_block",
+              "coarse_dirt",
+              "rooted_dirt",
+              "podzol",
+              "mycelium",
+              "mud",
+              "moss_block",
+              "farmland"
+            ]
+          }
+        },
+        {
+          "block": "oak_wall_sign",
+          "properties": {
+            "waterlogged": "false",
+            "facing": "north"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              0,
+              1
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "oak_wall_sign",
+          "properties": {
+            "waterlogged": "false",
+            "facing": "west"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              1,
+              0,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "oak_wall_sign",
+          "properties": {
+            "waterlogged": "false",
+            "facing": "east"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              -1,
+              0,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "oak_door",
+          "properties": {
+            "hinge": "left",
+            "half": "lower",
+            "powered": "false",
+            "facing": "east",
+            "open": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "oak_door",
+          "properties": {
+            "hinge": "left",
+            "half": "lower",
+            "powered": "false",
+            "facing": "south",
+            "open": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "oak_wall_sign",
+          "properties": {
+            "waterlogged": "false",
+            "facing": "south"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              0,
+              -1
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "oak_door",
+          "properties": {
+            "hinge": "left",
+            "half": "upper",
+            "powered": "false",
+            "facing": "east",
+            "open": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "lantern",
+          "properties": {
+            "waterlogged": "false",
+            "hanging": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "oak_door",
+          "properties": {
+            "hinge": "left",
+            "half": "upper",
+            "powered": "false",
+            "facing": "south",
+            "open": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "lantern",
+          "properties": {
+            "waterlogged": "false",
+            "hanging": "true"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "spruce_door",
+          "properties": {
+            "hinge": "left",
+            "half": "lower",
+            "powered": "false",
+            "facing": "north",
+            "open": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "spruce_door",
+          "properties": {
+            "hinge": "right",
+            "half": "lower",
+            "powered": "false",
+            "facing": "north",
+            "open": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "spruce_door",
+          "properties": {
+            "hinge": "right",
+            "half": "lower",
+            "powered": "false",
+            "facing": "west",
+            "open": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "spruce_door",
+          "properties": {
+            "hinge": "left",
+            "half": "lower",
+            "powered": "false",
+            "facing": "west",
+            "open": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "spruce_door",
+          "properties": {
+            "hinge": "left",
+            "half": "upper",
+            "powered": "false",
+            "facing": "north",
+            "open": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "spruce_door",
+          "properties": {
+            "hinge": "right",
+            "half": "upper",
+            "powered": "false",
+            "facing": "north",
+            "open": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "spruce_door",
+          "properties": {
+            "hinge": "right",
+            "half": "upper",
+            "powered": "false",
+            "facing": "west",
+            "open": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "spruce_door",
+          "properties": {
+            "hinge": "left",
+            "half": "upper",
+            "powered": "false",
+            "facing": "west",
+            "open": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        }
+      ],
+      "liveVerified": false
+    },
+    {
+      "filename": "shulker-farm.litematic",
+      "loaded": true,
+      "sourceCells": 3148,
+      "variants": 87,
+      "supportKinds": {
+        "none": 78,
+        "attachment": 3,
+        "floor": 6
+      },
+      "unknownBlocks": [],
+      "dependencyVariants": [
+        {
+          "block": "oak_button",
+          "properties": {
+            "face": "floor",
+            "facing": "west",
+            "powered": "false"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "oak_button",
+          "properties": {
+            "face": "wall",
+            "facing": "north",
+            "powered": "false"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              0,
+              1
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "rail",
+          "properties": {
+            "shape": "ascending_south",
+            "waterlogged": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "oak_pressure_plate",
+          "properties": {
+            "powered": "true"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "rail",
+          "properties": {
+            "shape": "east_west",
+            "waterlogged": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "rail",
+          "properties": {
+            "shape": "ascending_north",
+            "waterlogged": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "oak_wall_sign",
+          "properties": {
+            "facing": "north",
+            "waterlogged": "false"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              0,
+              1
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "powered_rail",
+          "properties": {
+            "powered": "false",
+            "shape": "north_south",
+            "waterlogged": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "rail",
+          "properties": {
+            "shape": "north_south",
+            "waterlogged": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        }
+      ],
+      "liveVerified": false
+    },
+    {
+      "filename": "starter-cabin.schem",
+      "loaded": true,
+      "sourceCells": 164,
+      "variants": 4,
+      "supportKinds": {
+        "none": 4
+      },
+      "unknownBlocks": [],
+      "dependencyVariants": [],
+      "liveVerified": false
+    },
+    {
+      "filename": "swordq-from-abfielder.litematic",
+      "loaded": true,
+      "sourceCells": 1327,
+      "variants": 89,
+      "supportKinds": {
+        "substrate": 1,
+        "none": 87,
+        "attachment": 1
+      },
+      "unknownBlocks": [],
+      "dependencyVariants": [
+        {
+          "block": "short_grass",
+          "properties": {},
+          "support": {
+            "kind": "substrate",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": [
+              "dirt",
+              "grass_block",
+              "coarse_dirt",
+              "rooted_dirt",
+              "podzol",
+              "mycelium",
+              "mud",
+              "moss_block",
+              "farmland"
+            ]
+          }
+        },
+        {
+          "block": "soul_lantern",
+          "properties": {
+            "waterlogged": "false",
+            "hanging": "true"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        }
+      ],
+      "liveVerified": false
+    },
+    {
+      "filename": "trading-hall-lo-cfil02hv.litematic",
+      "loaded": false,
+      "errorCode": "SCHEMATIC_TOO_LARGE",
+      "error": "Litematica region is 115x31x115 (409975 cells), exceeding the supported 256-axis / 100000-volume limit.",
+      "liveVerified": false
+    },
+    {
+      "filename": "tree_farm_klaar-from-abfielder.litematic",
+      "loaded": true,
+      "sourceCells": 3012,
+      "variants": 63,
+      "supportKinds": {
+        "none": 58,
+        "floor": 1,
+        "attachment": 4
+      },
+      "unknownBlocks": [],
+      "dependencyVariants": [
+        {
+          "block": "oak_pressure_plate",
+          "properties": {
+            "powered": "false"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "oak_wall_sign",
+          "properties": {
+            "waterlogged": "false",
+            "facing": "west"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              1,
+              0,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "lever",
+          "properties": {
+            "powered": "true",
+            "facing": "east",
+            "face": "floor"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "redstone_wall_torch",
+          "properties": {
+            "facing": "west",
+            "lit": "true"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              1,
+              0,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "lever",
+          "properties": {
+            "powered": "true",
+            "facing": "east",
+            "face": "wall"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              -1,
+              0,
+              0
+            ],
+            "baseBlocks": null
+          }
+        }
+      ],
+      "liveVerified": false
+    },
+    {
+      "filename": "tropica-3.schem",
+      "loaded": true,
+      "sourceCells": 2593,
+      "variants": 99,
+      "supportKinds": {
+        "none": 74,
+        "substrate": 5,
+        "floor": 17,
+        "attachment": 3
+      },
+      "unknownBlocks": [],
+      "dependencyVariants": [
+        {
+          "block": "tall_grass",
+          "properties": {
+            "half": "lower"
+          },
+          "support": {
+            "kind": "substrate",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": [
+              "dirt",
+              "grass_block",
+              "coarse_dirt",
+              "rooted_dirt",
+              "podzol",
+              "mycelium",
+              "mud",
+              "moss_block",
+              "farmland"
+            ]
+          }
+        },
+        {
+          "block": "short_grass",
+          "properties": {},
+          "support": {
+            "kind": "substrate",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": [
+              "dirt",
+              "grass_block",
+              "coarse_dirt",
+              "rooted_dirt",
+              "podzol",
+              "mycelium",
+              "mud",
+              "moss_block",
+              "farmland"
+            ]
+          }
+        },
+        {
+          "block": "dandelion",
+          "properties": {},
+          "support": {
+            "kind": "substrate",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": [
+              "dirt",
+              "grass_block",
+              "coarse_dirt",
+              "rooted_dirt",
+              "podzol",
+              "mycelium",
+              "mud",
+              "moss_block",
+              "farmland"
+            ]
+          }
+        },
+        {
+          "block": "poppy",
+          "properties": {},
+          "support": {
+            "kind": "substrate",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": [
+              "dirt",
+              "grass_block",
+              "coarse_dirt",
+              "rooted_dirt",
+              "podzol",
+              "mycelium",
+              "mud",
+              "moss_block",
+              "farmland"
+            ]
+          }
+        },
+        {
+          "block": "birch_door",
+          "properties": {
+            "powered": false,
+            "open": false,
+            "hinge": "right",
+            "half": "lower",
+            "facing": "south"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "birch_door",
+          "properties": {
+            "powered": false,
+            "open": false,
+            "hinge": "left",
+            "half": "lower",
+            "facing": "south"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "warped_door",
+          "properties": {
+            "powered": false,
+            "open": false,
+            "hinge": "left",
+            "half": "lower",
+            "facing": "south"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "birch_door",
+          "properties": {
+            "powered": false,
+            "open": false,
+            "hinge": "right",
+            "half": "lower",
+            "facing": "west"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "birch_door",
+          "properties": {
+            "powered": false,
+            "open": false,
+            "hinge": "left",
+            "half": "lower",
+            "facing": "west"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "warped_button",
+          "properties": {
+            "powered": false,
+            "facing": "east",
+            "face": "wall"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              -1,
+              0,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "birch_door",
+          "properties": {
+            "powered": false,
+            "open": true,
+            "hinge": "left",
+            "half": "lower",
+            "facing": "south"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "warped_door",
+          "properties": {
+            "powered": false,
+            "open": false,
+            "hinge": "right",
+            "half": "lower",
+            "facing": "north"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "warped_button",
+          "properties": {
+            "powered": false,
+            "facing": "south",
+            "face": "wall"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              0,
+              -1
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "tall_grass",
+          "properties": {
+            "half": "upper"
+          },
+          "support": {
+            "kind": "substrate",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": [
+              "dirt",
+              "grass_block",
+              "coarse_dirt",
+              "rooted_dirt",
+              "podzol",
+              "mycelium",
+              "mud",
+              "moss_block",
+              "farmland"
+            ]
+          }
+        },
+        {
+          "block": "bamboo_pressure_plate",
+          "properties": {
+            "powered": false
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "birch_door",
+          "properties": {
+            "powered": false,
+            "open": false,
+            "hinge": "right",
+            "half": "upper",
+            "facing": "south"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "birch_door",
+          "properties": {
+            "powered": false,
+            "open": false,
+            "hinge": "left",
+            "half": "upper",
+            "facing": "south"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "warped_door",
+          "properties": {
+            "powered": false,
+            "open": false,
+            "hinge": "left",
+            "half": "upper",
+            "facing": "south"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "birch_door",
+          "properties": {
+            "powered": false,
+            "open": false,
+            "hinge": "right",
+            "half": "upper",
+            "facing": "west"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "birch_door",
+          "properties": {
+            "powered": false,
+            "open": false,
+            "hinge": "left",
+            "half": "upper",
+            "facing": "west"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "birch_door",
+          "properties": {
+            "powered": false,
+            "open": true,
+            "hinge": "left",
+            "half": "upper",
+            "facing": "south"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "warped_door",
+          "properties": {
+            "powered": false,
+            "open": false,
+            "hinge": "right",
+            "half": "upper",
+            "facing": "north"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "bamboo_button",
+          "properties": {
+            "powered": false,
+            "facing": "south",
+            "face": "wall"
+          },
+          "support": {
+            "kind": "attachment",
+            "offset": [
+              0,
+              0,
+              -1
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "warped_door",
+          "properties": {
+            "powered": false,
+            "open": false,
+            "hinge": "left",
+            "half": "lower",
+            "facing": "north"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        },
+        {
+          "block": "warped_door",
+          "properties": {
+            "powered": false,
+            "open": false,
+            "hinge": "left",
+            "half": "upper",
+            "facing": "north"
+          },
+          "support": {
+            "kind": "floor",
+            "offset": [
+              0,
+              -1,
+              0
+            ],
+            "baseBlocks": null
+          }
+        }
+      ],
+      "liveVerified": false
+    }
+  ]
+}

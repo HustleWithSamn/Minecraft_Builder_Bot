@@ -8,6 +8,13 @@ const { MemoryManager } = require('../src/memory/memory-manager');
 const { createBuildingTools } = require('../src/tools/building');
 const { BlueprintEngine } = require('../src/planning/blueprint-engine');
 
+test('returning toward an unloaded creative site constructs native hop coordinates and honors cancellation',async t=>{
+ const creative=require('../src/bot/creative'),abort=new AbortController(),origin=new Vec3(40,64,0);
+ const bot={game:{gameMode:'creative'},entity:{position:new Vec3(0,64,0)},blockAt:p=>p.equals(origin)?null:{name:'air',shapes:[],boundingBox:'empty'}};
+ t.mock.method(creative,'flyTo',async(_bot,waypoint)=>{assert.ok(waypoint instanceof Vec3);abort.abort();});
+ await assert.rejects(require('../src/planning/build-site-anchor').ensureNearBuildOrigin(bot,origin,{abortSignal:abort.signal}),error=>error.code==='CANCELLED');
+});
+
 test('In-progress build stays anchored to original site, avoids self-conflict, and counts only remaining materials on resume', async () => {
   const cfg = buildConfig({});
   const mem = new MemoryManager(':memory:');
@@ -299,6 +306,147 @@ test('Schematic inspections lowercase protected-zone self-check and keep active 
   const built = await tools.build_schematic.execute({ planId: preview.planId }, { bot, task });
   assert.equal(built.ok, true);
   assert.equal(mem.getActiveBuildSite('overworld'), null);
+
+  mem.close();
+});
+
+test('Different schematic filename or underscore-separated structure noun does not latch onto unrelated active build anchor', async (t) => {
+  const fs = require('node:fs/promises');
+  const path = require('node:path');
+  const nbt = require('prismarine-nbt');
+  const { LIBRARY } = require('../src/builder/schematic-library');
+  const { hydrateTaskBuildAnchor } = require('../src/planning/build-site-anchor');
+  const { buildWorldModel } = require('../src/brain/world-model');
+  const { buildContextPrompt } = require('../src/ai/prompts');
+  const { createSchematicTools } = require('../src/tools/schematics');
+
+  const filename = `Test-BoneMeal_Farm-${process.pid}.schem`;
+  const file = path.join(LIBRARY, filename);
+  await fs.writeFile(
+    file,
+    nbt.writeUncompressed({
+      type: 'compound',
+      name: 'Schematic',
+      value: {
+        Version: { type: 'int', value: 2 },
+        DataVersion: { type: 'int', value: 4189 },
+        Width: { type: 'short', value: 2 },
+        Height: { type: 'short', value: 1 },
+        Length: { type: 'short', value: 2 },
+        Palette: { type: 'compound', value: { 'minecraft:oak_planks': { type: 'int', value: 0 } } },
+        BlockData: { type: 'byteArray', value: [0, 0, 0, 0] },
+      },
+    })
+  );
+  t.after(() => fs.unlink(file).catch(() => {}));
+
+  const cfg = buildConfig({});
+  const mem = new MemoryManager(':memory:');
+  const buildingTools = Object.fromEntries(createBuildingTools({ config: cfg, memoryManager: mem }).map((tool) => [tool.name, tool]));
+  const schematicTools = Object.fromEntries(createSchematicTools({ config: cfg, memoryManager: mem }).map((tool) => [tool.name, tool]));
+
+  mem.setActiveBuildSite({
+    tool: 'build_schematic',
+    planId: '62bc0ba9-da38-4144-8320-504b44be1ca0:5373f88de72bf58cebbe35ee',
+    blueprintName: 'starter-cabin.schem',
+    filename: 'starter-cabin.schem',
+    origin: { x: -3, y: 79, z: 40 },
+    remainingBlocks: 113,
+    committed: true,
+    dimension: 'overworld',
+  });
+
+  const taskNew = { instruction: `build ${filename}`, progress: {} };
+  const taskUnderscore = { instruction: 'build bonemeal_farm', progress: {} };
+  const taskResume = { instruction: 'finish starter-cabin.schem', progress: {} };
+
+  assert.equal(hydrateTaskBuildAnchor({ task: taskNew, memoryManager: mem, dimension: 'overworld' }), null);
+  assert.equal(hydrateTaskBuildAnchor({ task: taskUnderscore, memoryManager: mem, dimension: 'overworld' }), null);
+  assert.deepEqual(hydrateTaskBuildAnchor({ task: taskResume, memoryManager: mem, dimension: 'overworld' }).origin, { x: -3, y: 79, z: 40 });
+
+  const memCtx = mem.getRelevantContext({ query: taskNew.instruction, dimension: 'overworld' });
+  const wm = buildWorldModel({ stateSnapshot: { dimension: 'overworld', health: 20, food: 20 }, memoryContext: memCtx, task: taskNew });
+  assert.equal(wm.activeBuild, null);
+  assert.doesNotMatch(buildContextPrompt({ instruction: taskNew.instruction, memoryContext: memCtx, activeBuildSite: null }), /ACTIVE BUILD ANCHOR/);
+
+  const bot = {
+    version: '1.21.4',
+    game: { gameMode: 'creative', dimension: 'overworld' },
+    entity: { position: new Vec3(20, 79, 20) },
+    registry: require('minecraft-data')('1.21.4'),
+    creative: { setInventorySlot: async () => {} },
+    inventory: { items: () => [{ name: 'oak_planks', count: 64 }] },
+    blockAt: (p) => {
+      const y = Math.floor(p.y);
+      if (y === 78) return { name: 'grass_block', boundingBox: 'block', position: p };
+      return { name: 'air', boundingBox: 'empty', position: p };
+    },
+  };
+
+  const siteResult = await buildingTools.find_flat_build_site.execute(
+    { filename, staged: true, saveAsBase: false, radius: 6 },
+    { bot, task: taskNew }
+  );
+  assert.equal(siteResult.ok, true, JSON.stringify(siteResult));
+  assert.equal(siteResult.resumedActiveBuild, undefined);
+  assert.equal(siteResult.planId, undefined);
+  assert.notDeepEqual({ x: siteResult.bestSite.originX, z: siteResult.bestSite.originZ }, { x: -3, z: 40 });
+
+  const inspectResult = await schematicTools.inspect_schematic.execute(
+    { filename, staged: true, originX: siteResult.bestSite.originX, originY: siteResult.bestSite.originY, originZ: siteResult.bestSite.originZ, mode: 'creative' },
+    { bot, task: taskNew }
+  );
+  assert.equal(inspectResult.ok, true, JSON.stringify(inspectResult));
+  assert.equal(inspectResult.buildable, true, JSON.stringify(inspectResult));
+
+  mem.close();
+});
+
+test('find_flat_build_site skips origins already recorded in creativeSchematic.rejectedSites', async () => {
+  const cfg = buildConfig({});
+  const mem = new MemoryManager(':memory:');
+  const tools = Object.fromEntries(createBuildingTools({ config: cfg, memoryManager: mem }).map((tool) => [tool.name, tool]));
+
+  mem.setActiveBuildSite({
+    blueprintName: 'starter-cabin.schem',
+    filename: 'starter-cabin.schem',
+    origin: { x: 0, y: 64, z: 0 },
+    remainingBlocks: 10,
+    committed: true,
+    dimension: 'overworld',
+  });
+
+  const bot = {
+    version: '1.21.4',
+    game: { gameMode: 'creative', dimension: 'overworld' },
+    entity: { position: new Vec3(0, 64, 0) },
+    registry: { blocksByName: {}, blocks: {} },
+    blockAt: (p) => {
+      const y = Math.floor(p.y);
+      if (y === 63) return { name: 'grass_block', boundingBox: 'block', position: p };
+      return { name: 'air', boundingBox: 'empty', position: p };
+    },
+  };
+
+  const task = {
+    instruction: 'continue starter-cabin',
+    progress: {
+      creativeSchematic: {
+        rejectedSites: [{ originX: 0, originY: 64, originZ: 0, width: 4, length: 4 }],
+      },
+    },
+  };
+
+  const site = await tools.find_flat_build_site.execute(
+    { width: 4, length: 4, height: 3, radius: 10, saveAsBase: false },
+    { bot, task }
+  );
+  assert.equal(site.ok, true);
+  assert.equal(site.resumedActiveBuild, undefined);
+  assert.ok(
+    site.bestSite.originX >= 4 || site.bestSite.originX + 4 <= 0 || site.bestSite.originZ >= 4 || site.bestSite.originZ + 4 <= 0,
+    `Expected find_flat_build_site to skip rejected (0,64,0), got (${site.bestSite.originX}, ${site.bestSite.originY}, ${site.bestSite.originZ})`
+  );
 
   mem.close();
 });

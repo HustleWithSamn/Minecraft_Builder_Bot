@@ -3,6 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const EventEmitter = require('events');
+const { SHELL_COMMAND, NON_GAMEPLAY, reusableWorkflow, hasObservedChange, recordStrategyTrial } = require('./strategy-evidence');
 const { getStructureCompletionIssue, getTaskStructureObjective, isGameplayObjective, isUndoBuildObjective } = require('../ai/objective');
 
 const STOP_WORDS = new Set([
@@ -270,7 +271,7 @@ class VoyagerCritic {
   evaluate(task, { strictQuantity = false } = {}) {
     const history = Array.isArray(task?._toolHistory) ? task._toolHistory : [];
     const goalSpec = parseGoalSpec(task?.instruction || '');
-    const actionTools = history.filter((t) => t.ok && !READ_ONLY_TOOLS.has(t.name) &&
+    const actionTools = history.filter((t) => t.ok && !READ_ONLY_TOOLS.has(t.name) && !NON_GAMEPLAY.has(t.name) &&
       !(t.name === 'rollback_structure_edits' && t.args?.previewOnly === true));
 
     const startInv = task?._startSnapshot?.inventoryCounts || {};
@@ -286,6 +287,10 @@ class VoyagerCritic {
     const healthDelta = startHp != null && endHp != null ? endHp - startHp : 0;
     const deaths = Number(task?._deaths || 0);
     const harmful = deaths > 0 || healthDelta <= -10;
+    if (SHELL_COMMAND.test(String(task?.instruction || '').trim())) {
+      return { success: false, safe: !harmful, score: 0, partialDeficit: false,
+        critique: 'Shell commands are not reusable gameplay objectives.', goalSpec, deltas, verifiedSteps: [] };
+    }
 
     // 1. Structure tasks obey strict construction verification already enforced
     const structureIssue = getStructureCompletionIssue(task);
@@ -487,7 +492,10 @@ class VoyagerLearner extends EventEmitter {
     // 2. Only Critic-verified, safe runs with constructive, portable steps enter the executable Skill Library
     let savedSkill = null;
     const isPortableWorkflow =
-      strictVerdict.verifiedSteps.length > 0 &&
+      reusableWorkflow(task.instruction, strictVerdict.verifiedSteps) &&
+      hasObservedChange(task) &&
+      !task._toolHistory?.some(t => t.ok === false) &&
+      !task.progress?.localReplayFailed &&
       !strictVerdict.verifiedSteps.every((s) => s.tool === 'continue_project' && Object.keys(s.args || {}).length === 0);
     if (isVerifiedSuccess && isPortableWorkflow) {
       savedSkill = this._upsertSkill(task, strictVerdict, { reward, durationMs });
@@ -544,23 +552,31 @@ class VoyagerLearner extends EventEmitter {
     if (existing) {
       const prevSteps = JSON.parse(existing.steps_json || '[]');
       const prevPreconditions = JSON.parse(existing.preconditions_json || '{}');
-      const comparable = prevPreconditions.gameMode === preconditions.gameMode &&
-        prevPreconditions.dimension === preconditions.dimension;
+      const comparable = JSON.stringify(prevPreconditions) === JSON.stringify(preconditions);
       if (!comparable) return null;
       const totalRuns = (existing.success_count || 1) + 1;
       avgDuration = existing.avg_duration_ms > 0 && durationMs > 0
         ? Math.round((existing.avg_duration_ms * existing.success_count + durationMs) / totalRuns)
         : durationMs || existing.avg_duration_ms;
 
-      const isUpgrade =
+      const isUpgrade = JSON.stringify(steps) !== JSON.stringify(prevSteps) && (
         steps.length < prevSteps.length ||
         (durationMs > 0 && existing.avg_duration_ms > 0 && durationMs < existing.avg_duration_ms * 0.85 && steps.length <= prevSteps.length) ||
-        (existing.fail_count >= 2 && JSON.stringify(steps) !== JSON.stringify(prevSteps));
+        existing.fail_count >= 2);
 
       if (isUpgrade) {
+        const goalSteps = list => list.filter(s => ['collect_blocks', 'craft_item', 'smelt_item'].includes(s.tool));
+        const sameQuantities = JSON.stringify(goalSteps(prevSteps).map(s => s.args?.count ?? 1)) ===
+          JSON.stringify(goalSteps(steps).map(s => s.args?.count ?? 1));
+        const trial = recordStrategyTrial(this.db, { scope: this.scope, owner: 'voyager', key: skillName,
+          task, steps, preconditions, durationMs, baselineMs: sameQuantities ? existing.avg_duration_ms : 0 });
+        if (!trial.approved) return null;
         version = existing.version + 1;
+        avgDuration = trial.avgDurationMs;
         bestReward = Math.max(existing.best_reward, reward);
         chosenSteps = steps;
+      } else if (JSON.stringify(steps) !== JSON.stringify(prevSteps)) {
+        return null; // A different unpromoted workflow cannot reinforce the active one.
       } else {
         version = existing.version;
         bestReward = existing.best_reward;
@@ -716,6 +732,7 @@ class VoyagerLearner extends EventEmitter {
 
     const scored = candidates.map((row) => {
       const steps = JSON.parse(row.steps_json || '[]');
+      if (!reusableWorkflow(row.skill_name.replace(/_/g, ' '), steps)) return { row, score: -Infinity };
       // Filter stale non-portable single-project continue_project chains saved before projectId stripping
       if (steps.length > 0 && steps.every((s) => s.tool === 'continue_project')) {
         return { row, score: -Infinity };
@@ -827,7 +844,7 @@ class VoyagerLearner extends EventEmitter {
     const rows = this.db
       .prepare('SELECT * FROM voyager_skills WHERE scope = ? ORDER BY updated_at DESC, version DESC LIMIT ?')
       .all(this.scope, limit);
-    return rows.map((row) => ({
+    return rows.filter(row => reusableWorkflow(row.skill_name.replace(/_/g, ' '), JSON.parse(row.steps_json || '[]'))).map((row) => ({
       name: row.skill_name,
       version: row.version,
       description: row.description,

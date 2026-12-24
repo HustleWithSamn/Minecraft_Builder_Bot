@@ -1,6 +1,7 @@
 'use strict';
 
 const MANUAL_BLOCKS = new Set(['water', 'lava', 'bubble_column', 'kelp', 'kelp_plant', 'nether_portal', 'fire', 'soul_fire']);
+const GROWTH_STATE_BLOCKS = new Set(['nether_wart', 'wheat', 'carrots', 'potatoes', 'beetroots', 'sweet_berry_bush']);
 
 function defaultBlockEntity(data={}){
   const allowed=new Set(['x','y','z','Pos','id','Id','Items','components','front_text','back_text','is_waxed','BrewTime','Fuel','last_interacted_slot']);
@@ -23,11 +24,13 @@ function defaultBlockEntity(data={}){
 
 function stagedStructureMatches(bot,data){
   if(!data?.blueprint?.staged||!data.origin||!data.blueprint.blocks?.length||data.setupAccess?.length)return false;
-  const {Vec3}=require('vec3'),{matchesBlock}=require('./schematic-library');
+  const {Vec3}=require('vec3'),{matchesConstructionBlock:matchesBlock}=require('./schematic-library');
   return data.blueprint.blocks.every(cell=>{
     if(cell.skipPlacement)return true;
-    const expected=cell.block.endsWith('_bed')?{...cell,properties:Object.fromEntries(Object.entries(cell.properties||{}).filter(([key])=>key!=='occupied'))}:cell;
-    return matchesBlock(bot.blockAt(new Vec3(data.origin.x+cell.dx,data.origin.y+cell.dy,data.origin.z+cell.dz)),expected);
+    const configured=require('./source-configuration').structuralCell(cell);
+    const expected=cell.block.endsWith('_bed')?{...configured,properties:Object.fromEntries(Object.entries(configured.properties||{}).filter(([key])=>key!=='occupied'))}:configured;
+    const pos=new Vec3(data.origin.x+cell.dx,data.origin.y+cell.dy,data.origin.z+cell.dz),actual=bot.blockAt(pos);
+    return matchesBlock(actual,expected)||require('./state-policy').isCoveredDecayedGrass(bot,pos,expected,actual)||require('./state-policy').isSnowCoveredSubstrate(bot,pos,expected,actual);
   });
 }
 
@@ -52,12 +55,12 @@ function stageBlueprint(blueprint) {
       offset: { x: block.dx, y: block.dy, z: block.dz }, data: block, status: 'pending', reason: 'Fluid or special block setup is not verified by ordinary block placement.' });
     return false;
   }).map(block=>{
-    if(block.block!=='nether_wart'||Number(block.properties?.age||0)===0)return block;
-    requirements.push({id:`growth-${block.dx}-${block.dy}-${block.dz}`,kind:'growth_state',type:block.block,offset:{x:block.dx,y:block.dy,z:block.dz},data:block,status:'pending',reason:'Plant is placed on its correct substrate; source maturity requires natural growth and separate verification.'});
+    if(!GROWTH_STATE_BLOCKS.has(block.block)||Number(block.properties?.age||0)===0)return block;
+    if(!requirements.some(e=>e.id===`growth-${block.dx}-${block.dy}-${block.dz}`))requirements.push({id:`growth-${block.dx}-${block.dy}-${block.dz}`,kind:'growth_state',type:block.block,offset:{x:block.dx,y:block.dy,z:block.dz},data:block,status:'pending',reason:'Plant is placed on its correct substrate; source maturity requires natural growth and separate verification.'});
     return{...block,properties:Object.fromEntries(Object.entries(block.properties).filter(([key])=>key!=='age'))};
   });
-  return { ...blueprint, blocks, staged: true, setupManifest: requirements,
-    unsupported: blueprint.unsupported.filter(name => name !== 'entity or block-entity data') };
+  return require('./source-configuration').ensureSourceRequirements({ ...blueprint, blocks, staged: true, setupManifest: requirements,
+    unsupported: blueprint.unsupported.filter(name => name !== 'entity or block-entity data') });
 }
 
 function setupSummary(blueprint, origin = { x: 0, y: 0, z: 0 }) {

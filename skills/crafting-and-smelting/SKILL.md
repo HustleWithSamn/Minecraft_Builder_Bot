@@ -1,7 +1,7 @@
 ---
 name: crafting-and-smelting
 description: Plan multi-step crafting dependencies, match exact ingredient ratios, place stations, and smelt batches cleanly.
-triggers: [craft, crafting, make, recipe, recipes, smelt, smelting, cook, furnace, table, stick, sticks, planks, ingot, ingots, iron, gold, copper, charcoal, bucket, shield, bed, torch, torches, pickaxe, sword, axe]
+triggers: [craft, crafting, make, recipe, recipes, smelt, smelting, cook, furnace, table, stick, sticks, planks, ingot, ingots, iron, gold, copper, charcoal, bucket, shield, bed, torch, torches, pickaxe, sword, axe, CRAFT_NOT_VERIFIED, MISSING_INGREDIENTS, MISSING_SMELT_INPUT]
 always: false
 enabled: true
 priority: 2

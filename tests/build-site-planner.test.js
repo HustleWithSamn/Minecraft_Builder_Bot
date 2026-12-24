@@ -122,3 +122,38 @@ test('survey yields for cancellation and never saves a cancelled site', async ()
   const result = await siteTool(memory).execute({ width: 20, length: 20, height: 8, radius: 24 }, { bot, abortSignal: controller.signal });
   assert.equal(result.errorCode, 'CANCELLED'); assert.equal(saved, 0);
 });
+
+test('automatic sites keep four blocks clear around protected builds even above a natural stone roof',async()=>{
+  const {MemoryManager}=require('../src/memory/memory-manager');
+  const memory=new MemoryManager(':memory:');memory.setWorldScope(require('../src/bot/runtime-context').scopeFor(buildConfig()));
+  try{
+    memory.addProtectedZone({name:'old-house',dimension:'overworld',min:new Vec3(0,30,0),max:new Vec3(6,40,6),reason:'Existing house below natural roof'});
+    const {bot}=terrainBot(()=>64);
+    const result=await siteTool(memory).execute({width:7,length:7,height:6,radius:16},{bot});
+    assert.equal(result.ok,true,JSON.stringify(result));
+    const s=result.bestSite;
+    assert.ok(s.originX+7<=-4 || s.originX>=11 || s.originZ+7<=-4 || s.originZ>=11,JSON.stringify(s));
+    const zones=memory.listProtectedZones('overworld');zones[0].min_x=999;
+    assert.equal(memory.isProtectedPosition(new Vec3(0,30,0),'overworld').protected,true);
+  }finally{memory.close();}
+});
+
+test('unfinished saved geometry reserves its footprint and spacing without requiring a completed protected zone',async()=>{
+  const {MemoryManager}=require('../src/memory/memory-manager');
+  const {BuildProjects}=require('../src/memory/build-projects');
+  const memory=new MemoryManager(':memory:'),config=buildConfig();
+  const scope=require('../src/bot/runtime-context').scopeFor(config);memory.setWorldScope(scope);
+  try{
+    new BuildProjects(memory,config).save({id:'unfinished',dimension:'overworld',version:'1.21.11',instruction:'a saved house',components:[
+      {id:'source',kind:'blueprint',data:{origin:{x:0,y:30,z:0},blueprint:{blocks:[{dx:0,dy:0,dz:0,block:'stone'},{dx:6,dy:6,dz:6,block:'stone'}]}}}
+    ]});
+    const {bot}=terrainBot(()=>64);
+    const result=await siteTool(memory).execute({width:7,length:7,height:6,radius:16},{bot});
+    assert.equal(result.ok,true,JSON.stringify(result));const s=result.bestSite;
+    assert.ok(s.originX+7<=-4 || s.originX>=11 || s.originZ+7<=-4 || s.originZ>=11,JSON.stringify(s));
+    const {recordedFootprints}=require('../src/planning/build-site-planner');
+    assert.equal(recordedFootprints(memory,'the_nether').length,0);
+    memory.setWorldScope('different.test:25565/Xyaa');
+    assert.equal(recordedFootprints(memory,'overworld').length,0);
+  }finally{memory.close();}
+});

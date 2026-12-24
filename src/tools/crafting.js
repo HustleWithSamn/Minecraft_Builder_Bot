@@ -12,6 +12,23 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+async function provisionCreativeOutput(bot, target, count, kind, abortSignal) {
+  if (abortSignal?.aborted) return { ok: false, errorCode: 'CANCELLED', error: 'Item request cancelled.' };
+  const before = countItem(bot, target);
+  await ensureCreativeItem(bot, target, count, { abortSignal });
+  if (abortSignal?.aborted) return { ok: false, errorCode: 'CANCELLED', error: 'Item request cancelled.' };
+  if (!isCreativeMode(bot)) return { ok: false, errorCode: 'GAME_MODE_CHANGED', error: 'Creative mode ended; no production success recorded.' };
+  const total = countItem(bot, target), gain = Math.max(0, total - before);
+  return {
+    ok: total >= count,
+    ...(total < count ? { errorCode: 'CREATIVE_PROVISION_NOT_VERIFIED', error: `Only ${total}/${count} ${target} confirmed in inventory.` } : {}),
+    ...(kind === 'craft' ? { craftedItem: target, craftedGain: gain } : { smeltedItem: target, outputItem: target, smeltedCount: gain, collectedCount: gain }),
+    requestedCount: count, existingCount: before, totalInInventory: total,
+    provisionedCount: gain, alreadyAvailable: before >= count && total >= count,
+    creativeProvisioned: true, source: 'creative_inventory',
+  };
+}
+
 function waitForCraftGain(bot, itemName, before, timeoutMs = 2000) {
   const inventory = bot.inventory;
   const current = () => countItem(bot, itemName);
@@ -221,12 +238,13 @@ function createCraftingTools({ memoryManager }) {
         required: ['itemName'],
         additionalProperties: false,
       },
-      async execute({ itemName, count = 1 }, { bot }) {
+      async execute({ itemName, count = 1 }, { bot, abortSignal }) {
         const target = normalizeMinecraftName(itemName);
         const item = bot.registry.itemsByName[target];
         if (!item) {
           return { ok: false, errorCode: 'UNKNOWN_ITEM', error: `Unknown item "${itemName}".` };
         }
+        if (isCreativeMode(bot)) return provisionCreativeOutput(bot, target, count, 'craft', abortSignal);
 
         // First try 2x2 inventory crafting
         let recipes = bot.recipesFor(item.id, null, 1, null);
@@ -236,18 +254,6 @@ function createCraftingTools({ memoryManager }) {
           // Check recipes requiring a crafting_table
           const tableRecipes = bot.recipesFor(item.id, null, 1, true);
           if (!tableRecipes || tableRecipes.length === 0) {
-            if (isCreativeMode(bot)) {
-              const supplied = await ensureCreativeItem(bot, target, count);
-              if (supplied) {
-                return {
-                  ok: true,
-                  craftedItem: target,
-                  craftedGain: count,
-                  totalInInventory: countItem(bot, target) || count,
-                  creativeProvisioned: true,
-                };
-              }
-            }
             const planner = CraftingPlanner.fromBot(bot);
             const plan = planner.planItems([{ item: target, count }], summarizeInventory(bot).counts);
             return {
@@ -260,18 +266,6 @@ function createCraftingTools({ memoryManager }) {
 
           craftingTable = await findOrPlaceUtilityBlock(bot, 'crafting_table', memoryManager);
           if (!craftingTable) {
-            if (isCreativeMode(bot)) {
-              const supplied = await ensureCreativeItem(bot, target, count);
-              if (supplied) {
-                return {
-                  ok: true,
-                  craftedItem: target,
-                  craftedGain: count,
-                  totalInInventory: countItem(bot, target) || count,
-                  creativeProvisioned: true,
-                };
-              }
-            }
             return {
               ok: false,
               errorCode: 'CRAFTING_TABLE_REQUIRED',
@@ -298,18 +292,6 @@ function createCraftingTools({ memoryManager }) {
           : requestedIterations;
 
         if (iterations <= 0) {
-          if (isCreativeMode(bot)) {
-            const supplied = await ensureCreativeItem(bot, target, count);
-            if (supplied) {
-              return {
-                ok: true,
-                craftedItem: target,
-                craftedGain: count,
-                totalInInventory: countItem(bot, target) || count,
-                creativeProvisioned: true,
-              };
-            }
-          }
           const planner = CraftingPlanner.fromBot(bot);
           const plan = planner.planItems([{ item: target, count }], summarizeInventory(bot).counts);
           return {
@@ -412,6 +394,10 @@ function createCraftingTools({ memoryManager }) {
       },
       async execute({ outputItem, inputItem, count = 1 }, { bot, abortSignal }) {
         const targetOutput = normalizeMinecraftName(outputItem);
+        if (isCreativeMode(bot)) {
+          if (!bot.registry?.itemsByName?.[targetOutput]) return { ok: false, errorCode: 'UNKNOWN_ITEM', error: `Unknown item "${outputItem}".` };
+          return provisionCreativeOutput(bot, targetOutput, count, 'smelt', abortSignal);
+        }
         const candidateInputs = inputItem
           ? [normalizeMinecraftName(inputItem)]
           : (SMELTING_SOURCES[targetOutput] || []);
@@ -426,18 +412,6 @@ function createCraftingTools({ memoryManager }) {
 
         const chosenInputName = candidateInputs.find((name) => countItem(bot, name) > 0);
         if (!chosenInputName) {
-          if (isCreativeMode(bot)) {
-            const supplied = await ensureCreativeItem(bot, targetOutput, count);
-            if (supplied) {
-              return {
-                ok: true,
-                smeltedItem: targetOutput,
-                smeltedCount: count,
-                totalInInventory: countItem(bot, targetOutput) || count,
-                creativeProvisioned: true,
-              };
-            }
-          }
           return {
             ok: false,
             errorCode: 'MISSING_SMELT_INPUT',

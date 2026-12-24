@@ -85,6 +85,7 @@ class MemoryManager {
   constructor(dbPath, logger) {
     this._newDatabase = dbPath === ':memory:' || !fs.existsSync(dbPath);
     this.db = openDatabase(dbPath);
+    this.constructionActions = new (require('./construction-actions').ConstructionActions)(this.db);
     this.logger = logger;
     this._protectedZonesCache = null;
     this._chestCoordCache = null;
@@ -655,6 +656,11 @@ class MemoryManager {
     }
   }
 
+  listProtectedZones(dimension = 'overworld') {
+    this._ensureProtectionCache();
+    return this._protectedZonesCache.filter(zone => zone.dimension === dimension).map(zone => ({ ...zone }));
+  }
+
   isProtectedPosition(pos, dimension = 'overworld', { ignoredZoneNames = [] } = {}) {
     if (!pos) return { protected: false };
     const x = Math.floor(pos.x);
@@ -1081,6 +1087,32 @@ class MemoryManager {
       projects: this.projects ? this.projects.recent(20).filter((project) => project.dimension === dimension && (!this.activeSessionTaskIds || this.activeSessionTaskIds.has(project.taskId))).slice(0, 5).map((project) => this.projects.summary(project)) : [],
       ...(this.experienceBrain?.enabled ? { experienceBrain: this.experienceBrain.getRelevantContext({ query, position, dimension, stateSnapshot }) } : {}),
     };
+  }
+
+  /**
+   * Safely prune old completed build projects and aged usage rows without
+   * touching any unfinished/resumable projects.
+   */
+  pruneHistory({ keepCompletedProjects = 20, maxUsageRows = 5000, vacuum = false } = {}) {
+    const completedRemoved = this.db.prepare(`
+      DELETE FROM build_projects
+      WHERE status = 'completed' AND id NOT IN (
+        SELECT id FROM build_projects WHERE status = 'completed' ORDER BY updated_at DESC LIMIT ?
+      )
+    `).run(Math.max(0, Number(keepCompletedProjects) || 0)).changes;
+
+    const usageRemoved = this.db.prepare(`
+      DELETE FROM usage_stats
+      WHERE id NOT IN (
+        SELECT id FROM usage_stats ORDER BY recorded_at DESC, id DESC LIMIT ?
+      )
+    `).run(Math.max(0, Number(maxUsageRows) || 0)).changes;
+
+    if (vacuum && (completedRemoved > 0 || usageRemoved > 0)) {
+      this.db.pragma('wal_checkpoint(TRUNCATE)');
+      this.db.exec('VACUUM');
+    }
+    return { completedRemoved, usageRemoved };
   }
 }
 

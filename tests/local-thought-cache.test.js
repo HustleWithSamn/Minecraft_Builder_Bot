@@ -141,15 +141,20 @@ test('verified patterns are compared, versioned, and rolled back after repeated 
   const cache = brain.localThoughts;
   const makeTask = (id, steps, progress = {}) => ({
     id, instruction: 'mine 8 coal', status: 'completed', progress,
-    _startSnapshot: { dimension: 'overworld', gameMode: 'survival', inventoryCounts: {} },
-    _endSnapshot: { dimension: 'overworld', gameMode: 'survival', inventoryCounts: { coal: 8 } },
+    _startSnapshot: { health: 20, dimension: 'overworld', gameMode: 'survival', inventoryCounts: {} },
+    _endSnapshot: { health: 20, dimension: 'overworld', gameMode: 'survival', inventoryCounts: { coal: 8 } },
     _toolHistory: steps.map(([name, args]) => ({ name, args, ok: true, summary: name === 'collect_blocks' ? { minedCount: 8 } : {} })),
   });
   const collect = ['collect_blocks', { blockType: 'coal_ore', count: 8 }];
   try {
     const first = cache.saveFromTask(makeTask('v1', [['equip_item', { itemName: 'stone_pickaxe' }], collect]), { durationMs: 12000 });
     assert.equal(first.version, 1);
-    const improved = cache.saveFromTask(makeTask('v2', [collect]), { durationMs: 6000 });
+    const candidate = cache.saveFromTask(makeTask('v2', [collect]), { durationMs: 6000 });
+    assert.equal(candidate.promoted, false);
+    assert.equal(candidate.candidate.trials, 1);
+    assert.equal(cache.saveFromTask(makeTask('v2', [collect]), { durationMs: 6000 }).candidate.trials, 1,
+      'duplicate task completion is not another experiment');
+    const improved = cache.saveFromTask(makeTask('v2-repeat', [collect]), { durationMs: 6500 });
     assert.equal(improved.version, 2);
     assert.equal(improved.promoted, true);
     assert.deepEqual(cache.findMatch('chop 16 coal', { stateSnapshot: { dimension: 'overworld', gameMode: 'survival', inventoryCounts: {} } }).steps[0].args.count, 16);
@@ -170,6 +175,7 @@ test('verified patterns are compared, versioned, and rolled back after repeated 
     assert.equal(rolledBack.version, 1);
     assert.equal(rolledBack.steps.length, 2);
     assert.equal(cache.listVersions('gather:coal').find((v) => v.version === 2).status, 'rolled_back');
+    assert.equal(cache.saveFromTask(makeTask('v2-again', [collect]), { durationMs: 6000 }).skipped, 'rolled_back_candidate');
 
     const output = new PassThrough();
     let shown = '';

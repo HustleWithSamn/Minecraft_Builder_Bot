@@ -4,6 +4,8 @@
 
 **JP house checks for Xyaa:** [placement fixes and verification notes](docs/jp-house-checks.md). Run `npm run audit:jp-house` for the complete local palette/dependency audit; add `-- --live` for a read-only server survey.
 
+**Shared construction team:** [setup, commands and operating limits](docs/construction-team.md). `/team start` connects three creative builders; Xyaa also builds and verifies their work. The team stays off until explicitly started.
+
 ## Requirements
 
 - Node.js 20+ (built and tested on v22.23.1)
@@ -72,6 +74,8 @@ The bot keeps meaningful task history and saved project IDs/footprints in memory
 Known unfinished batches use `continue_project` locally rather than asking the LLM to redesign or rediscover the site after each batch. The model is still used for new decisions, blockers and final responses. `PROJECT_BATCH_PLACEMENTS` defaults to 512; `AI_MAX_LOCAL_PROJECT_BATCHES` defaults to 64 per execution and pauses with saved progress when exhausted. Explicit resume renews that budget. Automatic reconnect does not reset model request limits. These changes reduce requests for deterministic continuation without removing task/API limits or claiming incomplete components are finished.
 
 ## Creative building
+
+Game-mode checks normalize numeric and named server modes consistently. Creative `craft_item` and `smelt_item` select the requested output directly without consuming ingredients, placing stations or requiring fuel. Results identify `source: creative_inventory` and report the observed inventory gain; an existing sufficient stack reports zero new items and `alreadyAvailable: true`. Survival retains real recipes, materials, stations and fuel requirements. A queued creative item request cannot provision items after a switch to survival.
 
 The bot reads its actual server game mode on each task. In creative mode, blueprints, schematic builds, repairs and single-block placements select required items from the creative catalog automatically, even with an empty inventory. `equip_item` can also select missing equipment; `creative_get_item` explicitly selects another item. Keep one empty inventory slot for building material selection. Existing inventory is preserved.
 
@@ -239,6 +243,8 @@ tests/                       # node:test unit & integration tests
 ```
 
 ## Testing
+
+Construction reliability stages and their verification limits are documented in [CONSTRUCTION_SYSTEM.md](docs/CONSTRUCTION_SYSTEM.md). Run `npm run audit:actions` or `npm run audit:learning` in PowerShell for read-only action/strategy evidence reports. These are shell commands, not bot chat commands.
 
 Run the automated test suite:
 ```powershell

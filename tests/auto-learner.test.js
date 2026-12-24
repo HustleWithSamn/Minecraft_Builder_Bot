@@ -86,7 +86,7 @@ test('mixed repair request cannot teach a verified shortcut from moving and scan
     task._toolHistory.push({ name: 'edit_structure', ok: true, args: { operations: [] } });
     const repairedReview = reloaded.observeTaskCompletion(task);
     assert.equal(repairedReview.verified, 'verified');
-    assert.match(fs.readFileSync(mdPath, 'utf8'), /fastest path was move_to.*edit_structure/);
+    assert.match(fs.readFileSync(mdPath, 'utf8'), /observed verified workflow was move_to.*edit_structure/);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
@@ -128,6 +128,8 @@ test('AutoLearner writes survival lessons and fast shortcuts to Markdown, dedupl
     status: 'completed',
     instruction: 'mine 4 diamonds',
     createdAt: new Date(Date.now() - 4200).toISOString(),
+    _startSnapshot: { health: 20, inventoryCounts: {} },
+    _endSnapshot: { health: 20, inventoryCounts: { diamond: 4 } },
     _toolHistory: [
       { name: 'get_inventory', args: {}, ok: true },
       { name: 'collect_blocks', args: { blockType: 'diamond_ore', count: 4 }, ok: true },
@@ -385,7 +387,7 @@ test('AutoLearner keeps learning strict: blocks noisy shortcuts, coordinate-lock
     ],
   });
   const md = fs.readFileSync(mdPath, 'utf8');
-  assert.match(md, /For "collect 8 oak_log": fastest path was move_to\(\{"range":3\}\) -> collect_blocks\(\{"blockType":"oak_log","count":8\}\)/);
+  assert.match(md, /For "collect 8 oak_log": observed verified workflow was move_to\(\{"range":3\}\) -> collect_blocks\(\{"blockType":"oak_log","count":8\}\)/);
   assert.doesNotMatch(md, /"x":100/);
   const retrieved = learner.getRelevantLearnings('collect 8 oak_log', 6);
   assert.equal(retrieved.some((line) => line.startsWith('[summaries]')), false);

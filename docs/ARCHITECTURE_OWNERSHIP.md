@@ -1,9 +1,12 @@
 # Architecture & Subsystem Ownership
 
-This document maps each core responsibility in `d:\vibeCode\minecraft-bot-main` to its authoritative modules.
+This document maps each core responsibility in the original Xyaa workspace, `D:\vibeCode\mancraftbottrain\minecraft-bot`, to its authoritative modules.
 
 | Subsystem | Authoritative Modules | Responsibility |
 | --- | --- | --- |
+| **Block Contracts** | `src/builder/block-contract.js` | Versioned immutable semantics for click constraints, permanent dependencies, temporary-support eligibility, and state/repair classification; legacy support entry points delegate here |
+| **Construction Scheduling** | `src/planning/build-dependencies.js`, `src/team/work-allocation.js`, `src/team/work-reservations.js`, `src/team/coordinator.js` | Dependency-ready sections, actor/workspace reservations, rolling refill, block-update wakeups, lease cleanup and observed verification |
+| **Recovery Evidence & Strategy Promotion** | `src/planning/recovery-diagnostic.js`, `src/memory/strategy-evidence.js`, existing LocalThoughtCache/Voyager learners | Per-blocker evidence and retry budgets, persistent candidate trials, promotion gates and existing local-pattern rollback; no additional executor or source-modification authority |
 | **Bot Runtime & Creative** | `src/bot/connection.js`, `src/bot/plugins.js`, `src/bot/events.js`, `src/bot/creative.js` | Connection lifecycle, pathfinder configuration, live state telemetry, creative flight & single scratch slot selection |
 | **Chat Ingress & Companion** | `src/chat/chat-handler.js`, `src/chat/companion-chat.js` | UUID-verified chat routing, duplicate packet suppression, TPA auto-accept, and non-blocking conversational replies |
 | **AI Providers & Tool Calling** | `src/ai/openrouter.js`, `src/ai/tool-caller.js`, `src/ai/planner.js`, `src/ai/prompts.js` | OpenRouter/Nous failover with persisted cooldowns, scan caching, prompt history compression, and multi-cycle decomposition |

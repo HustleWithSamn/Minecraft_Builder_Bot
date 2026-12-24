@@ -73,7 +73,13 @@ async function clearCreativeTargets(bot, targets, {
       const target = nearest || nearestDeferred;
       const targetKey = key(target);
       try {
-        await moveIntoReach(bot, target, { config, abortSignal }); movementCount++;
+        const navOptions = { config, abortSignal };
+        if (moveIntoReach === reachBuildTarget && bot.pathfinder?.goto && bot.world?.getBlock) {
+          navOptions.walkingTimeoutMs = 12000;
+          navOptions.placementGoal = require('../builder/autobuild-policy').interactionGoal(bot, target);
+          navOptions.logger = logger;
+        }
+        await moveIntoReach(bot, target, navOptions); movementCount++;
         if (reasonToStop()) { stopReason = reasonToStop(); break; }
         if (!canReachBlock(bot, target)) throw Object.assign(new Error('No visible block within creative breaking reach after movement'), { code: 'BUILD_UNREACHABLE' });
       } catch (err) {

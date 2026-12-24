@@ -62,8 +62,20 @@ Continue setup for Iron_farm_3-4kh-from-abfielder.litematic at (-62,72,148).
 
 The request selects the existing project. Supported setup batches run locally
 without an AI request per cell. The `setup_schematic` tool also accepts
-`projectId`, `phase` (`all`, `fluids`, `entities`, `verify`) and `maxActions` (1–8).
+`projectId`, `phase` (`all`, `fluids`, `entities`, `configuration`, `verify`) and `maxActions` (1–8).
 Default: four item actions per batch. It currently requires creative mode.
+
+## Books, brewing and crop maturity
+
+`setup_schematic({projectId,phase:"configuration",maxActions:8})` handles only saved lectern occupancy, brewing bottle slots and crop maturity. It does not spawn mobs or place fluids. `all` includes these adapters; `verify` rechecks their observations without item actions. Configuration checks each target's source geometry, supports, world and protection. It does not certify unrelated whole-house geometry.
+
+Requirements are derived idempotently into `setupManifest`, including old saves that lack growth entries. Original block coordinates, properties, raw states and source metadata are retained. Crops must remain the correct species on valid substrate and reach at least the saved maturity; exact observed ages remain recorded. Creative uses bounded bone-meal actions, except nether wart, which requires natural growth. A missing source crop can be replanted on its verified source soil; only authorized natural cover in that exact crop cell may be removed. Unacknowledged actions stop rapid retries. Earlier cells are re-read at batch end so harvesting/weather cannot leave a stale success.
+
+Blank writable books are used only when the source requires `has_book=true` but provides no Book payload. Brewing slots use plain glass bottles only when occupancy is specified without saved item contents. These adaptations are recorded in `contentPolicy`; no missing source text or potion contents are invented. Existing unwanted items are preserved as conflicts. Nonempty/custom source book or brewing payloads remain unsupported until an exact item adapter exists.
+
+Interactions use visible native click targets. Crops have selection targets despite empty collision shapes, with occlusion and reach checks. Brewing uses its native window and exact empty destination slots; no fuel or ingredients are added. Missing window acknowledgements and cancellation are bounded. Verified entries are rechecked after restart, not trusted merely because their status was saved.
+
+Interior configuration can open a bounded hatch through exact, permitted plain source cells. Those cells are saved before breaking and restored using the complete source access geometry. A failed virtual-door route is re-surveyed against actual closed-door collisions before selecting a hatch. Furniture, source book contents, foreign builds and permanent fixture supports remain protected.
 
 For a saved staged project whose structural blocks still match the live world,
 ordinary continuation also routes directly to setup. A structural recheck

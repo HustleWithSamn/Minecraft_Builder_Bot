@@ -6,7 +6,16 @@ const { SKILL_GENERATOR_NAMES } = require('../builder/skill-adapter');
 const activeComponents = project => (project?.components || []).filter(c => !c.supersededBy);
 const pendingComponents = project => activeComponents(project).filter(c => !c.complete);
 const ownedZone = data => `build_${data.blueprint.name}_${data.origin.x}_${data.origin.y}_${data.origin.z}`.toLowerCase();
-const UNBUILDABLE_ERROR_CODES = new Set(['BLUEPRINT_TOO_LARGE', 'NO_VALID_EDITS', 'UNSUPPORTED_BLOCK_STATES']);
+const INVALID_EDIT_CODES = new Set(['INVALID_BUILD_BLOCK_STATES', 'BUILD_HEIGHT_UNVERIFIED']);
+const UNBUILDABLE_ERROR_CODES = new Set(['BLUEPRINT_TOO_LARGE', 'NO_VALID_EDITS', 'UNSUPPORTED_BLOCK_STATES', ...INVALID_EDIT_CODES]);
+
+function correctsInvalidEdit(current, later) {
+  if (current.kind !== 'edit' || later.kind !== 'edit') return false;
+  const before = current.data?.placeTargets || [], after = later.data?.placeTargets || [];
+  if (!before.length || !after.length) return false;
+  const columns = new Set(after.map(p => `${p.x},${p.z}:${p.block}`));
+  return before.filter(p => columns.has(`${p.x},${p.z}:${p.block}`)).length / before.length >= 0.8;
+}
 
 function isUnbuildableComponent(component, maxBuildBlocks = Infinity) {
   if (!component) return false;
@@ -126,7 +135,9 @@ function reconcileProject(project, { maxBuildBlocks = Infinity } = {}) {
       const later = components[j];
       if (later.supersededBy) continue;
       if (isUnbuildableComponent(current, maxBuildBlocks) && !isUnbuildableComponent(later, maxBuildBlocks)) {
-        current.supersededBy = later.id; break;
+        if (!INVALID_EDIT_CODES.has(current.result?.errorCode) || correctsInvalidEdit(current, later)) {
+          current.supersededBy = later.id; break;
+        }
       }
       if (current.kind === 'blueprint' && later.kind === current.kind) {
         const template = current.data.blueprint?.template;

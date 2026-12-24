@@ -8,8 +8,15 @@ const { stopPathfinder } = require('../bot/plugins');
 const { equipBestToolForBlock } = require('../tools/mining');
 const { summarizeInventory } = require('../tools/inventory');
 const { matchesBlock } = require('../builder/schematic-library');
-const { isCreative, ensureBuildItem, reachBuildTarget, canReachPlacement, prepareCreativeBreak, listExposedNeighbors, throttleCreativeAction } = require('../bot/creative');
-const { clearCreativeTargets } = require('./creative-clear');
+const { creativeEditPreflight, editProperties } = require('./creative-edit-preflight');
+const { isCreative, ensureBuildItem, reachBuildTarget, canReachPlacement, throttleCreativeAction } = require('../bot/creative');
+const {
+  verifySurvivalReplacementMaterials,
+  clearStructureTargetsCreative,
+  clearStructureTargetsSurvival,
+  moveForEditPlacementCreative,
+  moveForEditPlacementSurvival,
+} = require('./structure-edit-modes');
 const {
   placeWithState,
   clickWithinReach,
@@ -68,7 +75,7 @@ const TERRAIN_DEBRIS_BLOCKS = new Set([
 const isTerrainDebris = name => TERRAIN_DEBRIS_BLOCKS.has(name) || /_ore$/.test(name || '') || name === 'ancient_debris';
 
 function matchesEditTarget(actual, target, bot) {
-  if (!matchesBlock(actual, { block: target.block, properties: { ...(target.facing ? { facing: target.facing } : {}), ...(target.half ? { half: target.half } : {}) } })) return false;
+  if (!matchesBlock(actual, { block: target.block, properties: editProperties(target) })) return false;
   if (bot && target.block.endsWith('_door')) {
     const upper = bot.blockAt(new Vec3(target.x, target.y + 1, target.z));
     if (upper?.name !== target.block || (upper.getProperties?.().half && upper.getProperties().half !== 'upper')) return false;
@@ -1366,10 +1373,12 @@ function verifyStairFlightsAccessibility(bot, stairFlights) {
 async function executeStructureEdits(
   bot,
   { operations, authorizedStructureBreak = false },
-  { config, memoryManager, logger, abortSignal, allowedProtectionNames = [], expandedPlan = null } = {}
+  { config, memoryManager, logger, abortSignal, allowedProtectionNames = [], expandedPlan = null, project = null, task = null } = {}
 ) {
   const maxOpBlocks = Math.max(1500, Math.min(4000, config?.safety?.maxBuildBlocks || 2500));
   const { clearTargets, placeTargets, stairFlights, warnings } = expandedPlan || expandEditOperations(bot, operations, { maxOpBlocks });
+  const preflight = creativeEditPreflight(bot, { placeTargets, clearTargets }, { project, task });
+  if (preflight) return preflight;
   if ((clearTargets.length || placeTargets.length) && warnings.some(w => /^Skipped /i.test(w))) return { ok: false, complete: false, errorCode: 'INVALID_STRUCTURE_EDITS', error: warnings.filter(w => /^Skipped /i.test(w)).join(' '), warnings };
   if (clearTargets.length === 0 && placeTargets.length === 0) {
     return {
@@ -1383,154 +1392,28 @@ async function executeStructureEdits(
   // Clear operations may remove an existing house. Confirm that all requested
   // replacement materials are available before the first destructive action.
   if (clearTargets.length > 0 && placeTargets.length > 0 && !isCreative(bot)) {
-    const available = summarizeInventory(bot).counts;
-    const required = {};
-    for (const target of placeTargets) {
-      const existing = bot.blockAt(new Vec3(target.x, target.y, target.z));
-      if (normalizeMinecraftName(existing?.name) !== target.block) {
-        required[target.block] = (required[target.block] || 0) + 1;
-      }
-    }
-    const missingMaterials = Object.fromEntries(Object.entries(required)
-      .filter(([name, count]) => (available[name] || 0) < count)
-      .map(([name, count]) => [name, count - (available[name] || 0)]));
-    if (Object.keys(missingMaterials).length > 0) {
-      return {
-        ok: false,
-        errorCode: 'MISSING_BUILD_MATERIALS',
-        error: 'Gather replacement blocks before clearing part of the structure.',
-        neededMaterials: required,
-        missingMaterials,
-        clearedCount: 0,
-      };
-    }
+    const materialBlock = verifySurvivalReplacementMaterials(bot, clearTargets, placeTargets);
+    if (materialBlock) return materialBlock;
   }
 
-  let clearedCount = 0;
-  let clearSkipped = 0;
-  const clearFailed = [];
-  const changes = [];
-
-  // 1. Sweep creative targets locally; retain per-block history for safe rollback.
-  if (isCreative(bot) && clearTargets.length) {
-    const sweepTargets = [];
-    const before = new Map();
-    for (const target of clearTargets) {
-      const pos = new Vec3(target.x, target.y, target.z);
-      const block = bot.blockAt(pos);
-      if (block && ['air', 'cave_air', 'void_air', 'water', 'flowing_water', 'lava', 'flowing_lava'].includes(normalizeMinecraftName(block.name))) {
-        clearSkipped++;
-        continue;
-      }
-      sweepTargets.push(pos);
-      if (block) before.set(pos.toString(), { name: block.name, properties: { ...(block.getProperties?.() || {}) } });
-    }
-    const sweep = await clearCreativeTargets(bot, sweepTargets, {
-      config, memoryManager, logger, abortSignal, maxBlocks: 512,
-      durationMs: config?.safety?.creativeClearBatchDurationMs || 120000,
-      authorizedStructureBreak, allowedProtectionNames,
-      canBreak: block => isUtilityOrStationBlock(block.name) && !authorizedStructureBreak
-        ? { allowed: false, reason: `Protected station ${block.name}` } : { allowed: true },
-      exposeTarget: async (targetBot, targetPos) => {
-        for (const n of listExposedNeighbors(targetBot, targetPos)) {
-          if (!clearTargets.some(p => p.x === n.pos.x && p.y === n.pos.y && p.z === n.pos.z)) continue;
-          if (!isTerrainDebris(n.block.name) && !PASSABLE_REPLACEABLE.has(n.block.name)) continue;
-          if (isUtilityOrStationBlock(n.block.name)) continue;
-          const perm = checkBlockBreakPermission(targetBot, n.block, config, memoryManager, { allowedProtectionNames });
-          if (!perm.allowed) continue;
-          try {
-            await reachBuildTarget(targetBot, n.pos, { config, abortSignal });
-            await prepareCreativeBreak(targetBot);
-            const oldName = n.block.name;
-            await targetBot.dig(n.block, true);
-            if (targetBot.blockAt(n.pos)?.name !== oldName) return true;
-          } catch (_err) {
-            // Try next natural access blocker
-          }
-        }
-        return false;
-      },
-    });
-    clearedCount = sweep.clearedCount;
-    const failureReasons = new Map((sweep.failedSample || []).map(f => [`${f.x},${f.y},${f.z}`, f.reason]));
-    for (const pos of sweepTargets) {
-      const old = before.get(pos.toString());
-      const current = bot.blockAt(pos);
-      if (old && current && ['air', 'cave_air', 'void_air'].includes(normalizeMinecraftName(current.name))) {
-        changes.push({ position: { x: pos.x, y: pos.y, z: pos.z }, before: old,
-          after: { name: current.name, properties: { ...(current.getProperties?.() || {}) } } });
-      } else if (!current || !['air', 'cave_air', 'void_air'].includes(normalizeMinecraftName(current.name))) {
-        clearFailed.push({ x: pos.x, y: pos.y, z: pos.z,
-          reason: failureReasons.get(`${pos.x},${pos.y},${pos.z}`) || 'Target remains after creative clearing' });
-      }
-    }
-  } else for (const target of clearTargets) {
-    if (abortSignal?.aborted) {
-      stopPathfinder(bot);
-      return { ok: false, errorCode: 'CANCELLED', error: 'Structure edit cancelled.' };
-    }
-    const pos = new Vec3(target.x, target.y, target.z);
-    const blk = bot.blockAt(pos);
-    const blkName = normalizeMinecraftName(blk?.name);
-    if (!blk || !blkName || ['air', 'cave_air', 'void_air', 'water', 'flowing_water', 'lava', 'flowing_lava'].includes(blkName)) {
-      clearSkipped += 1;
-      continue;
-    }
-    if (isUtilityOrStationBlock(blkName) && !authorizedStructureBreak) {
-      clearFailed.push({ x: target.x, y: target.y, z: target.z, reason: `Protected station "${blkName}"` });
-      continue;
-    }
-
-    const perm = checkBlockBreakPermission(bot, blk, config, memoryManager, {
-      authorizedStructureBreak, allowedProtectionNames,
-    });
-    if (!perm.allowed) {
-      clearFailed.push({ x: target.x, y: target.y, z: target.z, reason: perm.reason });
-      continue;
-    }
-
-    if (isCreative(bot)) {
-      try {
-        await reachBuildTarget(bot, pos, { abortSignal, config });
-      } catch (err) {
-        clearFailed.push({ x: target.x, y: target.y, z: target.z, reason: err.message });
-        continue;
-      }
-    } else if (bot.entity.position.distanceTo(pos) > 4.2) {
-      let navTimer = null;
-      try {
-        await Promise.race([
-          bot.pathfinder.goto(new goals.GoalNear(target.x, target.y, target.z, 3)),
-          new Promise((_, reject) => {
-            navTimer = setTimeout(() => reject(new Error('Nav timed out')), 4500);
-          }),
-        ]);
-      } catch (_err) {
-        stopPathfinder(bot);
-      } finally {
-        if (navTimer) clearTimeout(navTimer);
-      }
-    }
-
-    try {
-      if (abortSignal?.aborted) return { ok: false, errorCode: 'CANCELLED', clearedCount };
-      const beforeBlock = { name: blk.name, properties: { ...(blk.getProperties?.() || {}) } };
-      await equipBestToolForBlock(bot, blk);
-      await bot.dig(blk);
-      const afterBlk = bot.blockAt(pos);
-      if (isCreative(bot) && (!afterBlk || normalizeMinecraftName(afterBlk.name) === blkName)) {
-        throw new Error('Server did not confirm creative block removal.');
-      }
-      changes.push({
-        position: { x: pos.x, y: pos.y, z: pos.z },
-        before: beforeBlock,
-        after: { name: afterBlk?.name || 'air', properties: { ...(afterBlk?.getProperties?.() || {}) } },
-      });
-      clearedCount += 1;
-    } catch (err) {
-      clearFailed.push({ x: target.x, y: target.y, z: target.z, reason: err.message });
-    }
+  // 1. Dispatch creative local sweep vs. survival sequential clearing.
+  const clearResult = isCreative(bot)
+    ? await clearStructureTargetsCreative(
+        bot,
+        clearTargets,
+        { config, memoryManager, logger, abortSignal, authorizedStructureBreak, allowedProtectionNames },
+        { isUtilityOrStationBlock, isTerrainDebris, passableReplaceable: PASSABLE_REPLACEABLE }
+      )
+    : await clearStructureTargetsSurvival(
+        bot,
+        clearTargets,
+        { config, memoryManager, abortSignal, authorizedStructureBreak, allowedProtectionNames },
+        { isUtilityOrStationBlock }
+      );
+  if (clearResult.cancelled) {
+    return { ok: false, errorCode: 'CANCELLED', error: 'Structure edit cancelled.', clearedCount: clearResult.clearedCount };
   }
+  const { clearedCount, clearSkipped, clearFailed, changes } = clearResult;
 
   // 2. Filter placement queue & compute needed materials upfront
   const pendingPlacements = [];
@@ -1544,7 +1427,7 @@ async function executeStructureEdits(
     const existing = bot.blockAt(pos);
     if (!existing) { placeFailed.push({ ...target, reason: 'Chunk not loaded; target cannot be verified.' }); continue; }
     const existingName = normalizeMinecraftName(existing.name);
-    const support = checkFixtureSupport(bot, pos, target.block);
+    const support = checkFixtureSupport(bot, pos, target.block, target.properties);
     if (!support.ok && matchesEditTarget(existing, target, bot)) { placeFailed.push({ ...target, reason: support.reason }); continue; }
 
     if (matchesEditTarget(existing, target, bot)) {
@@ -1713,7 +1596,7 @@ async function executeStructureEdits(
       continue;
     }
 
-    const ref = findSolidReference(bot, targetPos, step.half);
+    let ref = findSolidReference(bot, targetPos, step.half);
     if (!ref) {
       placeFailed.push({
         x: step.x,
@@ -1728,33 +1611,15 @@ async function executeStructureEdits(
     const dist = bot.entity.position.distanceTo(targetPos);
     const blockHeight = isDoorBlock(step.block) ? 2 : 1;
     if (isCreative(bot)) {
-      const remainingMs = Math.max(1000, deadline - Date.now());
       try {
-        await reachBuildTarget(bot, targetPos, {
-          ...ref,
-          blockHeight,
-          abortSignal,
-          config,
-          timeoutMs: Math.min(config?.safety?.toolExecutionTimeoutMs || 15000, remainingMs),
-        });
+        const reachedRef = await moveForEditPlacementCreative(bot, targetPos, ref, blockHeight, { abortSignal, config, deadline, step, logger });
+        if (reachedRef) ref = reachedRef;
       } catch (err) {
         placeFailed.push({ ...step, reason: err.message });
         continue;
       }
-    } else if (dist > 3.9 || dist < 1.3 || !clickWithinReach(bot, ref.referenceBlock, ref.faceVector, 3.9)) {
-      let navTimer = null;
-      try {
-        await Promise.race([
-          bot.pathfinder.goto(new goals.GoalNear(step.x, step.y, step.z, 3)),
-          new Promise((_, reject) => {
-            navTimer = setTimeout(() => reject(new Error('Nav timed out')), 4500);
-          }),
-        ]);
-      } catch (_err) {
-        stopPathfinder(bot);
-      } finally {
-        if (navTimer) clearTimeout(navTimer);
-      }
+    } else {
+      await moveForEditPlacementSurvival(bot, step, ref, dist);
     }
 
     const botFeet = bot.entity.position.floored();

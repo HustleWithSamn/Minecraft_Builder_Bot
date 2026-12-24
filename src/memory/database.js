@@ -339,6 +339,17 @@ function initializeSchema(db) {
       PRIMARY KEY(scope, thought_key, version)
     );
 
+    CREATE TABLE IF NOT EXISTS strategy_trials (
+      scope TEXT NOT NULL,
+      owner TEXT NOT NULL,
+      strategy_key TEXT NOT NULL,
+      fingerprint TEXT NOT NULL,
+      task_id TEXT NOT NULL,
+      duration_ms REAL NOT NULL,
+      evidence_json TEXT NOT NULL,
+      PRIMARY KEY(scope, owner, strategy_key, fingerprint, task_id)
+    );
+
     CREATE INDEX IF NOT EXISTS idx_brain_experience_task ON brain_experiences(scope, task_id, id);
     CREATE INDEX IF NOT EXISTS idx_brain_experience_curve ON brain_experiences(scope, scope_index);
     CREATE INDEX IF NOT EXISTS idx_brain_hazards ON brain_action_values(scope, dimension, cell_x, cell_z);

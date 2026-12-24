@@ -183,6 +183,7 @@ export default function App() {
   const tel = state?.telemetry || {};
   const tasks = state?.tasks || {};
   const autonomy = state?.autonomy || { mode: 'off' };
+  const team = state?.team || { mode: 'off', workers: [] };
   const activeTask = tasks.activeTask;
   const usage = state?.usage || {};
   const pos = tel.position;
@@ -299,6 +300,30 @@ export default function App() {
             </button>
           )}
         </div>
+
+        <section className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-3">
+          <div className="flex flex-wrap items-center gap-3 text-sm">
+            <span className="font-semibold">Construction team: {team.mode}</span>
+            <span className="text-slate-400">Shared memory: {team.owner || conn.username} · {team.activeAssignments || 0} assignments</span>
+            <button onClick={() => postAction('/api/control/team/start', null, 'team-start')}
+              disabled={team.mode === 'starting' || team.mode === 'running' || tasks.emergencyStopped || tasks.buildsTerminated || busyAction === 'team-start'}
+              className="rounded-lg bg-emerald-700 px-3 py-1 disabled:opacity-50">Start team</button>
+            <button onClick={() => postAction('/api/control/team/stop', null, 'team-stop')}
+              className="rounded-lg bg-rose-800 px-3 py-1">Stop team</button>
+            <button onClick={() => postAction('/api/control/team/helper', null, 'team-helper')}
+              disabled={team.mode !== 'running' || Boolean(team.activeAssignments)} className="rounded-lg bg-slate-700 px-3 py-1 disabled:opacity-50">Add helper</button>
+            <button onClick={() => postAction('/api/control/team/standby', null, 'team-standby')}
+              disabled={team.mode !== 'running' || Boolean(team.activeAssignments)} className="rounded-lg bg-slate-700 px-3 py-1 disabled:opacity-50">Swap in standby</button>
+          </div>
+          {team.reason && <p className="text-xs text-slate-400">{team.reason}</p>}
+          <div className="flex flex-wrap gap-3 text-xs">
+            {team.workers.map(worker => <span key={worker.username} className="rounded border border-slate-700 p-2">
+              {worker.username} · {worker.role} · {worker.status}{worker.assignmentId ? ' · assigned' : ''}
+              {worker.lastResult?.errorCode ? ` · ${worker.lastResult.errorCode}` : ''}
+            </span>)}
+          </div>
+          <p className="text-xs text-slate-500">Creative construction. Workers must have creative mode on this server. Helpers and standby connect only when selected.</p>
+        </section>
 
         {banner && (
           <div

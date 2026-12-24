@@ -249,7 +249,9 @@ class ToolRegistry {
         }
       }
       if (project && name === 'continue_project' && parsed.value.projectId && parsed.value.projectId !== project.id) {
-        return { ok: false, tool: name, errorCode: 'PROJECT_SWITCH_BLOCKED', error: 'Continue the project selected by this resume request.' };
+        return { ok: false, tool: name, errorCode: 'PROJECT_SWITCH_BLOCKED', projectId: project.id,
+          error: `Continue the selected project with continue_project({projectId:"${project.id}"}). Do not invent another ID or plan.`,
+          nextTool: { name: 'continue_project', arguments: { projectId: project.id } } };
       }
     }
 

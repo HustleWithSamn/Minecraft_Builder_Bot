@@ -5,9 +5,77 @@ const { goals } = require('mineflayer-pathfinder');
 const { normalizeMinecraftName } = require('../utils/validation');
 const { isDeepStrictEqual } = require('node:util');
 
+const { ReachMap } = require('./reach-map');
+
 const states = new WeakMap();
+const reachMaps = new WeakMap();
+const reachBounds = new WeakMap();
+const reachDoors = new WeakMap();
+
+const openableDoor = block => Boolean(block && /_door$/.test(block.name) && block.name !== 'iron_door' &&
+  String(block.getProperties?.().open) === 'false');
+
+/** The world as flight planning sees it: the project's own closed wooden doors can be opened. */
+function doorView(bot) {
+  const doors = reachDoors.get(bot);
+  if (!doors?.size) return bot;
+  const view = Object.create(bot);
+  view.blockAt = position => {
+    const block = bot.blockAt(position);
+    if (!openableDoor(block) || !doors.has(`${Math.floor(position.x)},${Math.floor(position.y)},${Math.floor(position.z)}`)) return block;
+    return { name: 'air', position: block.position, shapes: [], boundingBox: 'empty', getProperties: () => ({}) };
+  };
+  return view;
+}
+
+const bodyCells = position => {
+  const cells = [];
+  for (let x = Math.floor(position.x - 0.3); x <= Math.floor(position.x + 0.3); x++)
+    for (let y = Math.floor(position.y + 0.01); y <= Math.floor(position.y + 1.79); y++)
+      for (let z = Math.floor(position.z - 0.3); z <= Math.floor(position.z + 0.3); z++) cells.push(new Vec3(x, y, z));
+  return cells;
+};
+
+async function openDoorsAt(bot, position, opened, abortSignal) {
+  const doors = reachDoors.get(bot);
+  if (!doors?.size || typeof bot.activateBlock !== 'function') return;
+  for (const cell of bodyCells(position)) {
+    const block = bot.blockAt(cell);
+    if (!openableDoor(block) || !doors.has(`${cell.x},${cell.y},${cell.z}`)) continue;
+    await bot.activateBlock(block);
+    for (let waited = 0; waited < 1000 && openableDoor(bot.blockAt(cell)) && !abortSignal?.aborted; waited += 50) await pause(50, abortSignal);
+    opened.push(cell);
+  }
+}
+
+// Put doors back the way they were found, except one the bot is standing in.
+async function closeDoors(bot, opened, abortSignal) {
+  const state = stateFor(bot);
+  const pending = [...(state.openDoors || []), ...opened], keep = [];
+  const occupied = new Set(bodyCells(bot.entity.position).map(c => `${c.x},${c.z}`));
+  const done = new Set();
+  for (const cell of pending) {
+    // Both halves of a door share x/z; one interaction toggles both.
+    const column = `${cell.x},${cell.z}`;
+    if (done.has(column)) continue;
+    const block = bot.blockAt(cell);
+    if (!block || !/_door$/.test(block.name) || String(block.getProperties?.().open) !== 'true') continue;
+    if (occupied.has(column) || abortSignal?.aborted || cell.distanceTo(bot.entity.position) > 4.5) { keep.push(cell); continue; }
+    done.add(column);
+    try {
+      await bot.activateBlock(block);
+      for (let waited = 0; waited < 1000 && String(bot.blockAt(cell)?.getProperties?.().open) === 'true' && !abortSignal?.aborted; waited += 50) {
+        await pause(50, abortSignal);
+      }
+      if (String(bot.blockAt(cell)?.getProperties?.().open) === 'true') keep.push(cell);
+    } catch (_err) { keep.push(cell); }
+  }
+  state.openDoors = keep;
+}
+const REACH_MAP_TTL_MS = 20000;
 const error = (code, message) => Object.assign(new Error(message), { code });
-const isCreative = bot => bot?.game?.gameMode === 'creative' || bot?.game?.gameMode === 1;
+const { gameModeFor } = require('./runtime-context');
+const isCreative = bot => gameModeFor(bot) === 'creative';
 const itemIdentity = item => item ? { name: item.name, type: item.type, metadata: item.metadata, nbt: structuredClone(item.nbt || null), components: structuredClone(item.components || []), removedComponents: structuredClone(item.removedComponents || []) } : null;
 
 function stateFor(bot) {
@@ -76,13 +144,15 @@ function discardBuildItem(bot) {
 }
 function ensureBuildItem(bot, name, options = {}) {
   const previous = inventoryQueues.get(bot) || Promise.resolve();
-  const pending = previous.then(() => supplyItem(bot, name, options));
+  const requireCreative = options.requireCreative ?? isCreative(bot);
+  const pending = previous.then(() => supplyItem(bot, name, { ...options, requireCreative }));
   inventoryQueues.set(bot, pending.catch(() => {}));
   return pending;
 }
 
-async function supplyItem(bot, name, { abortSignal, retain = false, count = 1, components = null } = {}) {
+async function supplyItem(bot, name, { abortSignal, retain = false, count = 1, components = null, requireCreative = false } = {}) {
   if (abortSignal?.aborted) throw error('CANCELLED', 'Build cancelled.');
+  if (requireCreative && !isCreative(bot)) return null;
   name = normalizeMinecraftName(name);
   if(components)components=require('./creative-components').encode(bot,components);
   const existing = bot.inventory?.items?.().find(item => item.name === name && item.count > 0 && (!components || require('./creative-components').equal(bot,item.components,components)));
@@ -163,6 +233,7 @@ async function supplyItem(bot, name, { abortSignal, retain = false, count = 1, c
 
 // Check the entire player volume, including partial collision shapes and unloaded chunks.
 function clearBody(bot, position) {
+  if (bot._teamBuildPositionAllowed && !bot._teamBuildPositionAllowed(position)) return false;
   const minY = bot.game?.minY ?? -64, maxY = minY + (bot.game?.height ?? 384);
   if (position.y < minY || position.y + 1.8 > maxY) return false;
   const min = position.offset(-0.3, 0.01, -0.3), max = position.offset(0.3, 1.79, 0.3);
@@ -259,7 +330,14 @@ function flightRoute(bot, target, { deadlineAt = Infinity, abortSignal } = {}) {
   };
   push({ p: start, g: 0, f: heuristic(start), parent: null });
   const visited = new Map([[key(start), 0]]);
-  for (let count = 0; open.length && count < 8000; count++) {
+  const clearCache = new Map();
+  const isClear = p => {
+    const k = key(p);
+    let value = clearCache.get(k);
+    if (value === undefined) { value = clearBody(bot, p); clearCache.set(k, value); }
+    return value;
+  };
+  for (let count = 0; open.length && count < 40000; count++) {
     if ((count & 15) === 0) checkBudget();
     const node = pop();
     if(node.g>visited.get(key(node.p)))continue;
@@ -269,7 +347,8 @@ function flightRoute(bot, target, { deadlineAt = Infinity, abortSignal } = {}) {
     }
     for (const [x, y, z] of [[1, 0, 0], [-1, 0, 0], [0, 0.5, 0], [0, -0.5, 0], [0, 0, 1], [0, 0, -1]]) {
       const p = node.p.offset(x, y, z), g = node.g + Math.abs(x)+Math.abs(y)+Math.abs(z);
-      if (g > from.distanceTo(target) + 48 || (visited.get(key(p)) ?? Infinity) <= g || !clearSegment(bot, node.p, p)) continue;
+      if (g > from.distanceTo(target) + 96 || (visited.get(key(p)) ?? Infinity) <= g || !isClear(p) ||
+        !clearBody(bot, node.p.offset(x / 2, y / 2, z / 2))) continue;
       visited.set(key(p), g);
       push({ p, g, f: g + heuristic(p), parent: node });
     }
@@ -369,15 +448,27 @@ function canReachBlock(bot, target) {
   return Boolean(bot.entity?.position) && canHitAnyPoint(bot, bot.entity.position, exposedHitPoints(bot, target), target);
 }
 
-async function flyTo(bot, target, { abortSignal, timeoutMs = 15000, maxDistance = 150 } = {}) {
+async function flyTo(bot, target, { abortSignal, timeoutMs = 15000, maxDistance = 150, route: knownRoute = null } = {}) {
   if (!isCreative(bot) || !bot.creative?.startFlying) throw error('CREATIVE_REQUIRED', 'Flight requires server-confirmed creative mode.');
   if (!bot.entity || ![target.x, target.y, target.z].every(Number.isFinite)) throw error('INVALID_FLIGHT_TARGET', 'Flight requires a spawned bot and finite coordinates.');
   if (bot.entity.position.distanceTo(target) > maxDistance) throw error('FLIGHT_TOO_FAR', 'Flight exceeds the configured navigation distance.');
   if (abortSignal?.aborted) throw error('CANCELLED', 'Flight cancelled.');
   // Route search is part of the deadline. Previously its synchronous 8000-node
   // search happened before the timeout even began, stalling the bot's loop.
+  const startPos = bot.entity.position.clone();
   const deadline = Date.now() + timeoutMs;
-  const route = flightRoute(bot, target, { deadlineAt: Math.min(deadline, Date.now() + 500), abortSignal });
+  let route = knownRoute;
+  if (!route) {
+    try { route = flightRoute(bot, target, { deadlineAt: Math.min(deadline, Date.now() + 1500), abortSignal }); }
+    catch (err) {
+      // The direct search cannot pass a closed door or finish a long way round; the flood map can.
+      const map = ['FLIGHT_BLOCKED', 'FLIGHT_TIMEOUT'].includes(err.code) ? currentReachMap(bot, target, { deadlineAt: deadline, abortSignal }) : null;
+      const node = map ? map.index(target) : -1;
+      if (node < 0 || map.dist[node] < 0 || map.point(node).distanceTo(target) > 0.75) throw err;
+      route = [...map.route(node, startPos), target];
+    }
+  }
+  const openedDoors = [];
   const state = stateFor(bot), dimension = bot.game?.dimension;
   let forcedMoves = 0;
   const onForcedMove = () => { forcedMoves += 1; };
@@ -402,21 +493,29 @@ async function flyTo(bot, target, { abortSignal, timeoutMs = 15000, maxDistance 
         if (forcedMoves >= 4 || stagnantSteps >= 20) {
           throw error('FLIGHT_BLOCKED', 'Creative flight path was blocked or corrected by the server.');
         }
-        const next = norm <= 0.5 ? point.clone() : from.plus(delta.scaled(0.5 / norm));
+        const next = norm <= 0.6 ? point.clone() : from.plus(delta.scaled(0.6 / norm));
+        await openDoorsAt(bot, from.plus(next.minus(from).scaled(0.5)), openedDoors, abortSignal);
+        await openDoorsAt(bot, next, openedDoors, abortSignal);
         if (!clearBody(bot, next) || (clearBody(bot, from) && !clearSegment(bot, from, next))) throw error('FLIGHT_BLOCKED', 'Flight path became blocked or unloaded.');
-        // Short-step position control with collision/cancellation checks at ~11.9 blocks/s vanilla-safe creative cruise speed.
+        // Short-step position control with collision/cancellation checks at ~15.8 blocks/s creative cruise speed.
         bot.creative.startFlying();
         bot.entity.velocity = new Vec3(0, 0, 0); bot.entity.position = next;
-        await pause(42, abortSignal);
+        await pause(38, abortSignal);
+        // Close doors behind the bot as soon as it steps clear, before flying >4.5 blocks away.
+        if (openedDoors.length || state.openDoors?.length) {
+          await closeDoors(bot, openedDoors.splice(0), abortSignal);
+        }
       }
     }
-    await pause(bot?._client ? 150 : 100, abortSignal);
+    const movedDist = startPos.distanceTo(target);
+    await pause(bot?._client ? (movedDist <= 2 ? 50 : 75) : 50, abortSignal);
     if (abortSignal?.aborted) throw error('CANCELLED', 'Flight cancelled.');
     if (!isCreative(bot)) throw error('GAME_MODE_CHANGED', 'Creative mode ended during flight.');
     if (bot.entity.position.distanceTo(target) > 0.75) throw error('FLIGHT_NOT_VERIFIED', 'Server corrected the flight position.');
   } finally {
     bot.removeListener?.('forcedMove', onForcedMove);
     if (bot.entity) bot.entity.velocity = new Vec3(0, 0, 0);
+    if (bot.entity && (openedDoors.length || state.openDoors?.length)) await closeDoors(bot, openedDoors, abortSignal);
     // Hover in creative so cancellation/build completion does not drop the bot from a roof.
     if (!isCreative(bot)) {
       bot.creative.stopFlying();
@@ -488,6 +587,46 @@ async function flyNear(bot, target, { range = 1.5, abortSignal, timeoutMs = 1500
 
 const DEFAULT_PLACEMENT_REACH = 3.9;
 
+/** Volume the reach map covers, and which of the project's doors flight may open. */
+function setReachBounds(bot, bounds, { doors = null } = {}) {
+  reachBounds.set(bot, bounds);
+  if (doors) reachDoors.set(bot, doors);
+  else reachDoors.delete(bot);
+}
+function invalidateReachMap(bot) { reachMaps.delete(bot); }
+
+/** Cached flood of the free space around the active build, or null if unavailable. */
+function currentReachMap(bot, target = null, { deadlineAt = Infinity, abortSignal = null } = {}) {
+  const bounds = reachBounds.get(bot);
+  if (!bounds || !isCreative(bot) || !bot.world?.raycast || !bot.creative?.startFlying || !bot.entity?.position) return null;
+  if (target && (target.x < bounds.minX || target.x > bounds.maxX || target.y < bounds.minY || target.y > bounds.maxY ||
+      target.z < bounds.minZ || target.z > bounds.maxZ)) return null;
+  const boundsKey = JSON.stringify(bounds), allowed = bot._teamBuildPositionAllowed || null;
+  const cached = reachMaps.get(bot);
+  if (cached && cached.boundsKey === boundsKey && cached.allowed === allowed &&
+      Date.now() - cached.builtAt < REACH_MAP_TTL_MS &&
+      // A map flooded from here stays valid even when "here" is between grid nodes;
+      // without this it would be rebuilt once for every pending cell.
+      (bot.entity.position.distanceTo(cached.origin) < 0.25 || cached.contains(bot.entity.position))) return cached;
+  let map;
+  try { map = new ReachMap(doorView(bot), bounds, { clearBody, clearSegment }).flood(bot.entity.position, { deadlineAt, abortSignal }); }
+  catch (err) { if (err.code === 'CANCELLED' || err.code === 'FLIGHT_TIMEOUT') throw err; return null; }
+  map.boundsKey = boundsKey;
+  map.origin = bot.entity.position.clone();
+  map.allowed = allowed;
+  reachMaps.set(bot, map);
+  return map;
+}
+
+/** Same visibility rule reachBuildTarget applies, for a hypothetical position. */
+function canStandReach(bot, position, target, { referenceBlock, faceVector, delta, placementGoal = null, config = null, blockHeight = 1 } = {}) {
+  const requireNoOverlap = Boolean(referenceBlock && faceVector);
+  return canHitAnyPoint(bot, position, exposedHitPoints(bot, target, { referenceBlock, faceVector, delta }), target, {
+    requireNoOverlap, blockHeight, placementGoal,
+    maxReach: requireNoOverlap ? (config?.safety?.placementReach ?? DEFAULT_PLACEMENT_REACH) : 4.2,
+  });
+}
+
 function canReachPlacement(bot, target, { referenceBlock, faceVector, blockHeight = 1, config = null } = {}) {
   if (!bot?.entity?.position) return false;
   const maxReach = config?.safety?.placementReach ?? DEFAULT_PLACEMENT_REACH;
@@ -509,7 +648,8 @@ async function walkToPlacement(bot, goal, reachable, { abortSignal, deadlineAt, 
   let path;
   for(const value of preview){path=value.result;if(abortSignal?.aborted)throw error('CANCELLED','Build access walk cancelled.');if(path.status!=='partial')break;}
   const doorUse=action=>action.useOne===true&&/_door$/.test(bot.blockAt(new Vec3(action.x,action.y,action.z))?.name||'')&&bot.blockAt(new Vec3(action.x,action.y,action.z))?.name!=='iron_door';
-  if(path?.status!=='success'||path.path.some(node=>node.toBreak?.length||node.toPlace?.some(action=>!doorUse(action))))return false;
+  if(path?.status!=='success'||path.path.some(node=>node.toBreak?.length||node.toPlace?.some(action=>!doorUse(action))||
+    bot._teamBuildPositionAllowed&&!bot._teamBuildPositionAllowed(new Vec3(node.x+0.5,node.y,node.z+0.5))))return false;
   const duration=Math.min(timeoutMs,Math.max(2500,path.path.length*550+1500),Number.isFinite(deadlineAt)?deadlineAt-Date.now():Infinity);
   if(duration<500)return false;
   logger?.info?.(`Build access: walking a verified ${path.path.length}-step route to the placement face; no digging or scaffolding.`);
@@ -546,7 +686,7 @@ async function walkToPlacement(bot, goal, reachable, { abortSignal, deadlineAt, 
   }
 }
 
-async function reachBuildTarget(bot, target, { referenceBlock, faceVector, delta, abortSignal, config, timeoutMs = null, blockHeight = 1, maxReach = null, placementGoal = null, deadlineAt = null, walkingTimeoutMs = 0, logger = null } = {}) {
+async function reachBuildTarget(bot, target, { referenceBlock, faceVector, delta, abortSignal, config, timeoutMs = null, blockHeight = 1, maxReach = null, placementGoal = null, deadlineAt = null, walkingTimeoutMs = 0, logger = null, standScore = null } = {}) {
   const maxBudgetMs = Number.isFinite(timeoutMs) ? timeoutMs : (config?.safety?.toolExecutionTimeoutMs || 15000);
   const overallDeadline = Math.min(Date.now() + maxBudgetMs, Number.isFinite(deadlineAt) ? deadlineAt : Infinity);
   if(abortSignal?.aborted)throw error('CANCELLED','Build navigation cancelled.');
@@ -555,6 +695,38 @@ async function reachBuildTarget(bot, target, { referenceBlock, faceVector, delta
   const effectiveReach = maxReach ?? (requireNoOverlap ? (config?.safety?.placementReach ?? DEFAULT_PLACEMENT_REACH) : 4.2);
   const reachable = position => canHitAnyPoint(bot, position, hitPoints, target, { requireNoOverlap, blockHeight, maxReach: effectiveReach, placementGoal });
   if (reachable(bot.entity.position)) return;
+  // Route from the flood map first. It already knows which positions connect to
+  // the bot, so no time is spent searching toward sealed ones.
+  let mapSaysSealed = false;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (Date.now() >= overallDeadline) throw error('FLIGHT_TIMEOUT', 'Build navigation exceeded its time budget.');
+    const map = currentReachMap(bot, target, { deadlineAt: overallDeadline, abortSignal });
+    if (!map) break;
+    const stand = map.findStand(target, reachable, { score: standScore });
+    if (!stand) { mapSaysSealed = true; break; }
+    const from = bot.entity.position.clone();
+    const remainingMs = overallDeadline - Date.now();
+    if (remainingMs <= 0) throw error('FLIGHT_TIMEOUT', 'Build navigation exceeded its time budget.');
+    try {
+      await flyTo(bot, stand.position, { abortSignal, route: map.route(stand.index, from),
+        timeoutMs: Math.min(remainingMs, Math.max(4000, Math.min(30000, stand.pathLength * 80 + 3000))),
+        maxDistance: config?.safety?.maxNavigationDistance || 150 });
+      if (reachable(bot.entity.position)) {
+        bot._lastBuildStand = { target: target.clone(), position: stand.position, pathLength: stand.pathLength };
+        return;
+      }
+    } catch (err) {
+      if (!['FLIGHT_BLOCKED', 'FLIGHT_TIMEOUT', 'FLIGHT_NOT_VERIFIED'].includes(err.code)) throw err;
+    }
+    invalidateReachMap(bot); // The world moved under the map; rebuild once.
+  }
+  // Inside furnished rooms, first use a verified existing walking route. A
+  // failed global flight search must not consume the entire per-cell budget
+  // before a door/stair route is considered.
+  if(walkingTimeoutMs>0&&placementGoal&&bot.pathfinder?.getPathFromTo&&
+      Date.now()<overallDeadline&&await walkToPlacement(bot,placementGoal,reachable,
+        {abortSignal,deadlineAt:overallDeadline,timeoutMs:Math.min(walkingTimeoutMs,overallDeadline-Date.now()),logger}))return;
+  const flightDeadline=overallDeadline;
   const hitCenter = hitPoints[0]?.hit || target.offset(0.5, 0.5, 0.5);
   const offsets = [
     [0, 1, 0], // Hover directly above a floor gap without overlapping its target.
@@ -571,8 +743,10 @@ async function reachBuildTarget(bot, target, { referenceBlock, faceVector, delta
   ];
   const seen = new Set();
   const candidates = [];
-  for (const [x, y, z] of offsets) {
-    if(Date.now()>=overallDeadline)throw error('FLIGHT_TIMEOUT','Build access survey exceeded its time budget.');
+  // Every flight candidate is pointless when the flood cannot reach any of them;
+  // only a walking route (which may open a door) can still help.
+  for (const [x, y, z] of mapSaysSealed ? [] : offsets) {
+    if(Date.now()>=flightDeadline)throw error('FLIGHT_TIMEOUT','Build access survey exceeded its time budget.');
     const p = target.offset(x + 0.5, y, z + 0.5);
     const k = `${p.x},${p.y},${p.z}`;
     if (seen.has(k)) continue;
@@ -592,7 +766,7 @@ async function reachBuildTarget(bot, target, { referenceBlock, faceVector, delta
   }
   let failure;
   for (const p of candidates) {
-    const remainingMs = overallDeadline - Date.now();
+    const remainingMs = flightDeadline - Date.now();
     if (remainingMs <= 300) break;
     const candidateTimeoutMs = Math.min(remainingMs, Math.max(6000, Math.ceil(bot.entity.position.distanceTo(p) * 350) + 4000));
     try {
@@ -602,9 +776,6 @@ async function reachBuildTarget(bot, target, { referenceBlock, faceVector, delta
       if (!['FLIGHT_BLOCKED', 'FLIGHT_TIMEOUT', 'FLIGHT_NOT_VERIFIED'].includes(err.code)) throw err;
       failure = err;
     }
-  }
-  if(walkingTimeoutMs>0&&placementGoal&&!abortSignal?.aborted&&(!deadlineAt||Date.now()<deadlineAt)){
-    if(await walkToPlacement(bot,placementGoal,reachable,{abortSignal,deadlineAt,timeoutMs:walkingTimeoutMs,logger}))return;
   }
   if (!(walkingTimeoutMs > 0 && placementGoal) && typeof bot.pathfinder?.goto === 'function' && !abortSignal?.aborted && (overallDeadline - Date.now()) > 800) {
     const navBudgetMs = Math.min(4500, Math.max(800, overallDeadline - Date.now() - 100));
@@ -625,6 +796,7 @@ async function reachBuildTarget(bot, target, { referenceBlock, faceVector, delta
       return;
     }
   }
+  if (Date.now() >= overallDeadline) throw error('FLIGHT_TIMEOUT', 'Build navigation exceeded its time budget.');
   throw failure || error('BUILD_UNREACHABLE', 'No loaded creative flight position within reach.');
 }
 
@@ -662,4 +834,4 @@ async function throttleCreativeAction(bot, config, lastActionAt = 0, abortSignal
   return Date.now();
 }
 
-module.exports = { isCreative, capabilities, ensureBuildItem, discardBuildItem, prepareCreativeBreak, clearBody, flightRoute, flyTo, flyNear, reachBuildTarget, canReachPlacement, canReachBlock, startCreativeHover, listExposedNeighbors, throttleCreativeAction };
+module.exports = { doorView, setReachBounds, invalidateReachMap, currentReachMap, canStandReach, isCreative, capabilities, ensureBuildItem, discardBuildItem, prepareCreativeBreak, clearBody, flightRoute, flyTo, flyNear, reachBuildTarget, canReachPlacement, canReachBlock, startCreativeHover, listExposedNeighbors, throttleCreativeAction };

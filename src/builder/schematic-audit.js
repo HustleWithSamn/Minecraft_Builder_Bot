@@ -7,7 +7,7 @@ const MANUAL = new Set(['water', 'lava', 'bubble_column', 'kelp', 'kelp_plant', 
 // These families have placement-contract regression coverage. This is explicitly
 // not a claim that a remote server or a complete redstone machine was tested.
 function contractFamily(name) {
-  if (['smooth_stone', 'stone', 'glass', 'soul_sand', 'bookshelf','enchanting_table','deepslate_tiles','crafting_table','glowstone'].includes(name)||/_(planks|wool)$/.test(name)) return 'solid';
+  if (['smooth_stone', 'stone', 'glass', 'soul_sand', 'bookshelf','enchanting_table','deepslate_tiles','cracked_deepslate_tiles','crafting_table','glowstone','grass_block','andesite','polished_andesite','cobblestone','stone_bricks'].includes(name)||/_(planks|wool|concrete)$/.test(name)) return 'solid';
   if (name === 'hopper') return 'hopper';
   if (['chest', 'trapped_chest'].includes(name)) return 'paired-chest';
   if (['campfire', 'soul_campfire'].includes(name)) return 'campfire';
@@ -19,15 +19,22 @@ function contractFamily(name) {
   if (name.endsWith('_bed')) return 'bed';
   if (name.endsWith('_trapdoor')) return 'trapdoor';
   if (name.endsWith('_door')) return 'door';
-  if (/(?:_log|_wood|_stem|_hyphae|_pillar)$/.test(name)||name==='iron_chain') return 'axis';
+  if (/(?:_log|_wood|_stem|_hyphae|_pillar)$/.test(name)||['iron_chain','hay_block'].includes(name)) return 'axis';
   if (['lantern','soul_lantern'].includes(name)) return 'lantern';
   if (name.endsWith('_fence')) return 'fence';
   if (name.endsWith('_hanging_sign')) return 'hanging-sign';
   if (name.endsWith('_banner')) return 'banner';
   if (name.endsWith('_carpet')||name.endsWith('_coral_fan')||['brewing_stand','ladder'].includes(name)) return 'fixture';
-  if (['barrel','ender_chest','chiseled_bookshelf'].includes(name)) return 'directional';
+  if (['barrel','ender_chest','chiseled_bookshelf','stonecutter','lectern','furnace','smoker','blast_furnace','anvil','chipped_anvil','damaged_anvil'].includes(name)) return 'directional';
+  if (name === 'flower_pot') return 'fixture';
+  if (name.endsWith('_button') || name === 'grindstone' || name === 'lever') return 'attached-fixture';
+  if (name === 'candle' || name.endsWith('_candle')) return 'candle';
   if (name==='composter') return 'empty-composter';
-  if (name==='nether_wart') return 'crop-growth';
+  if (['nether_wart','wheat','carrots','potatoes','beetroots','sweet_berry_bush'].includes(name)) return 'crop-growth';
+  if (['farmland','dirt_path'].includes(name)) return 'soil-config';
+  if (name === 'iron_bars' || name.endsWith('_glass_pane')) return 'pane';
+  if (name.endsWith('_leaves')) return 'leaves';
+  if (['cake','cobweb','short_grass','fern','azure_bluet','allium','lily_of_the_valley'].includes(name)) return 'fixture';
   if (name.startsWith('potted_')||['water_cauldron','lava_cauldron','powder_snow_cauldron'].includes(name)) return 'composite';
   if (name.endsWith('_copper_golem_statue')||name==='copper_golem_statue') return 'statue';
   return null;

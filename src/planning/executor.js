@@ -37,6 +37,7 @@ function summarizeToolResult(result) {
     'outcome',
     'ate',
     'hunted',
+    'recoveryDiagnostic',
   ];
   const out = {};
   for (const k of pickKeys) {
@@ -431,11 +432,35 @@ class TaskExecutor {
         const unresolvedFailures = unresolvedToolFailures(cycleResult.executedTools);
         const setupHandoff = unresolvedFailures.find(entry => ['SCHEMATIC_SETUP_REQUIRED','SCHEMATIC_FUNCTION_TEST_REQUIRED'].includes(entry.result?.errorCode));
         if (setupHandoff) {
+          if (setupHandoff.result.setup) task.progress.schematicSetup = setupHandoff.result.setup;
+          // When resuming an existing project and continue_project finishes the last
+          // structural blocks, seamlessly transition into local setup_schematic instead
+          // of forcing the operator to invoke /resume a second time.
+          const setupProjectId = setupHandoff.result.projectId || task.progress?.projectId;
+          const canAutoHandoff =
+            setupHandoff.name === 'continue_project' &&
+            setupHandoff.result?.errorCode === 'SCHEMATIC_SETUP_REQUIRED' &&
+            task.progress?.resumeExistingProject &&
+            setupProjectId &&
+            typeof this.planner?.toolCaller?.registry?.has === 'function' &&
+            this.planner.toolCaller.registry.has('setup_schematic');
+          if (canAutoHandoff) {
+            task.progress.localProjectPending = false;
+            task.progress.localSchematicSetup = {
+              projectId: setupProjectId,
+              phase: 'all',
+              maxActions: 4,
+              ...(task.progress?.setupRepairAuthorized ? { repair: true } : {}),
+            };
+            task.plan = [{ index: 0, title: 'Continue saved schematic fluid and entity setup', type: 'build', status: 'in_progress' }];
+            task.currentStep = 0;
+            emitState();
+            continue;
+          }
           task.status = 'paused';
           task.errorCode = setupHandoff.result.errorCode;
           task.errorMessage = setupHandoff.result.error;
           task.progress.pauseKind = 'manual';
-          if (setupHandoff.result.setup) task.progress.schematicSetup = setupHandoff.result.setup;
           emitState();
           return task;
         }
@@ -446,7 +471,8 @@ class TaskExecutor {
             retryCounts,
           });
           if (analysis.errorCode) {
-            retryCounts[analysis.errorCode] = (retryCounts[analysis.errorCode] || 0) + 1;
+            const retryKey = analysis.retryKey || analysis.errorCode;
+            retryCounts[retryKey] = (retryCounts[retryKey] || 0) + 1;
           }
 
           if (!analysis.recoverable) {

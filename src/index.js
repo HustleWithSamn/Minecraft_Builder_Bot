@@ -20,6 +20,7 @@ const { ChatHandler } = require('./chat/chat-handler');
 const { DashboardServer } = require('./server/dashboard-server');
 const { TerminalPrompt } = require('./cli/terminal-prompt');
 const { AutonomyDirector } = require('./autonomy/director');
+const { TeamCoordinator } = require('./team/coordinator');
 
 /**
  * Assemble and run the Autonomous AI Minecraft Player runtime.
@@ -175,6 +176,12 @@ async function createApplication(customConfig = null) {
     config, memoryManager, taskManager, connectionManager, experienceBrain,
     apiClient: openrouter, logger: logger.childModule('autonomy'),
   });
+  const teamCoordinator = new TeamCoordinator({
+    config, memoryManager, taskManager, connectionManager, autonomyDirector,
+    logger: logger.childModule('team'),
+  });
+  taskManager.teamCoordinator = teamCoordinator;
+  memoryManager.teamCoordinator = teamCoordinator;
 
   chatHandler = new ChatHandler({
     config,
@@ -206,6 +213,10 @@ async function createApplication(customConfig = null) {
     chatHandler.attachToBot(bot);
     // Only auto-resume interrupted tasks on mid-session server reconnects (not fresh npm start)
     if (isReconnect && config.minecraft.resumeTasksOnReconnect) {
+      if(teamCoordinator.needsRestart){
+        logger.warn('Reconnected. Team construction remains paused; run /team start, then /resume <projectId>.');
+        return;
+      }
       const resumed = taskManager.resumePersistedTasks({ includeManual: false });
       if (resumed.length > 0) {
         logger.info(`Reconnected! Resuming ${resumed.length} unfinished task(s).`);
@@ -304,6 +315,7 @@ async function createApplication(customConfig = null) {
     connectionManager,
     chatHandler,
     dashboardServer,
+    teamCoordinator,
     terminalPrompt: null,
     async start() {
       if (dashboardServer) {
@@ -358,6 +370,7 @@ async function createApplication(customConfig = null) {
         terminalPrompt.stop();
       }
       taskManager.cancelAllTasks('Application shutting down');
+      await teamCoordinator.close();
       autonomyDirector.close();
       experienceBrain.close();
       connectionManager.disconnect();

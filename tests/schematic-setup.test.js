@@ -395,7 +395,11 @@ test('verified staged geometry hands off setup without treating planned lava as 
   assert.equal(result.structureComplete,true);assert.equal(result.remainingBlocks,0);
   f.world.delete('(5, 65, 5)');
   result=await runComponent(f.bot,component,{config:f.config,memoryManager:f.memory});
-  assert.equal(result.errorCode,'BUILD_AREA_HAZARD','incomplete geometry keeps the normal hazard checks');
+  assert.notEqual(result.errorCode,'BUILD_AREA_HAZARD','planned lava remains source-authorized during a partial resume');
+  assert.equal(result.complete,false);assert.ok(result.remainingBlocks>0);
+  f.world.set('(4, 65, 0)',{name:'lava',props:{level:0}});
+  result=await runComponent(f.bot,component,{config:f.config,memoryManager:f.memory});
+  assert.equal(result.errorCode,'BUILD_AREA_HAZARD','unplanned lava beside the source still blocks a partial resume');
 });
 
 test('spawn access opens only a saved roof and restores it after verified spawn',async t=>{

@@ -386,7 +386,7 @@ function createMovementTools({ config, memoryManager }) {
             minimum: 0,
             maximum: 8,
             default: 1.5,
-            description: 'Arrival tolerance radius in blocks.',
+            description: 'Arrival tolerance radius in blocks (0 to 8, max 8).',
           },
         },
         required: ['x', 'y', 'z'],
@@ -404,9 +404,38 @@ function createMovementTools({ config, memoryManager }) {
           : new goals.GoalNear(x, y, z, range);
 
         if (isCreative(bot)) {
+          const deadline = Date.now() + (config.safety.toolExecutionTimeoutMs || 30000);
+          let hops = 0;
+          while (!bot.blockAt(target) && hops < 10 && Date.now() + 1000 < deadline) {
+            if (abortSignal?.aborted) throw Object.assign(new Error('Movement cancelled.'), { code: 'CANCELLED' });
+            const from = bot.entity.position.clone();
+            const totalDist = from.distanceTo(target);
+            if (totalDist < 4) break;
+            const dir = target.minus(from).scaled(1 / totalDist);
+            let waypoint = null;
+            for (const cruiseY of [Math.max(from.y, target.y, 100), Math.max(from.y, target.y), from.y]) {
+              for (let d = Math.min(totalDist - 2, 48); d >= 6; d -= 4) {
+                const candidate = new Vec3(from.x + dir.x * d, cruiseY, from.z + dir.z * d);
+                if (bot.blockAt(candidate) && require('../bot/creative').clearBody(bot, candidate)) {
+                  waypoint = candidate;
+                  break;
+                }
+              }
+              if (waypoint) break;
+            }
+            if (!waypoint) break;
+            hops++;
+            await moveCreativeSafely(bot, waypoint, {
+              range: 2,
+              timeoutMs: Math.max(2000, Math.min(10000, deadline - Date.now())),
+              abortSignal,
+              maxDistance: config.safety.maxNavigationDistance,
+            });
+            await new Promise(resolve => setTimeout(resolve, 400));
+          }
           await moveCreativeSafely(bot, target, {
             range,
-            timeoutMs: config.safety.toolExecutionTimeoutMs,
+            timeoutMs: Math.max(2000, deadline - Date.now()),
             abortSignal,
             maxDistance: config.safety.maxNavigationDistance,
           });

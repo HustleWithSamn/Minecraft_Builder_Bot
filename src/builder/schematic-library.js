@@ -300,4 +300,20 @@ function parseProperties(state) {
   return body ? Object.fromEntries(body.split(',').map(pair => pair.split('='))) : {};
 }
 
-module.exports = { LIBRARY, loadSchematic, matchesBlock, parseProperties, AIR };
+// Keep exact source matching for audits. Construction can accept hydration of
+// originally dry farmland, while retaining the difference as explicit evidence.
+function naturalEnvironmentDifferences(actual, expected) {
+  if(actual?.name!=='farmland'||expected.block!=='farmland')return [];
+  const props=expected.properties||parseProperties(expected.rawBlockState);
+  const value=actual.getProperties?.().moisture;
+  if(String(props.moisture)!=='0'||!/^([1-7])$/.test(String(value)))return [];
+  return [{property:'moisture',source:props.moisture,actual:value,reason:'Natural hydration of source farmland'}];
+}
+
+function matchesConstructionBlock(actual, expected, options = {}) {
+  if(!naturalEnvironmentDifferences(actual,expected).length)return matchesBlock(actual,expected,options);
+  const properties=Object.fromEntries(Object.entries(expected.properties||parseProperties(expected.rawBlockState)).filter(([key])=>key!=='moisture'));
+  return matchesBlock(actual,{...expected,properties},options);
+}
+
+module.exports = { LIBRARY, loadSchematic, matchesBlock, matchesConstructionBlock, naturalEnvironmentDifferences, parseProperties, AIR };

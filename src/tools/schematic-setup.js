@@ -2,7 +2,7 @@
 const {Vec3}=require('vec3');
 const {projectsFor}=require('../memory/build-projects');
 const {ownedZone}=require('../memory/project-state');
-const {matchesBlock}=require('../builder/schematic-library');
+const {matchesConstructionBlock:matchesBlock}=require('../builder/schematic-library');
 const {setupSummary}=require('../builder/staged-schematic');
 const {isCreative,ensureBuildItem,reachBuildTarget,clearBody,flyTo,flyNear}=require('../bot/creative');
 const {findReferenceCandidates,BlueprintEngine}=require('../planning/blueprint-engine');
@@ -19,8 +19,8 @@ const identity=e=>e.uuid||null;
 function createSchematicSetupTools({config,memoryManager,logger}){
   const projects=projectsFor(memoryManager,config);
   return [{name:'setup_schematic',category:'building',timeoutMs:120000,
-    description:'Continue saved creative schematic setup with source buckets and spawn eggs. repair:true also applies native name tags/persistence, archives export-only configuration and reconciles flowing-water snapshots. Replacing a recorded missing mob requires an explicit repair instruction in the terminal task; a fresh local visit and an empty pod are mandatory. Names require live metadata acknowledgement. Does not replay arbitrary NBT or certify farm production. Batches resume locally.',
-    parameters:{type:'object',additionalProperties:false,properties:{projectId:{type:'string'},phase:{type:'string',enum:['all','fluids','entities','verify'],default:'all'},maxActions:{type:'integer',minimum:1,maximum:8,default:4},repair:{type:'boolean',default:false}}},
+    description:'Continue saved creative schematic setup. phase:configuration verifies source lectern books, brewing bottle slots and crop maturity with bounded native interactions; phase:decorations places and verifies paintings, item frames and armor stands against their saved supports; no mobs are spawned in either phase. Missing source book/potion contents use documented blank books/plain bottles, preserving existing items. all includes configuration, fluids, supported entities and decorations. repair:true also handles named mob persistence and flow review. Does not replay arbitrary NBT or certify farm production.',
+    parameters:{type:'object',additionalProperties:false,properties:{projectId:{type:'string'},phase:{type:'string',enum:['all','fluids','entities','configuration','decorations','verify'],default:'all'},maxActions:{type:'integer',minimum:1,maximum:8,default:4},repair:{type:'boolean',default:false}}},
     async execute({projectId,phase='all',maxActions=4,repair=false},{bot,task,abortSignal}){
       if(!isCreative(bot))return{ok:false,errorCode:'CREATIVE_REQUIRED',error:'Automatic schematic fluid/entity placement currently requires creative mode.'};
       const id=projectId||task?.progress?.projectId,project=projects?.get(id);
@@ -29,6 +29,7 @@ function createSchematicSetupTools({config,memoryManager,logger}){
       if(project.dimension!==bot.game?.dimension||project.version!==bot.version)return{ok:false,errorCode:'PROJECT_WORLD_MISMATCH',error:'Return to the saved server, dimension and Minecraft version.'};
       const components=project.components.filter(c=>!c.supersededBy&&c.data.blueprint?.staged);
       if(!components.length)return{ok:false,errorCode:'STAGED_PROJECT_REQUIRED',error:'This project has no staged setup manifest.'};
+      for(const component of components)require('../builder/source-configuration').ensureSourceRequirements(component.data.blueprint);
       repair=repair||components.some(c=>c.data.blueprint.setupRepairEnabled===true);
       const allowed=components.map(c=>ownedZone(c.data));
       let actions=0,verified=0,spawned=0,inspections=0,batchLimited=false,flowSurveyPending=false;
@@ -36,6 +37,7 @@ function createSchematicSetupTools({config,memoryManager,logger}){
       const reviewRun=task?.id||task?.progress?.setupReviewRunId||require('node:crypto').randomUUID();
       const repairAuthorized=repair&&task?.progress?.setupRepairAuthorized===true;
       let completion={actions:0,repaired:0,issues:[],more:false};
+      let decorationResult=null;
       const deadline=Date.now()+45000;
       const save=()=>projects.save(project);
       const recoverCurrentAccess=async()=>{
@@ -55,8 +57,8 @@ function createSchematicSetupTools({config,memoryManager,logger}){
         if(!cells.length)return;
         cancelled(abortSignal);
         const restored=await BlueprintEngine.executeBlueprint(bot,new Vec3(component.data.origin.x,component.data.origin.y,component.data.origin.z),
-          {name:component.data.blueprint.name,blocks:cells},{config,memoryManager,logger,abortSignal,registerStructure:false,deadlineAt:Date.now()+18000});
-        if(!restored.complete)throw Object.assign(new Error('A temporary setup opening is saved but not yet restored. Resume setup before further actions.'),{code:'SETUP_ACCESS_RESTORE_PENDING'});
+          {name:component.data.blueprint.name,blocks:cells},{config,memoryManager,logger,abortSignal,registerStructure:false,accessBlueprint:component.data.blueprint,deadlineAt:Date.now()+25000});
+        if(!restored.complete)throw Object.assign(new Error(`A temporary setup opening is saved but not yet restored (${restored.errorCode||restored.pauseReason||'unverified'}): ${JSON.stringify(restored.failedSample?.[0]||{})}. Resume setup before further actions.`),{code:'SETUP_ACCESS_RESTORE_PENDING'});
         component.data.setupAccess=[];save();
       };
       const reachSetup=async(pos,ref,component)=>{
@@ -64,10 +66,28 @@ function createSchematicSetupTools({config,memoryManager,logger}){
         checkBudget();
         await recoverCurrentAccess();
         let reachError;
-        const timeoutMs=Math.min(deadline-Date.now(),Math.max(6000,Math.ceil(bot.entity.position.distanceTo(pos)/8)*1000+3000));
-        try{return await reachBuildTarget(bot,pos,{...ref,config,abortSignal,timeoutMs,deadlineAt:deadline});}
+        const timeoutMs=Math.min(deadline-Date.now(),Math.max(12000,Math.ceil(bot.entity.position.distanceTo(pos)/6)*1000+5000));
+        try{return await reachBuildTarget(bot,pos,{...ref,config,abortSignal,timeoutMs,deadlineAt:deadline,logger});}
         catch(error){if(abortSignal?.aborted||!['BUILD_UNREACHABLE','FLIGHT_BLOCKED','FLIGHT_TIMEOUT','FLIGHT_NOT_VERIFIED'].includes(error.code))throw error;reachError=error;}
         checkBudget();
+        if(ref.placementGoal){
+          const nav=require('../bot/creative'),{interactionGoal}=require('../builder/autobuild-policy');
+          const optimistic=nav.currentReachMap(bot,pos,{deadlineAt:deadline,abortSignal});
+          // A virtual door route has already failed above. Re-survey actual
+          // closed-door collisions before deciding whether a source hatch can
+          // help; reusing the optimistic map hides the sealed room indefinitely.
+          const map=optimistic?new(require('../bot/reach-map').ReachMap)(bot,
+            {minX:optimistic.min.x,minY:optimistic.min.y,minZ:optimistic.min.z,maxX:optimistic.min.x+optimistic.w-1,maxY:optimistic.min.y+optimistic.h/2-1,maxZ:optimistic.min.z+optimistic.l-1},
+            {clearBody,clearSegment:(view,a,b)=>clearBody(view,a.plus(b).scaled(.5))&&clearBody(view,b)}).flood(bot.entity.position,{deadlineAt:deadline,abortSignal}):null;
+          const accept=view=>{const goal=interactionGoal(view,pos);return stand=>Boolean(goal?.getFaceAndRef(stand.offset(0,bot.entity.eyeHeight??1.62,0)));};
+          if(map&&!map.findStand(pos,accept(bot))){
+            const opened=await require('../planning/build-access').openSealedAccess(bot,component.data,pos,map,accept,
+              {config,memoryManager,logger,abortSignal,deadlineAt:deadline,allowedProtectionNames:allowed,onBeforeBreak:async(_block,cell)=>{
+                component.data.setupAccess||=[];if(!component.data.setupAccess.some(c=>c.dx===cell.dx&&c.dy===cell.dy&&c.dz===cell.dz))component.data.setupAccess.push(cell);save();
+              }});
+            if(opened?.length){nav.invalidateReachMap(bot);return reachBuildTarget(bot,pos,{...ref,config,abortSignal,deadlineAt:deadline,timeoutMs:12000,logger});}
+          }
+        }
         const openings=[];
         for(let y=Math.floor(pos.y)+1;y<=Math.floor(pos.y)+3;y++){
           const at=new Vec3(Math.floor(pos.x),y,Math.floor(pos.z)),live=bot.blockAt(at);
@@ -136,18 +156,55 @@ function createSchematicSetupTools({config,memoryManager,logger}){
       try{await recoverCurrentAccess();for(const c of components)await restoreAccess(c);}catch(error){save();return{ok:false,errorCode:error.code==='CANCELLED'?'CANCELLED':'SCHEMATIC_SETUP_REQUIRED',causeCode:error.code||'SETUP_ACCESS_RESTORE_PENDING',error:`Setup access at ${bot.entity.position}: ${error.message} Saved openings and setup progress are preserved.`,projectId:id,complete:false};}
       // Validate the complete structure before introducing fluids or mobs. No
       // arbitrary commands, block substitutions or generic protection overrides.
-      for(const c of components)for(const cell of c.data.blueprint.blocks){
+      for(const c of ['configuration','decorations'].includes(phase)?[]:components)for(const cell of c.data.blueprint.blocks){
         cancelled(abortSignal);
         const p=new Vec3(c.data.origin.x+cell.dx,c.data.origin.y+cell.dy,c.data.origin.z+cell.dz);
-        const structural=cell.block.endsWith('_bed')?{...cell,properties:Object.fromEntries(Object.entries(cell.properties||{}).filter(([key])=>key!=='occupied'))}:cell;
-        if(!matchesBlock(safePosition(p),structural))return{ok:false,complete:false,errorCode:'SETUP_STRUCTURE_INCOMPLETE',error:`Saved structure mismatch at ${p}. Resume construction before setup.`};
+        const configured=require('../builder/source-configuration').structuralCell(cell);
+        const structural=cell.block.endsWith('_bed')?{...configured,properties:Object.fromEntries(Object.entries(configured.properties||{}).filter(([key])=>key!=='occupied'))}:configured;
+        const actual=safePosition(p);
+        const {isCoveredDecayedGrass,isSnowCoveredSubstrate}=require('../builder/state-policy');
+        if(!matchesBlock(actual,structural)&&!isCoveredDecayedGrass(bot,p,structural,actual)&&!isSnowCoveredSubstrate(bot,p,structural,actual))return{ok:false,complete:false,errorCode:'SETUP_STRUCTURE_INCOMPLETE',
+          error:`Saved structure mismatch at ${p}: expected ${JSON.stringify(structural)}, actual ${JSON.stringify({name:actual.name,properties:actual.getProperties?.()||{}})}. Resume construction before setup.`,
+          failedSample:[{pos:p,block:cell.block,expected:structural.properties,actual:{name:actual.name,properties:actual.getProperties?.()||{}}}]};
       }
       if(task){task.progress||={};task.progress.localSchematicSetup=null;task.progress.localProjectPending=false;}
+      let fixtureConfiguration={more:false,actions:0,verified:0};
+      if(['configuration','all','verify'].includes(phase)){
+        const nav=require('../bot/creative');
+        for(const component of components)require('../planning/access-planner').prepareReachBounds(bot,new Vec3(component.data.origin.x,component.data.origin.y,component.data.origin.z),component.data.blueprint,nav.setReachBounds,nav.invalidateReachMap);
+        let result;
+        try{result=await require('../builder/source-configuration').configureSourceRequirements({bot,components,abortSignal,deadline,maxActions,save,reach:reachSetup,safePosition,wait:waitUntil,
+          verifyOnly:phase==='verify',canBreak:block=>require('../utils/safety').checkBlockBreakPermission(bot,block,config,memoryManager,{allowedProtectionNames:allowed}).allowed});}
+        catch(error){save();return{ok:false,complete:false,errorCode:error.code||'CONFIGURATION_UNVERIFIED',error:error.message,projectId:id};}
+        for(const component of components){try{await restoreAccess(component);}catch(error){save();return{ok:false,complete:false,errorCode:error.code||'SETUP_ACCESS_RESTORE_PENDING',error:error.message,projectId:id,...result,configurationComplete:false};}}
+        save();
+        fixtureConfiguration=result;actions+=result.actions;verified+=result.verified;
+        if(phase==='configuration'){
+        if(task)task.progress.localSchematicSetup=result.more?{projectId:id,phase:'configuration',maxActions}:null;
+        return{ok:result.configurationComplete||result.more,complete:false,status:result.configurationComplete?'configuration_verified':result.more?'in_progress':'setup_required',
+          ...(!result.configurationComplete&&!result.more?{errorCode:'SCHEMATIC_SETUP_REQUIRED',error:'Source fixture/crop requirements remain unverified; observations and reasons are saved.'}:{}),projectId:id,...result};
+        }
+      }
+      const decorationTypes=new Set(['minecraft:painting','minecraft:item_frame','minecraft:armor_stand']);
+      const hasPendingDecorations=entities.some(x=>decorationTypes.has(x.entry.type)&&x.entry.status!=='verified');
+      if(phase==='decorations'){
+        let result;
+        try{result=await require('../builder/schematic-decorations').setupDecorations({bot,project,components,config,memoryManager,abortSignal,save,maxActions,deadline,logger});}
+        catch(error){save();return{ok:false,complete:false,errorCode:error.code||'DECORATION_SETUP_FAILED',error:error.message,projectId:id};}
+        for(const component of components){try{await restoreAccess(component);}catch(error){save();return{ok:false,errorCode:error.code||'SETUP_ACCESS_RESTORE_PENDING',error:error.message,projectId:id,...result,decorationsComplete:false,complete:false};}}
+        save();
+        const failed=result.results.some(r=>r.error);
+        const more=!result.complete&&!failed&&result.actions>0;
+        if(task)task.progress.localSchematicSetup=more?{projectId:id,phase:'decorations',maxActions}:null;
+        return{ok:result.complete||more,status:result.complete?'decorations_verified':more?'in_progress':'setup_required',
+          ...(!result.complete&&!more?{errorCode:'SCHEMATIC_SETUP_REQUIRED',error:`Decoration setup stopped with ${result.pending} decoration(s) remaining${failed?`: ${result.results.find(r=>r.error)?.error}`:''}.`}:{}),
+          projectId:id,...result,decorationsComplete:result.complete,complete:false};
+      }
       if(repair){for(const c of components)c.data.blueprint.setupRepairEnabled=true;save();}
       try{
         for(const x of [...fluids,...entities]){cancelled(abortSignal);safePosition(x.pos);}
         verifyFluids();
-        for(const {entry,pos}of entities)if(entry.spawn?.uuid){
+        for(const {entry,pos}of entities)if(!decorationTypes.has(entry.type)&&entry.spawn?.uuid){
           const found=Object.values(bot.entities||{}).some(e=>identity(e)===entry.spawn.uuid&&e.position?.distanceTo(pos)<=4&&typeOf(e)===String(entry.type).replace(/^minecraft:/,''));
           if(found){entry.status='verified';entry.spawn.review={run:reviewRun,state:'verified',visited:entry.spawn.review?.run===reviewRun&&entry.spawn.review?.visited===true,at:new Date().toISOString()};}
           else if(entry.spawn.review?.run!==reviewRun||entry.spawn.review?.state!=='verified'||!entry.spawn.review?.visited)entry.status='pending';
@@ -291,9 +348,11 @@ function createSchematicSetupTools({config,memoryManager,logger}){
                 cancelled(abortSignal);
                 // Egg use produces entity packets, not blockUpdate. Observe
                 // before sending and retain identities even if mobs walk away.
-                await placeBlockSafely(bot,floor,new Vec3(0,1,0),{waitForBlockUpdate:false,options:{delta:new Vec3(pos.x-Math.floor(pos.x),1,pos.z-Math.floor(pos.z)),forceLook:true,swingArm:'right'}});
-                actions++;
-                found=await waitUntil(scan,abortSignal,4000);
+                found=await require('../planning/entity-action-receipt').journalEntitySpawn({bot,memoryManager,project,component,entry,pos,abortSignal,observe:scan},async()=>{
+                  await placeBlockSafely(bot,floor,new Vec3(0,1,0),{waitForBlockUpdate:false,options:{delta:new Vec3(pos.x-Math.floor(pos.x),1,pos.z-Math.floor(pos.z)),forceLook:true,swingArm:'right'}});
+                  actions++;
+                  return waitUntil(scan,abortSignal,4000);
+                });
               }finally{bot.removeListener?.('entitySpawn',observe);}
               if(!found)throw Object.assign(new Error(`No unique new ${type} confirmed at ${pos}; spawn attempt saved to prevent duplication.`),{code:'SETUP_ENTITY_UNCONFIRMED'});
               entry.spawn.uuid=identity(found);spawned++;
@@ -311,8 +370,13 @@ function createSchematicSetupTools({config,memoryManager,logger}){
             }
           }
         }
+        if(phase==='all'&&hasPendingDecorations&&actions<maxActions&&Date.now()+5000<deadline){
+          decorationResult=await require('../builder/schematic-decorations').setupDecorations({bot,project,components,config,memoryManager,abortSignal,save,maxActions:Math.max(0,maxActions-actions),deadline,logger});
+          actions+=decorationResult.actions;
+          for(const c of components)await restoreAccess(c);
+        }
         if(repair&&phase!=='verify'){
-          completion=await require('../builder/setup-completion').completeSetup({bot,components,entities,reviewRun,repairAuthorized,remainingActions:Math.max(0,maxActions-actions),deadline,abortSignal,save,reach:reachSetup,wait:waitUntil,logger});
+          completion=await require('../builder/setup-completion').completeSetup({bot,memoryManager,project,components,entities,reviewRun,repairAuthorized,remainingActions:Math.max(0,maxActions-actions),deadline,abortSignal,save,reach:reachSetup,wait:waitUntil,logger});
           actions+=completion.actions;verified+=completion.repaired;
           for(const c of components)await restoreAccess(c);
         }
@@ -326,8 +390,10 @@ function createSchematicSetupTools({config,memoryManager,logger}){
       const needsPlacement=x=>['minecraft:villager','minecraft:zombie','villager','zombie'].includes(x.entry.type)&&(!x.entry.spawn?.uuid||(repairAuthorized&&x.entry.status!=='verified'&&x.entry.spawn.review?.state==='not_observed_after_visit'));
       const remainingEntities=entities.filter(needsPlacement).length;
       const remainingPlaceableEntities=entities.filter(x=>needsPlacement(x)&&x.entry.accessReview?.run!==reviewRun&&x.entry.repairIssue?.run!==reviewRun).length;
-      const pendingReviews=entities.some(x=>x.entry.spawn?.uuid&&x.entry.status!=='verified'&&x.entry.spawn.review?.run!==reviewRun);
-      const more=phase!=='verify'&&(completion.more||flowSurveyPending||(['all','entities'].includes(phase)&&pendingReviews&&(inspections>0||actions>0||batchLimited))||((actions>0||batchLimited||inspections>0)&&((['all','fluids'].includes(phase)&&remainingSources>0)||(['all','entities'].includes(phase)&&remainingPlaceableEntities>0))));
+      const pendingReviews=entities.some(x=>!decorationTypes.has(x.entry.type)&&x.entry.spawn?.uuid&&x.entry.status!=='verified'&&x.entry.spawn.review?.run!==reviewRun);
+      const remainingDecorations=entities.filter(x=>decorationTypes.has(x.entry.type)&&x.entry.status!=='verified').length;
+      const decorationMore=Boolean(decorationResult&&!decorationResult.complete&&decorationResult.actions>0);
+      const more=phase!=='verify'&&(fixtureConfiguration.more||decorationMore||completion.more||flowSurveyPending||(['all','entities'].includes(phase)&&pendingReviews&&(inspections>0||actions>0||batchLimited))||((actions>0||batchLimited||inspections>0)&&((['all','fluids'].includes(phase)&&remainingSources>0)||(['all','entities'].includes(phase)&&remainingPlaceableEntities>0))));
       for(const component of components)for(const entry of component.data.blueprint.setupManifest){
         if(entry.kind!=='growth_state'||entry.status!=='pending')continue;
         const pos=new Vec3(component.data.origin.x+entry.offset.x,component.data.origin.y+entry.offset.y,component.data.origin.z+entry.offset.z);
@@ -340,9 +406,9 @@ function createSchematicSetupTools({config,memoryManager,logger}){
       const unverifiedFluids=fluids.filter(x=>!['verified','adapted'].includes(x.entry.status));
       const fluidIssues=unverifiedFluids.map(x=>({position:x.pos,expected:{name:x.entry.type,properties:x.entry.data.properties},actual:x.entry.observation,issue:bot.blockAt(x.pos)?.name===x.entry.type?'state_mismatch':'missing_or_wrong_fluid'}));
       if(fluidIssues.length)logger?.warn?.(`Setup fluid review: ${fluidIssues.length} unmatched cells; ${JSON.stringify(fluidIssues.slice(0,5))}`);
-      const entityIssues=entities.filter(x=>x.entry.status!=='verified'&&(x.entry.spawn?.uuid||x.entry.accessReview)).map(x=>({id:x.entry.id,type:x.entry.type,uuid:x.entry.spawn?.uuid||null,expectedPosition:x.pos,review:x.entry.repairIssue?.run===reviewRun?x.entry.repairIssue:x.entry.accessReview||x.entry.spawn?.review||{state:'pending_visit'}}));
+      const entityIssues=entities.filter(x=>!decorationTypes.has(x.entry.type)&&x.entry.status!=='verified'&&(x.entry.spawn?.uuid||x.entry.accessReview)).map(x=>({id:x.entry.id,type:x.entry.type,uuid:x.entry.spawn?.uuid||null,expectedPosition:x.pos,review:x.entry.repairIssue?.run===reviewRun?x.entry.repairIssue:x.entry.accessReview||x.entry.spawn?.review||{state:'pending_visit'}}));
       const flowWarnings=fluids.filter(x=>x.entry.status==='adapted').map(x=>({position:x.pos,expected:x.entry.data.properties,actual:x.entry.observation}));
-      const setupComplete=!more&&setup.every(s=>s.pendingCount===0)&&!entityIssues.length&&!remainingSources&&!remainingEntities;
+      const setupComplete=!more&&setup.every(s=>s.pendingCount===0)&&!entityIssues.length&&!remainingSources&&!remainingEntities&&!remainingDecorations;
       if(setupComplete){
         for(const c of components)c.data.blueprint.setupState={setupComplete:true,functionalVerified:false,flowWarningCount:flowWarnings.length,at:new Date().toISOString()};save();
         const house=components.every(c=>/house|cabin|cottage|shelter/i.test(c.data.filename||c.data.blueprint.name||''));
@@ -353,7 +419,7 @@ function createSchematicSetupTools({config,memoryManager,logger}){
         }
         return{ok:false,complete:false,status:'ready_for_functional_test',errorCode:'SCHEMATIC_FUNCTION_TEST_REQUIRED',error:`Automatic setup applied. Native names/persistence verified; export-only settings archived. ${flowWarnings.length} hydraulic snapshot differences remain recorded for production testing. Observe golem spawning and iron collection before declaring the farm functional.`,projectId:id,setupComplete:true,functionalVerified:false,setup,flowWarnings,actions,verified,inspections};
       }
-      return{ok:more,configurationIssues:completion.issues,flowWarnings,complete:false,status:more?'in_progress':'setup_required',...(more?{}:{errorCode:'SCHEMATIC_SETUP_REQUIRED',error:`Automatic setup batch finished. ${remainingSources} source/bubble actions and ${remainingEntities} supported entity placements remain. ${pendingGrowth} crop maturity requirements remain. ${entityIssues.length} mob placements require review; replacement history is preserved. ${unverifiedFluids.length} fluid states require review${fluidIssues.length?`; first: ${JSON.stringify(fluidIssues[0])}`:''}; saved entity/block configuration and build behavior remain unverified. Structure was preserved.`}),projectId:id,actions,verified,spawned,inspections,entityIssues,remainingSources,remainingEntities,pendingGrowth,unverifiedFluidCount:unverifiedFluids.length,unverifiedFluidSample:fluidIssues.slice(0,5),setup,functionalVerified:false};
+      return{ok:more,configurationIssues:completion.issues,flowWarnings,complete:false,status:more?'in_progress':'setup_required',...(more?{}:{errorCode:'SCHEMATIC_SETUP_REQUIRED',error:`Automatic setup batch finished. ${remainingSources} source/bubble actions and ${remainingEntities} supported entity placements remain. ${remainingDecorations} decoration(s) remain. ${pendingGrowth} crop maturity requirements remain. ${entityIssues.length} mob placements require review; replacement history is preserved. ${unverifiedFluids.length} fluid states require review${fluidIssues.length?`; first: ${JSON.stringify(fluidIssues[0])}`:''}; saved entity/block configuration and build behavior remain unverified. Structure was preserved.`}),projectId:id,actions,verified,spawned,inspections,entityIssues,remainingSources,remainingEntities,remainingDecorations,pendingGrowth,unverifiedFluidCount:unverifiedFluids.length,unverifiedFluidSample:fluidIssues.slice(0,5),...(decorationResult?{decorations:decorationResult}:{}),setup,functionalVerified:false};
     }
   }];
 }

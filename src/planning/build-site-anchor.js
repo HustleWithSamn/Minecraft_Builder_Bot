@@ -1,5 +1,7 @@
 'use strict';
 
+const { Vec3 } = require('vec3');
+
 const { getStructureObjective } = require('../ai/objective');
 const { isCreative, flyNear } = require('../bot/creative');
 const { travelToPosition } = require('../tools/movement');
@@ -54,6 +56,42 @@ function sameOrigin(a, b) {
   );
 }
 
+function normalizeSchematicRef(value) {
+  return String(value || '')
+    .trim()
+    .toLowerCase()
+    .replace(/\.(?:litematic|schem|schematic|nbt)$/i, '')
+    .replace(/-from-[^-.\s]+$/i, '');
+}
+
+/**
+ * Returns true when an active build anchor belongs to the requested schematic
+ * (or when no specific schematic filename was provided).
+ */
+function matchesActiveBuildTarget(savedSite, requestedFilename) {
+  if (!requestedFilename) return true;
+  if (!savedSite) return false;
+  const reqRaw = String(requestedFilename).trim().toLowerCase();
+  const reqNorm = normalizeSchematicRef(reqRaw);
+  const candidates = [savedSite.filename, savedSite.blueprintName]
+    .filter(Boolean)
+    .map((entry) => String(entry).trim().toLowerCase());
+  return candidates.some(
+    (entry) => entry === reqRaw || (reqNorm && normalizeSchematicRef(entry) === reqNorm)
+  );
+}
+
+function isRejectedBuildOrigin(origin, task) {
+  const rejected = task?.progress?.creativeSchematic?.rejectedSites;
+  if (!origin || !Array.isArray(rejected) || rejected.length === 0) return false;
+  return rejected.some((site) =>
+    sameOrigin(
+      { x: site.originX ?? site.x, y: site.originY ?? site.y, z: site.originZ ?? site.z },
+      origin
+    )
+  );
+}
+
 function isRelocationRequested(instruction) {
   return /\b(new\s+(?:spot|site|location|place|plot)|somewhere\s+else|different\s+(?:spot|site|location|place|plot)|move\s+(?:the\s+)?build|start\s+over|abandon\s+(?:the\s+|this\s+)?build|cancel\s+(?:the\s+|this\s+)?build|reset\s+(?:the\s+)?build|(?:remove|clear|delete|drop|forget|ignore)\s+(?:all\s+)?(?:active|old|previous|saved|unfinished)\s+builds?)\b/i.test(
     String(instruction || '')
@@ -66,6 +104,18 @@ function shouldResumePersistedBuild(task, savedSite) {
 
   const instruction = String(task?.instruction || '');
   if (isRelocationRequested(instruction)) return false;
+
+  const lower = instruction.toLowerCase();
+  const requestedFiles = [
+    ...(lower.match(/[a-z0-9][a-z0-9._-]*\.(?:litematic|schem|schematic|nbt)\b/g) || []),
+    ...(task?.progress?.creativeSchematic?.filename
+      ? [String(task.progress.creativeSchematic.filename).toLowerCase()]
+      : []),
+  ];
+  if (requestedFiles.some((file) => !matchesActiveBuildTarget(savedSite, file))) {
+    return false;
+  }
+
   if ((task?.rerunAttempt || 0) > 0) return true;
 
   const explicitResume = /\b(resume|continue|keep\s+building|keep\s+going|finish|complete|back\s+to)\b/i.test(instruction);
@@ -91,14 +141,18 @@ function shouldResumePersistedBuild(task, savedSite) {
   const obj = getStructureObjective(instruction);
   if (obj !== 'build' && obj !== 'repair') return false;
 
-  const lower = instruction.toLowerCase();
+  const normalizedInstruction = lower.replace(/[_-]+/g, ' ');
   const savedLabel = [savedSite.blueprintName, savedSite.template, savedSite.filename]
     .filter(Boolean)
     .join(' ')
     .toLowerCase();
+  const normalizedSavedLabel = savedLabel.replace(/[_-]+/g, ' ');
 
   for (const kind of DISTINCT_STRUCTURE_WORDS) {
-    if (new RegExp(`\\b${kind}s?\\b`, 'i').test(lower) && !savedLabel.includes(kind)) {
+    if (
+      new RegExp(`\\b${kind}s?\\b`, 'i').test(normalizedInstruction) &&
+      !normalizedSavedLabel.includes(kind)
+    ) {
       return false;
     }
   }
@@ -107,7 +161,13 @@ function shouldResumePersistedBuild(task, savedSite) {
 
 function hydrateTaskBuildAnchor({ task = null, memoryManager = null, dimension = 'overworld' } = {}) {
   if (task?.progress?.activeBuildSite) {
-    return task.progress.activeBuildSite;
+    const existing = task.progress.activeBuildSite;
+    const selectedFile = task.progress?.creativeSchematic?.filename;
+    if (isRelocationRequested(task.instruction) || (selectedFile && !matchesActiveBuildTarget(existing, selectedFile))) {
+      task.progress.activeBuildSite = null;
+      return null;
+    }
+    return existing;
   }
   if (!memoryManager || typeof memoryManager.getActiveBuildSite !== 'function') {
     return null;
@@ -210,6 +270,36 @@ function clearUncommittedAnchor({ task = null, memoryManager = null, dimension =
   return false;
 }
 
+// A flight destination must be loaded, so a distant site is approached in hops
+// through chunks the client already has. Without this a bot that wandered off
+// could neither resume the project nor fly back to load it.
+async function hopTowardSite(bot, origin, { config = {}, abortSignal = null, deadlineAt = Date.now() + 45000 } = {}) {
+  const { flyTo, clearBody } = require('../bot/creative');
+  for (let hop = 0; hop < 16 && !bot.blockAt(origin) && Date.now() < deadlineAt; hop++) {
+    if (abortSignal?.aborted) throw Object.assign(new Error('Travel to the build site cancelled.'), { code: 'CANCELLED' });
+    const from = bot.entity.position;
+    const flat = new Vec3(origin.x - from.x, 0, origin.z - from.z);
+    const length = Math.hypot(flat.x, flat.z);
+    if (length < 8) return;
+    let moved = false;
+    search: for (let distance = Math.min(48, length); distance >= 6; distance -= 6) {
+      for (const lift of [0, 8, 16, 28]) {
+        const waypoint = new Vec3(from.x + (flat.x / length) * distance, Math.max(from.y, origin.y + 6) + lift, from.z + (flat.z / length) * distance);
+        if (!bot.blockAt(waypoint) || !clearBody(bot, waypoint)) continue;
+        try {
+          await flyTo(bot, waypoint, { abortSignal, timeoutMs: 10000, maxDistance: config?.safety?.maxNavigationDistance || 250 });
+          moved = true;
+          break search;
+        } catch (err) {
+          if (!['FLIGHT_BLOCKED', 'FLIGHT_TIMEOUT', 'FLIGHT_NOT_VERIFIED'].includes(err.code)) throw err;
+        }
+      }
+    }
+    if (!moved) return;
+    await new Promise(resolve => setTimeout(resolve, 500)); // Let the next chunks arrive.
+  }
+}
+
 async function ensureNearBuildOrigin(bot, origin, { config = {}, abortSignal = null } = {}) {
   const pos = bot?.entity?.position;
   if (!pos || !origin) return;
@@ -217,6 +307,7 @@ async function ensureNearBuildOrigin(bot, origin, { config = {}, abortSignal = n
   if (dist <= 28) return;
   const loaded = Boolean(bot.blockAt?.(origin));
   if (isCreative(bot)) {
+    if (!loaded) await hopTowardSite(bot, origin, { config, abortSignal });
     if (!loaded || dist > 32) {
       await flyNear(bot, origin.offset(0.5, 2, 0.5), {
         range: 6,
@@ -255,6 +346,8 @@ function formatActiveBuildHint(site) {
 
 module.exports = {
   sameOrigin,
+  matchesActiveBuildTarget,
+  isRejectedBuildOrigin,
   isRelocationRequested,
   shouldResumePersistedBuild,
   hydrateTaskBuildAnchor,

@@ -136,7 +136,7 @@ class TaskManager extends EventEmitter {
 
     // Immediate preemption: any new prompt cancels current/pending tasks so it runs right away
     if (replaceCurrent) {
-      this.cancelAllTasks(`Replaced by new prompt: "${cleanInstruction}"`);
+      this.cancelAllTasks(`Replaced by new prompt: "${cleanInstruction}"`, { replacement: true });
     }
 
     const task = {
@@ -297,7 +297,23 @@ class TaskManager extends EventEmitter {
           }
           task.progress.conversationHistory = [];
           task.progress.resumeExistingProject = true;
-          task.progress.localProjectPending = true;
+          const resumedProject = this.projects?.get?.(task.progress.projectId);
+          const resumedComponents = resumedProject?.components?.filter(c => !c.supersededBy) || [];
+          const setupBot = this.connectionManager?.getBot?.();
+          const setupReady = require('../bot/creative').isCreative(setupBot) &&
+            resumedComponents.length > 0 &&
+            resumedComponents.every(c => require('../builder/staged-schematic').stagedStructureMatches(setupBot, c.data));
+          if (setupReady) {
+            task.progress.localProjectPending = false;
+            task.progress.localSchematicSetup ||= {
+              projectId: task.progress.projectId,
+              phase: 'all',
+              maxActions: 4,
+              ...(task.progress.setupRepairAuthorized ? { repair: true } : {}),
+            };
+          } else {
+            task.progress.localProjectPending = true;
+          }
         }
         task.status = 'pending';
         this.sessionTaskIds?.add(task.id);
@@ -318,6 +334,7 @@ class TaskManager extends EventEmitter {
   }
 
   pauseCurrentTask(reason = 'Paused', { resumeOnReconnect = false, pauseKind = null } = {}) {
+    this.emit('work_paused', { reason });
     if (this.rerunTimer) {
       clearTimeout(this.rerunTimer);
       this.rerunTimer = null;
@@ -387,7 +404,8 @@ class TaskManager extends EventEmitter {
     return cancelled;
   }
 
-  cancelAllTasks(reason = 'All tasks cancelled') {
+  cancelAllTasks(reason = 'All tasks cancelled', { replacement = false } = {}) {
+    this.emit('all_tasks_cancelled', { reason, replacement });
     if (this.rerunTimer) {
       clearTimeout(this.rerunTimer);
       this.rerunTimer = null;
@@ -449,9 +467,32 @@ class TaskManager extends EventEmitter {
 
   getStatusSnapshot() {
     const recent = this.memoryManager ? this.memoryManager.getRecentTasks(8).filter(t => this.sessionTaskIds.has(t.id)) : [];
+    const statusTask = this.activeTask || (this.lastTask && this.lastTask.progress?.projectId && this.lastTask.status !== 'completed' ? this.lastTask : null);
+    const project = statusTask?.progress?.projectId ? this.projects?.get?.(statusTask.progress.projectId) || null : null;
+    const verificationSummary = (task) => {
+      const v = task?.progress?.projectWorldVerification;
+      if (!v) return null;
+      return {
+        complete: Boolean(v.complete),
+        geometryComplete: Boolean(v.geometryComplete),
+        verifiedCount: v.verifiedCount,
+        targetCount: v.targetCount,
+        missingCount: v.missingCount,
+        unloadedCount: v.unloadedCount || 0,
+        issue: v.issue || null,
+      };
+    };
+    const constructionStatus = require('./operator-status').buildOperatorStatus({
+      task: statusTask,
+      project,
+      teamStatus: this.teamCoordinator?.getStatus?.() || null,
+      emergencyStopped: this.emergencyStopped,
+      buildsTerminated: this.buildsTerminated,
+    });
     return {
       emergencyStopped: this.emergencyStopped,
       buildsTerminated:this.buildsTerminated,
+      constructionStatus,
       activeTask: this.activeTask
         ? {
             id: this.activeTask.id,
@@ -464,6 +505,10 @@ class TaskManager extends EventEmitter {
             progress: {
               cycleCount: this.activeTask.progress?.cycleCount || 0,
               lastTool: this.activeTask.progress?.lastTool || null,
+              projectId: this.activeTask.progress?.projectId || null,
+              projectWorldVerification: verificationSummary(this.activeTask),
+              schematicSetup: this.activeTask.progress?.schematicSetup || null,
+              lastDiagnostic: this.activeTask.progress?.lastDiagnostic || null,
               evidence: this.activeTask.progress?.evidence || [],
               lastToolOk: this.activeTask.progress?.lastToolOk ?? null,
               efficiency: this.activeTask.progress?.efficiency
@@ -625,6 +670,7 @@ class TaskManager extends EventEmitter {
       'SCHEMATIC_FUNCTION_TEST_REQUIRED',
       'BLUEPRINT_TOO_LARGE',
       'NO_FLAT_SITE_FOUND',
+      'BUILD_ACCESS_STALLED',
     ]);
 
     if (['QUANTITY_UNVERIFIED', 'CHECKLIST_INCOMPLETE'].includes(failedTask.errorCode)) return;

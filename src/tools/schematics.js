@@ -17,6 +17,7 @@ const { clearCreativeTargets } = require('../planning/creative-clear');
 const { checkBlockBreakPermission, isNaturalTerrainBlock } = require('../utils/safety');
 const {
   sameOrigin,
+  matchesActiveBuildTarget,
   getActiveBuildSite,
   anchorPendingBuildSite,
   recordBuildProgress,
@@ -30,6 +31,8 @@ function inspectPlan(bot, plan, memoryManager, config = null) {
   const terrainConflicts = [];
   const ignoreProperties = plan.mode === 'survival_best_effort';
   const creativeAutoClear = plan.mode === 'creative' && isCreative(bot);
+  const {plannedFluids,isPlannedFluid}=require('../builder/planned-fluids');
+  const fluids=plannedFluids(plan.blueprint);
     const mismatches = [];
   const ownZonePrefix = `build_${plan.blueprint.name}_${plan.origin.x}_${plan.origin.y}_${plan.origin.z}`.toLowerCase();
   for (const cell of [...plan.blueprint.blocks, ...plan.blueprint.air]) {
@@ -40,12 +43,15 @@ function inspectPlan(bot, plan, memoryManager, config = null) {
       mismatches.push({ x: pos.x, y: pos.y, z: pos.z, block: cell.block, reason: 'Different block state', cell });
       continue;
     }
-    if (matchesBlock(actual, cell) || (AIR.has(cell.block) && (AIR.has(actual.name) || isReplaceableGroundCover(actual)))) continue;
+    if (matchesBlock(actual, cell) || require('../builder/state-policy').isCoveredDecayedGrass(bot,pos,cell,actual) || (AIR.has(cell.block) && (AIR.has(actual.name) || isReplaceableGroundCover(actual)))) continue;
     const protection = memoryManager?.isProtectedPosition(pos);
     if(protection?.protected&&String(protection.reason||'').toLowerCase().startsWith(ownZonePrefix)&&require('../builder/placement-configuration').isConfigurationBase(actual,cell)){missing.push(cell);continue;}
     if (protection?.protected && !String(protection.reason || '').toLowerCase().startsWith(ownZonePrefix)) {
       conflicts.push({ ...pos, reason: 'Protected' });
       continue;
+    }
+    if(creativeAutoClear&&String(cell.properties?.waterlogged)==='true'&&isPlannedFluid(fluids,cell.dx,cell.dy,cell.dz,actual)){
+      missing.push(cell);continue;
     }
     if (!AIR.has(actual.name) && !isReplaceableGroundCover(actual)) {
       if (creativeAutoClear && isNaturalTerrainBlock(actual.name) && checkBlockBreakPermission(bot, actual, config, memoryManager).allowed) {
@@ -146,6 +152,7 @@ function createSchematicTools({ config, memoryManager, logger }) {
           activeSite &&
           (activeSite.remainingBlocks === undefined || activeSite.remainingBlocks > 0) &&
           activeSite.origin &&
+          matchesActiveBuildTarget(activeSite, args.filename) &&
           !sameOrigin(requestedOrigin, activeSite.origin)
         ) {
           return {
@@ -324,7 +331,12 @@ function createSchematicTools({ config, memoryManager, logger }) {
             plans.set(planId, plan);
           }
         }
-        if (!plan || plan.version !== bot.version || plan.dimension !== bot.game?.dimension) return { ok: false, errorCode: 'INVALID_BUILD_PLAN', error: 'Inspect the schematic in this world first.' };
+        if (!plan || plan.version !== bot.version || plan.dimension !== bot.game?.dimension) {
+          const projectId = task?.progress?.projectId;
+          return { ok: false, errorCode: 'INVALID_BUILD_PLAN',
+            error: projectId ? `This plan ID is unavailable. Continue the saved project ${projectId}; do not re-inspect over the existing house or select a new site.` : 'Inspect the schematic in this world first.',
+            ...(projectId ? { projectId, nextTool: { name: 'continue_project', arguments: { projectId } } } : {}) };
+        }
         const savedAudit = auditSummary(auditBlueprint(plan.blueprint, bot.version));
         if (savedAudit.catalogErrors.length) return { ok: false, complete: false, errorCode: 'SCHEMATIC_CATALOG_UNSUPPORTED',
           error: 'All unavailable items or invalid states in this saved plan are listed before world edits.', placementAudit: savedAudit };
@@ -337,7 +349,7 @@ function createSchematicTools({ config, memoryManager, logger }) {
             error: `Schematic "${plan.filename}" contains entities or block-entity data that the bot cannot reproduce. No blocks were changed.` };
         }
         const activeSite = getActiveBuildSite({ task, memoryManager, dimension });
-        if (activeSite && (activeSite.remainingBlocks === undefined || activeSite.remainingBlocks > 0) && activeSite.origin && !sameOrigin(plan.origin, activeSite.origin)) {
+        if (activeSite && (activeSite.remainingBlocks === undefined || activeSite.remainingBlocks > 0) && activeSite.origin && matchesActiveBuildTarget(activeSite, plan.filename) && !sameOrigin(plan.origin, activeSite.origin)) {
           return {
             ok: false,
             errorCode: 'ACTIVE_BUILD_IN_PROGRESS',
@@ -508,7 +520,7 @@ function createSchematicTools({ config, memoryManager, logger }) {
           bot,
           plan.origin,
           { ...plan.blueprint, blocks: targetBlocks },
-          { config, memoryManager, logger, abortSignal, survivalBestEffort: isBestEffort, deadlineAt: execDeadlineAt }
+          { config, memoryManager, logger, abortSignal, survivalBestEffort: isBestEffort, deadlineAt: execDeadlineAt, accessBlueprint: plan.blueprint }
         );
         let after = inspectPlan(bot, plan, memoryManager, config);
         let correctedStates = 0;

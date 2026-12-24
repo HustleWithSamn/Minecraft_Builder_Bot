@@ -5,6 +5,9 @@ const path = require('path');
 const EventEmitter = require('events');
 const { getStructureObjective, getTaskStructureObjective, getStructureCompletionIssue } = require('../ai/objective');
 const { isSchematicSourceRequest } = require('./project-state');
+const { SHELL_COMMAND, NON_GAMEPLAY, reusableWorkflow, hasObservedChange } = require('./strategy-evidence');
+const { canonical } = require('../planning/recovery-diagnostic');
+const { VoyagerCritic } = require('./voyager-learner');
 
 const SECTION_HEADERS = {
   summaries: '## Task Summaries & Checks',
@@ -84,6 +87,8 @@ function isCompatibleRecoveryFix(failedEntry, fixEntry) {
 
 function isStaleOrNoisyLesson(category, text) {
   const s = String(text || '');
+  const quotedObjective = s.match(/(?:For|Task) "([^"]+)"/i)?.[1];
+  if (category !== 'notes' && quotedObjective && SHELL_COMMAND.test(quotedObjective.trim())) return true;
   if (category === 'failures' && /SCHEMATIC_FEATURE_UNSUPPORTED.*check prerequisites\/location before retrying/i.test(s)) return true;
   if (category === 'shortcuts') {
     const shortcut = s.match(/^For "([^"]+)": fastest path was (.*)$/i);
@@ -525,6 +530,8 @@ class AutoLearner extends EventEmitter {
     // 1. Learn fast winning workflow strictly from clean, low-damage, verified runs
     if (
       review.verified === 'verified' &&
+      hasObservedChange(task) &&
+      reusableWorkflow(task.instruction, review.actionTools) &&
       review.hpDelta > -4 &&
       review.actionTools.length > 0 &&
       review.actionTools.length <= 6 &&
@@ -546,7 +553,7 @@ class AutoLearner extends EventEmitter {
       this.recordLesson({
         category: 'shortcuts',
         key: `shortcut ${review.goalPattern}`,
-        text: `For "${task.instruction}": fastest path was ${chain}${review.elapsedSec ? ` (${review.elapsedSec}s)` : ''}.`,
+        text: `For "${task.instruction}": observed verified workflow was ${chain}${review.elapsedSec ? ` (${review.elapsedSec}s)` : ''}; not a comparative speed claim.`,
       });
     }
 
@@ -729,7 +736,7 @@ class AutoLearner extends EventEmitter {
     ]);
 
     const actionTools = history.filter((t) => {
-      if (!t.ok || skippedReadOnly.has(t.name)) return false;
+      if (!t.ok || skippedReadOnly.has(t.name) || NON_GAMEPLAY.has(t.name)) return false;
       if (t.name === 'place_block') {
         const blk = String(t.args?.blockType || '').toLowerCase();
         if (TRANSIENT_FOLIAGE.has(blk) && !lowerInstr.includes(blk)) {
@@ -757,11 +764,19 @@ class AutoLearner extends EventEmitter {
       const entry = history[i];
       if (entry.ok !== false) continue;
       if (entry.errorCode === 'FOOD_FULL' || entry.errorCode === 'CANCELLED') continue;
-      const fix = history.slice(i + 1, i + 4).find((next) => {
+      const fix = history.slice(i + 1, i + 4).find((next, fixOffset) => {
         if (!next.ok || skippedReadOnly.has(next.name) || nonRecoveryTools.has(next.name)) return false;
         // Ignore retrying the exact same tool (especially with identical args), which would teach a loop
         if (next.name === entry.name) return false;
-        return isCompatibleRecoveryFix(entry, next);
+        if (!isCompatibleRecoveryFix(entry, next) || !hasObservedChange(task)) return false;
+        // A compatible tool is only a hypothesis until the original operation
+        // succeeds with the same target and independently measured output.
+        // Construction needs a cell receipt; aggregate progress cannot prove it.
+        if (entry.summary?.recoveryDiagnostic || /^(?:build_|continue_project|edit_structure|place_block)/.test(entry.name)) return false;
+        return history.slice(i + 2 + fixOffset).some(retry => retry.ok && retry.name === entry.name &&
+          JSON.stringify(canonical(retry.args || {})) === JSON.stringify(canonical(entry.args || {})) &&
+          ['collected', 'minedCount', 'craftedCount', 'smeltedCount', 'deposited', 'withdrawn']
+            .some(k => Number(retry.summary?.[k]) > 0));
       });
       if (fix) {
         const cleanFixArgs = stripVolatileArgs(fix.args);
@@ -815,9 +830,16 @@ class AutoLearner extends EventEmitter {
     let checkNote = `Verified: ${actionTools.length} action(s) succeeded${deltaSummary ? `; changes: ${deltaSummary}` : '.'}`;
 
     const structureIssue = getStructureCompletionIssue(task);
-    if (structureIssue) {
+    const verdict = new VoyagerCritic().evaluate(task, { strictQuantity: true });
+    if (SHELL_COMMAND.test(String(task.instruction || '').trim())) {
+      verified = 'warning';
+      checkNote = 'Shell commands belong in PowerShell and are excluded from gameplay learning.';
+    } else if (structureIssue) {
       verified = 'warning';
       checkNote = `Warning: ${structureIssue} Movement, scans, and checklist wrappers are not construction evidence.`;
+    } else if (!verdict.success) {
+      verified = 'warning';
+      checkNote = `Warning: ${verdict.critique}`;
     } else if (actionTools.length === 0 && deltas.length === 0 && !isQuestionOnly && history.length > 0) {
       verified = 'warning';
       checkNote = 'Warning: completed without state-changing gameplay tools or item deltas.';
@@ -920,7 +942,7 @@ class AutoLearner extends EventEmitter {
         const saved = this.recordLesson({
           category: cat,
           key: item.key ? `ai ${item.key}` : null,
-          text: String(item.text).slice(0, 220),
+          text: `[UNVERIFIED REFLECTION] ${String(item.text).slice(0, 220)}`,
           emitLearned: true,
         });
         if (saved) savedLessons.push(saved);
@@ -983,6 +1005,7 @@ class AutoLearner extends EventEmitter {
     for (const [cat, entries] of Object.entries(this._sections)) {
       if (cat === 'summaries') continue;
       for (const entry of entries) {
+        if (entry.text.startsWith('[UNVERIFIED REFLECTION]')) continue;
         if (isStaleOrNoisyLesson(cat, entry.text)) {
           continue;
         }

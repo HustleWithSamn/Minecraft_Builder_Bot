@@ -7,6 +7,7 @@ const { normalizeMinecraftName } = require('../utils/validation');
 const { findBestFoodInInventory } = require('../bot/events');
 const { stopPathfinder } = require('../bot/plugins');
 const { pickupDropsNear } = require('./mining');
+const { isNonSurvivalMode } = require('../utils/creative');
 
 const WEAPON_PRIORITY = [
   'netherite_sword',
@@ -121,12 +122,12 @@ function createCombatTools({ config, memoryManager }) {
         additionalProperties: false,
       },
       async execute({ foodName }, { bot }) {
-        if (String(bot?.game?.gameMode || '').toLowerCase() === 'creative') {
+        if (isNonSurvivalMode(bot)) {
           return {
             ok: true,
             ate: null,
             skipped: true,
-            reason: 'Creative mode does not require eating.',
+            reason: 'Creative and spectator modes do not require eating.',
           };
         }
         if ((bot.food ?? 20) >= 20) {

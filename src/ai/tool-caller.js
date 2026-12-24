@@ -5,6 +5,7 @@ const { getTaskStructureObjective, isGameplayObjective } = require('./objective'
 const { assertTaskContext, liveContext } = require('../bot/runtime-context');
 const { validateWithSchema } = require('../utils/validation');
 const { ModeToolPolicy } = require('./mode-tool-policy');
+const { diagnoseConstruction, recordDiagnostic } = require('../planning/recovery-diagnostic');
 
 function ensureEfficiencyState(progress) {
   const efficiency = (progress.efficiency && typeof progress.efficiency === 'object')
@@ -38,7 +39,7 @@ const ONE_SHOT_SETUP_TOOLS = new Set([
   'inspect_schematic',
   'find_flat_build_site',
 ]);
-const FATAL_SCHEMATIC_ERRORS = new Set(['SCHEMATIC_TOO_LARGE', 'SCHEMATIC_SOURCE_REQUIRED', 'SCHEMATIC_FEATURE_UNSUPPORTED', 'SCHEMATIC_SETUP_REQUIRED', 'CREATIVE_SITE_UNAVAILABLE']);
+const FATAL_SCHEMATIC_ERRORS = new Set(['SCHEMATIC_TOO_LARGE', 'SCHEMATIC_SOURCE_REQUIRED', 'SCHEMATIC_FEATURE_UNSUPPORTED', 'SCHEMATIC_SETUP_REQUIRED', 'CREATIVE_SITE_UNAVAILABLE', 'BUILD_ACCESS_STALLED']);
 
 /**
  * Executes an LLM tool-calling reasoning cycle with bounded iterations,
@@ -51,6 +52,7 @@ class ToolCaller {
     this.config = config;
     this.logger = logger;
     this.observationCache = new WeakMap();
+    this.recoverySkillLoader = null;
   }
 
   /**
@@ -110,23 +112,16 @@ class ToolCaller {
     };
     const trackResult = (name, args, result) => {
       if (name === 'run_checklist' && Array.isArray(result?.stepResults)) return; // Executed checklists count their substeps individually.
-      if (['build_blueprint', 'build_schematic', 'continue_project', 'edit_structure', 'add_upper_floor', 'place_block'].includes(name)) {
-        const state = efficiency.construction ||= { failures: {}, verified: {} };
-        const project = result?.projectId || progress.projectId || 'active-build';
-        const verified = Number(result?.verifiedCount);
-        if (Number.isFinite(verified) && verified > (state.verified[project] || 0)) {
-          state.verified[project] = verified;
-          state.failures = {};
-        }
-        if (result?.ok === false) {
-          const target = result.failedSample?.[0];
-          const targetPos = target?.pos || (Number.isFinite(target?.x) ? { x: target.x, y: target.y, z: target.z } : null);
-          const pos = targetPos || result.area?.protectedConflict?.pos || result.origin || (Number.isFinite(args?.x) ? { x: args.x, y: args.y, z: args.z } : { x: args?.originX, y: args?.originY, z: args?.originZ });
-          const key = JSON.stringify([project, pos?.x, pos?.y, pos?.z, target?.block || '', result.pauseReason || result.errorCode]);
-          state.failures[key] = (state.failures[key] || 0) + 1;
-          if (state.failures[key] >= 3) {
-            blockedReason = `Stopped repeated construction failure at ${JSON.stringify(pos)} without additional verified build progress. Movement or mining between retries does not resolve this blocker. ${result.error || ''}`;
-          }
+      const diagnosis = diagnoseConstruction(name, args, result, progress);
+      if (diagnosis) {
+        const state = efficiency.construction ||= {};
+        result.recoveryDiagnostic = recordDiagnostic(state, diagnosis);
+        const repeatLimit = name === 'place_block' &&
+          ['PLACEMENT_NOT_VERIFIED', 'POSITION_OCCUPIED_BY_BOT', 'NO_REFERENCE_BLOCK'].includes(diagnosis.code) ? 2 : 3;
+        if (result.recoveryDiagnostic.attempts >= repeatLimit) {
+          const pos = diagnosis.position;
+          const loc = pos ? ` at (${pos.x},${pos.y},${pos.z})` : '';
+          blockedReason = `Stopped repeated construction failure${loc} without changed blocker evidence. Movement or unrelated build progress does not resolve this blocker. ${diagnosis.next} ${result.error || ''}`;
         }
       }
       if (result?.ok && this.registry.get?.(name)?.category === 'movement') {
@@ -156,10 +151,9 @@ class ToolCaller {
         efficiency.observations = 0;
         efficiency.repeatedObservations = 0;
         efficiency.failures = {};
-        if (efficiency.construction) efficiency.construction.failures = {};
       }
 
-      if (isBuildMutation && explicitZeroBuild && !madeBuildChange) {
+      if (!diagnosis && isBuildMutation && explicitZeroBuild && !madeBuildChange) {
         const failedTarget = result?.failedSample?.[0];
         const failedPosition = failedTarget?.pos || (Number.isFinite(failedTarget?.x) ? { x: failedTarget.x, y: failedTarget.y, z: failedTarget.z } : null);
         const targetSig = (failedPosition ? JSON.stringify(failedPosition) : null) || args?.planId ||
@@ -207,7 +201,7 @@ class ToolCaller {
         efficiency.repeatedObservations = 0;
         observationCache.clear();
       }
-      if (result?.ok === false && !(isBuildMutation && hasBuildDelta)) {
+      if (!diagnosis && result?.ok === false && !(isBuildMutation && hasBuildDelta)) {
         const key = JSON.stringify([name, args, result.errorCode]);
         efficiency.failures[key] = (efficiency.failures[key] || 0) + 1;
         if (efficiency.failures[key] >= 3) {
@@ -471,6 +465,11 @@ class ToolCaller {
             result = prepared.error || await executeCached(tc.name, tc.arguments, enrichedContext);
           }
         }
+        if (result?.ok === false && this.config?.storage?.skillsDir) {
+          this.recoverySkillLoader ||= new (require('../skills/skill-loader').SkillLoader)(this.config.storage.skillsDir);
+          const recoverySkills = require('../skills/error-recovery').recoveryForResult(this.recoverySkillLoader, result);
+          if (recoverySkills.length) result = { ...result, recoverySkills };
+        }
         modePolicy.observe(tc.name, tc.arguments, result);
         if (result?.errorCode === 'SCHEMATIC_SITE_CONFLICT') observationCache.clear();
         trackResult(tc.name, tc.arguments, result);
@@ -568,6 +567,7 @@ class ToolCaller {
             if (parsed[k] !== undefined) compact[k] = parsed[k];
           }
           compact.summary = parsed.error || parsed.blueprint || 'compressed';
+          if (parsed.recoveryDiagnostic) compact.recoveryDiagnostic = parsed.recoveryDiagnostic;
           compact.compressedHistory = true;
           return { ...msg, content: JSON.stringify(compact) };
         } catch (_err) {
@@ -593,6 +593,8 @@ class ToolCaller {
     }
     if (result.error) progress.error = String(result.error).slice(0, 400);
     if (result.hint) progress.hint = String(result.hint).slice(0, 400);
+    if (result.recoverySkills) progress.recoverySkills = result.recoverySkills;
+    if (result.recoveryDiagnostic) progress.recoveryDiagnostic = result.recoveryDiagnostic;
     return JSON.stringify({
       ...progress,
       truncated: true,

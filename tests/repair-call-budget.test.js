@@ -207,7 +207,7 @@ test('construction repeat tracker extracts exact edit_structure failedSample coo
   });
   assert.equal(res.status, 'blocked');
   assert.equal(res.errorCode, 'NO_PROGRESS');
-  assert.match(res.finalText, /"x":96,"y":73,"z":160/);
+  assert.match(res.finalText, /\(96,73,160\)/);
   assert.doesNotMatch(res.finalText, /failure at \{\}/);
 });
 

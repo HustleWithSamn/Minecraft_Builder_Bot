@@ -52,7 +52,27 @@ function createClearingTools({ config, memoryManager, logger }) {
         if (plans.size >= 10) plans.delete(plans.keys().next().value);
         plans.set(plan.id, plan);
       }
-      const saved = projects?.register(task, bot, 'clear', { bounds: plan.bounds, onlyBlocks: plan.onlyBlocks, authorizedStructureBreak: plan.authorizedStructureBreak });
+      // Never let an unauthorized clear_area attach to or erase an active saved build.
+      if (!plan.authorizedStructureBreak && projects && task?.progress?.projectId) {
+        const activeProject = projects.get?.(task.progress.projectId);
+        const { componentBounds } = require('../memory/project-state');
+        const overlap = (activeProject?.components || []).find((c) => {
+          if (c.supersededBy || !['schematic', 'blueprint'].includes(c.kind)) return false;
+          const b = componentBounds(c);
+          return b &&
+            plan.bounds.minX <= b.maxX && plan.bounds.maxX >= b.minX &&
+            plan.bounds.minY <= b.maxY && plan.bounds.maxY >= b.minY &&
+            plan.bounds.minZ <= b.maxZ && plan.bounds.maxZ >= b.minZ;
+        });
+        if (overlap) {
+          return {
+            ok: false,
+            errorCode: 'PROTECTED_PROJECT_CONFLICT',
+            error: `Refusing to clear (${plan.bounds.minX},${plan.bounds.minY},${plan.bounds.minZ})–(${plan.bounds.maxX},${plan.bounds.maxY},${plan.bounds.maxZ}): overlaps active saved ${overlap.kind} "${overlap.data?.filename || overlap.data?.blueprint?.name || overlap.id}". Use continue_project to resume building instead of clear_area.`,
+            projectId: activeProject.id,
+          };
+        }
+      }
       const result = await clearCreativeTargets(bot, plan.targets, {
         config, memoryManager, logger, abortSignal, maxBlocks: args.maxBlocks || 512,
         durationMs: config?.safety?.creativeClearBatchDurationMs || 120000,
@@ -60,6 +80,8 @@ function createClearingTools({ config, memoryManager, logger }) {
         canBreak: block => !plan.authorizedStructureBreak && fixture(block.name) ? { allowed: false, reason: `Preserved station/fixture ${block.name}; explicit structure clearing authorization is required.` } : { allowed: true },
       });
       plan.totalCleared += result.clearedCount || 0;
+      const shouldSave = (result.clearedCount || 0) > 0 || result.complete;
+      const saved = shouldSave ? projects?.register(task, bot, 'clear', { bounds: plan.bounds, onlyBlocks: plan.onlyBlocks, authorizedStructureBreak: plan.authorizedStructureBreak }) : null;
       if (saved) projects.update(saved.project.id, saved.component.id, result, task);
       if (task) {
         task.progress ||= {}; task.progress.clearAreaPlans ||= {};

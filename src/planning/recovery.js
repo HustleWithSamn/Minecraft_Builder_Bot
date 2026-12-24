@@ -1,6 +1,7 @@
 'use strict';
 
 const { stopPathfinder } = require('../bot/plugins');
+const { diagnoseConstruction } = require('./recovery-diagnostic');
 
 const FATAL_API_CODES = new Set([
   'MISSING_API_KEY',
@@ -69,12 +70,18 @@ class RecoveryEngine {
     const lastFail = failedTools[failedTools.length - 1];
     const code = lastFail.result.errorCode || 'UNKNOWN_ERROR';
     const nextRetry = (retryCounts[code] || 0) + 1;
-    if (['build_schematic', 'continue_project'].includes(lastFail.name || lastFail.toolCall?.name || lastFail.tool) &&
-        ['BUILD_INCOMPLETE', 'BUILD_UNREACHABLE', 'PLACEMENT_NOT_VERIFIED', 'PROJECT_STATE_REPAIR_INCOMPLETE', 'PROJECT_STATE_MISMATCH'].includes(code)) {
-      return { recoverable: nextRetry <= 4, action: nextRetry <= 4 ? 'replan' : 'abort', errorCode: code,
-        reason: lastFail.result.error, hint: `${lastFail.result.error} Continue the SAME saved project with continue_project or the SAME build_schematic planId. Inspect or move if needed. Do not call place_block, edit_structure, generic clearing, or select a new site.` };
+    const diagnostic = lastFail.result.recoveryDiagnostic || diagnoseConstruction(
+      lastFail.name || lastFail.toolCall?.name || lastFail.tool,
+      lastFail.args || lastFail.toolCall?.arguments, lastFail.result);
+    if (diagnostic &&
+        !['SCHEMATIC_FEATURE_UNSUPPORTED', 'SCHEMATIC_TOO_LARGE', 'SCHEMATIC_SOURCE_REQUIRED'].includes(code)) {
+      const retryKey = `${code}:${diagnostic.identity}:${diagnostic.evidence}`;
+      const repeats = (retryCounts[retryKey] || 0) + 1;
+      const stopped = diagnostic.attempts >= 3 || repeats > 4 || ['setup', 'cancelled'].includes(diagnostic.category);
+      return { recoverable: !stopped, action: stopped ? 'abort' : 'replan', errorCode: code,
+        reason: lastFail.result.error, diagnostic, retryKey,
+        hint: `${diagnostic.next} Continue the SAME saved project or SAME build_schematic planId. ${diagnostic.constraint} Do not call place_block, edit_structure or generic clearing as a workaround.` };
     }
-
     if (nextRetry > 4) {
       return {
         recoverable: false,

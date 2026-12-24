@@ -121,11 +121,12 @@ test('overlapping foreign protection still blocks own-project remodeling', async
   assert.equal(result.ok, false); assert.equal(f.dug.length, 0); assert.match(JSON.stringify(result.failedSample), /foreign_house/);
 });
 
-test('interior stations need floor support even if a nearby wall offers a placement face', async t => {
+test('ordinary workstations may use a wall face without an invented permanent floor', async t => {
   const f = fixture(t); f.world.set('(3, 66, 0)', 'stone');
   f.bot.heldItem = { name: 'crafting_table' };
-  await assert.rejects(placeWithState(f.bot, f.bot.blockAt(new Vec3(3, 66, 0)), new Vec3(-1, 0, 0), { block: 'crafting_table' }, {}), { code: 'FIXTURE_SUPPORT_MISSING' });
-  assert.equal(f.placed.length, 0);
+  await placeWithState(f.bot, f.bot.blockAt(new Vec3(3, 66, 0)), new Vec3(-1, 0, 0), { block: 'crafting_table' }, {});
+  assert.equal(f.placed.length, 1);
+  assert.equal(f.bot.blockAt(new Vec3(2,65,0)).name, 'air');
 });
 
 test('placement against interactable furniture sneaks and restores controls after rejection', async t => {
@@ -135,6 +136,24 @@ test('placement against interactable furniture sneaks and restores controls afte
   f.bot.heldItem = { name: 'stone' }; f.world.set('(2, 65, 0)', 'chest');
   await assert.rejects(placeWithState(f.bot, f.bot.blockAt(new Vec3(2, 65, 0)), new Vec3(0, 1, 0), { block: 'stone' }, {}), /server refused/);
   assert.equal(sneak, false);
+});
+
+test('saved-project verification accepts floating non-gravity furniture but still detects its removal', async t => {
+  for (const block of ['furnace', 'blast_furnace', 'smoker', 'crafting_table', 'barrel', 'brewing_stand']) {
+    const f = fixture(t), origin = new Vec3(2,66,0);
+    f.world.set('(3, 66, 0)', 'stone'); f.bot.heldItem = { name: block };
+    const blueprint = { name: `floating_${block}`, template: 'custom', dimensions: { width: 1, height: 1, length: 1 },
+      blocks: [{ dx: 0, dy: 0, dz: 0, block }] };
+    const saved = f.store.register(f.task, f.bot, 'blueprint', { origin, blueprint });
+    await placeWithState(f.bot, f.bot.blockAt(new Vec3(3,66,0)), new Vec3(-1,0,0), { block }, {});
+    f.store.update(saved.project.id, saved.component.id, { ok: true, complete: true, verifiedCount: 1 }, f.task);
+    const project = f.store.get(saved.project.id);
+    const checked = verifyProject(project, f.bot, { instruction: 'build this source design' });
+    assert.equal(checked.complete, true, `${block}: ${JSON.stringify(checked)}`);
+    assert.equal(f.bot.blockAt(origin.offset(0,-1,0)).name, 'air');
+    f.world.set(origin.toString(), 'air');
+    assert.equal(verifyProject(project, f.bot, { instruction: 'build this source design' }).complete, false, block);
+  }
 });
 
 test('resume retains directional stair states across multiple edit batches', async t => {

@@ -129,6 +129,7 @@ class TerminalPrompt {
     this.printLine('Type any natural-language instruction (e.g. "collect 16 oak logs and return to base")');
     this.printLine('Commands: /help  /status  /inv  /autonomy start|pause|stop|status  /stop  /terminatebuilds  /builds enable  /kill  /resetkill  /pause  /resume  /rerun  /thoughts  /verbose on|off  /patterns  /skills  /learnings  /brain  /learn <rule>  /provider  /model  /usage  /say <msg>  /reconnect  /quit');
     this.printLine('====================================');
+    this.printLine('Creative team: /team start | /team status | /team stop | /team helper | /team standby');
   }
 
   _bindEvents() {
@@ -237,7 +238,23 @@ class TerminalPrompt {
     const line = String(rawLine || '').trim();
     if (!line) return { handled: false };
 
+    if (/^(?:npm|npx|node|git|winget|powershell(?:\.exe)?|cmd(?:\.exe)?)(?:\s|$)/i.test(line)) {
+      this.printLine('This is a shell command. Run it in a separate PowerShell terminal opened in the bot folder, not at Xyaa>. No gameplay task was created.');
+      return { handled: true, command: 'shell-command', error: 'SHELL_COMMAND_NOT_GAMEPLAY' };
+    }
+
     const lower = line.toLowerCase();
+    const teamMatch = lower.match(/^\/team(?:\s+(start|stop|status|helper|standby))?$/);
+    if (teamMatch) {
+      try {
+        const { controlTeam, teamSummary } = require('../team/commands');
+        const status = await controlTeam(this.taskManager, teamMatch[1] || 'status');
+        this.printLine(teamSummary(status));
+        if (status.managerAssignment) this.printLine(`  ${status.owner}: manager-builder | ${status.managerAssignment.cells} assigned cells | ${status.managerAssignment.id}`);
+        for (const worker of status.workers) this.printLine(`  ${worker.username}: ${worker.role} | ${worker.status}${worker.assignmentId ? ` | ${worker.assignmentId}` : worker.waitingFor && status.mode==='running' ? ` | ${worker.waitingFor}` : ''}`);
+      } catch (err) { this.printLine(`Team: ${err.message}`); }
+      return { handled: true, command: 'team' };
+    }
     const buildControl=require('../utils/build-controls').buildControl(line);
     if(buildControl){
       if(buildControl==='terminate'){
@@ -327,6 +344,7 @@ class TerminalPrompt {
           '  <any instruction>   Give the AI an autonomous task (companion chat stays in Minecraft chat)',
           '  /chat <message>     Chat conversationally with the AI without stopping the active task',
           '  /status             Show connection, position, health, hunger, and active task',
+          '  /team start|stop|status|helper|standby   Control shared-memory creative builders',
           '  /inv                Show bot inventory & equipped items',
           '  /stop               Stop free roam and all tasks; leave world blocks untouched',
           '  /terminatebuilds    Cancel active/queued/saved work and disable construction across restarts',
@@ -444,6 +462,12 @@ class TerminalPrompt {
       if (snap?.emergencyStopped) this.printLine('EMERGENCY STOP ACTIVE: /resetkill to clear; /reconnect to rejoin.');
       this.printLine(`State: ${hpStr} | Pos: ${posStr} | Model: ${this.openrouter?.getModel()}`);
       if (this.autonomyDirector) this.printLine(`Free roam: ${this.autonomyDirector.getStatus().mode}`);
+      if (this.taskManager?.teamCoordinator) this.printLine(require('../team/commands').teamSummary(this.taskManager.teamCoordinator.getStatus()));
+      if (snap?.constructionStatus) {
+        for (const line of require('../planning/operator-status').formatOperatorStatusLines(snap.constructionStatus)) {
+          this.printLine(line);
+        }
+      }
       if (snap?.activeTask) {
         this.printLine(
           `Active Task: [${snap.activeTask.status}] "${snap.activeTask.instruction}" (cycle ${snap.activeTask.progress?.cycleCount || 0})`

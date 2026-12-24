@@ -73,7 +73,7 @@ function buildContextPrompt({ instruction, requestedBy, stateSnapshot, memoryCon
     ].join('\n'));
   }
 
-  const resolvedBuildAnchor = activeBuildSite || memoryContext?.activeBuildSite || null;
+  const resolvedBuildAnchor = activeBuildSite !== undefined ? activeBuildSite : (memoryContext?.activeBuildSite || null);
   if (resolvedBuildAnchor) {
     sections.push(formatActiveBuildHint(resolvedBuildAnchor));
   }

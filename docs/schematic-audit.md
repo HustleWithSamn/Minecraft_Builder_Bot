@@ -9,7 +9,7 @@ This checks every local file, block ID, item mapping and state value. It does no
 | Bone_Meal_Farm-from-abfielder.litematic | 28 | 82 | No catalog errors |
 | Himeji_Castle_2_0_66a4c9-from-abfielder.litematic | — | — | Litematica region is 86x96x97 (800832 cells), exceeding the supported 256-axis / 100000-volume limit. |
 | Iron_farm_3-4kh-from-abfielder.litematic | 16 | 55 | No catalog errors |
-| JP-House1-from-abfielder.litematic | 50 | 189 | water_cauldron: No creative inventory item water_cauldron |
+| JP-House1-from-abfielder.litematic | 50 | 189 | No catalog errors |
 | Medieval_House_With_Full_Interior-from-abfielder.litematic | 90 | 277 | No catalog errors |
 | Raid_farm_1_21_1-1_21_3-from-abfielder.litematic | 45 | 125 | No catalog errors |
 | Super_Smelter_81K_Items_Per_Hour-from-abfielder.litematic | 28 | 66 | piston_head: No creative inventory item piston_head |
@@ -18,6 +18,7 @@ This checks every local file, block ID, item mapping and state value. It does no
 | shulker-farm.litematic | 22 | 87 | No catalog errors |
 | starter-cabin.schem | 4 | 4 | No catalog errors |
 | swordq-from-abfielder.litematic | 25 | 89 | No catalog errors |
+| trading-hall-lo-cfil02hv.litematic | — | — | Litematica region is 115x31x115 (409975 cells), exceeding the supported 256-axis / 100000-volume limit. |
 | tree_farm_klaar-from-abfielder.litematic | 29 | 63 | piston_head: No creative inventory item piston_head |
 | tropica-3.schem | 32 | 99 | No catalog errors |
 

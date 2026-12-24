@@ -1,0 +1,4769 @@
+{
+  "origin": {
+    "x": 25,
+    "y": 85,
+    "z": 2
+  },
+  "position": {
+    "x": 37.5,
+    "y": 85.9375,
+    "z": 41.5
+  },
+  "target": {
+    "x": 38,
+    "y": 85,
+    "z": 7
+  },
+  "blocks": [
+    {
+      "position": {
+        "x": 36,
+        "y": 83,
+        "z": 5
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 36,
+        "y": 83,
+        "z": 6
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 36,
+        "y": 83,
+        "z": 7
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 36,
+        "y": 83,
+        "z": 8
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 36,
+        "y": 83,
+        "z": 9
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 36,
+        "y": 84,
+        "z": 5
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 36,
+        "y": 84,
+        "z": 6
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 36,
+        "y": 84,
+        "z": 7
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 36,
+        "y": 84,
+        "z": 8
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 36,
+        "y": 84,
+        "z": 9
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 36,
+        "y": 85,
+        "z": 5
+      },
+      "name": "grass_block",
+      "properties": {
+        "snowy": false
+      },
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 36,
+        "y": 85,
+        "z": 6
+      },
+      "name": "grass_block",
+      "properties": {
+        "snowy": false
+      },
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 36,
+        "y": 85,
+        "z": 7
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 36,
+        "y": 85,
+        "z": 8
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 36,
+        "y": 85,
+        "z": 9
+      },
+      "name": "grass_block",
+      "properties": {
+        "snowy": false
+      },
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 36,
+        "y": 86,
+        "z": 7
+      },
+      "name": "polished_andesite_stairs",
+      "properties": {
+        "waterlogged": false,
+        "shape": "outer_left",
+        "half": "bottom",
+        "facing": "south"
+      },
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          0.5,
+          1
+        ],
+        [
+          0.5,
+          0.5,
+          0.5,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 36,
+        "y": 86,
+        "z": 8
+      },
+      "name": "polished_andesite_stairs",
+      "properties": {
+        "waterlogged": false,
+        "shape": "straight",
+        "half": "bottom",
+        "facing": "east"
+      },
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          0.5,
+          1
+        ],
+        [
+          0.5,
+          0.5,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 36,
+        "y": 86,
+        "z": 9
+      },
+      "name": "oak_leaves",
+      "properties": {
+        "waterlogged": false,
+        "persistent": true,
+        "distance": "1"
+      },
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 36,
+        "y": 87,
+        "z": 8
+      },
+      "name": "andesite_wall",
+      "properties": {
+        "west": "none",
+        "waterlogged": false,
+        "up": true,
+        "south": "tall",
+        "north": "none",
+        "east": "tall"
+      },
+      "shapes": [
+        [
+          0.25,
+          0,
+          0.25,
+          0.75,
+          1.5,
+          0.75
+        ],
+        [
+          0.3125,
+          0,
+          0.75,
+          0.6875,
+          1.5,
+          1
+        ],
+        [
+          0.75,
+          0,
+          0.3125,
+          1,
+          1.5,
+          0.6875
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 36,
+        "y": 87,
+        "z": 9
+      },
+      "name": "andesite_wall",
+      "properties": {
+        "west": "tall",
+        "waterlogged": false,
+        "up": false,
+        "south": "tall",
+        "north": "tall",
+        "east": "tall"
+      },
+      "shapes": [
+        [
+          0,
+          0,
+          0.3125,
+          1,
+          1.5,
+          0.6875
+        ],
+        [
+          0.3125,
+          0,
+          0,
+          0.6875,
+          1.5,
+          0.3125
+        ],
+        [
+          0.3125,
+          0,
+          0.6875,
+          0.6875,
+          1.5,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 36,
+        "y": 88,
+        "z": 8
+      },
+      "name": "polished_andesite_slab",
+      "properties": {
+        "waterlogged": false,
+        "type": "bottom"
+      },
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          0.5,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 36,
+        "y": 88,
+        "z": 9
+      },
+      "name": "polished_andesite_slab",
+      "properties": {
+        "waterlogged": false,
+        "type": "bottom"
+      },
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          0.5,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 37,
+        "y": 83,
+        "z": 5
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 37,
+        "y": 83,
+        "z": 6
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 37,
+        "y": 83,
+        "z": 7
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 37,
+        "y": 83,
+        "z": 8
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 37,
+        "y": 83,
+        "z": 9
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 37,
+        "y": 84,
+        "z": 5
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 37,
+        "y": 84,
+        "z": 6
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 37,
+        "y": 84,
+        "z": 7
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 37,
+        "y": 84,
+        "z": 8
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 37,
+        "y": 84,
+        "z": 9
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 37,
+        "y": 85,
+        "z": 5
+      },
+      "name": "grass_block",
+      "properties": {
+        "snowy": false
+      },
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 37,
+        "y": 85,
+        "z": 6
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 37,
+        "y": 85,
+        "z": 7
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 37,
+        "y": 85,
+        "z": 8
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 37,
+        "y": 85,
+        "z": 9
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 37,
+        "y": 86,
+        "z": 6
+      },
+      "name": "polished_andesite_stairs",
+      "properties": {
+        "waterlogged": false,
+        "shape": "outer_right",
+        "half": "bottom",
+        "facing": "east"
+      },
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          0.5,
+          1
+        ],
+        [
+          0.5,
+          0.5,
+          0.5,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 37,
+        "y": 86,
+        "z": 7
+      },
+      "name": "polished_andesite_stairs",
+      "properties": {
+        "waterlogged": false,
+        "shape": "inner_right",
+        "half": "bottom",
+        "facing": "east"
+      },
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          0.5,
+          1
+        ],
+        [
+          0,
+          0.5,
+          0.5,
+          1,
+          1,
+          1
+        ],
+        [
+          0.5,
+          0.5,
+          0,
+          1,
+          1,
+          0.5
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 37,
+        "y": 86,
+        "z": 8
+      },
+      "name": "andesite",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 37,
+        "y": 86,
+        "z": 9
+      },
+      "name": "andesite",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 37,
+        "y": 87,
+        "z": 7
+      },
+      "name": "andesite_wall",
+      "properties": {
+        "west": "none",
+        "waterlogged": false,
+        "up": true,
+        "south": "tall",
+        "north": "none",
+        "east": "tall"
+      },
+      "shapes": [
+        [
+          0.25,
+          0,
+          0.25,
+          0.75,
+          1.5,
+          0.75
+        ],
+        [
+          0.3125,
+          0,
+          0.75,
+          0.6875,
+          1.5,
+          1
+        ],
+        [
+          0.75,
+          0,
+          0.3125,
+          1,
+          1.5,
+          0.6875
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 37,
+        "y": 87,
+        "z": 8
+      },
+      "name": "andesite",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 37,
+        "y": 87,
+        "z": 9
+      },
+      "name": "polished_andesite",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 37,
+        "y": 88,
+        "z": 7
+      },
+      "name": "polished_andesite_slab",
+      "properties": {
+        "waterlogged": false,
+        "type": "bottom"
+      },
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          0.5,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 37,
+        "y": 88,
+        "z": 8
+      },
+      "name": "andesite",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 37,
+        "y": 88,
+        "z": 9
+      },
+      "name": "andesite",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 38,
+        "y": 83,
+        "z": 5
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 38,
+        "y": 83,
+        "z": 6
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 38,
+        "y": 83,
+        "z": 7
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 38,
+        "y": 83,
+        "z": 8
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 38,
+        "y": 83,
+        "z": 9
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 38,
+        "y": 84,
+        "z": 5
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 38,
+        "y": 84,
+        "z": 6
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 38,
+        "y": 84,
+        "z": 7
+      },
+      "name": "grass_block",
+      "properties": {
+        "snowy": false
+      },
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 38,
+        "y": 84,
+        "z": 8
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 38,
+        "y": 84,
+        "z": 9
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 38,
+        "y": 85,
+        "z": 5
+      },
+      "name": "grass_block",
+      "properties": {
+        "snowy": false
+      },
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 38,
+        "y": 85,
+        "z": 6
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 38,
+        "y": 85,
+        "z": 8
+      },
+      "name": "hay_block",
+      "properties": {
+        "axis": "y"
+      },
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 38,
+        "y": 85,
+        "z": 9
+      },
+      "name": "hay_block",
+      "properties": {
+        "axis": "y"
+      },
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 38,
+        "y": 86,
+        "z": 6
+      },
+      "name": "polished_andesite_stairs",
+      "properties": {
+        "waterlogged": false,
+        "shape": "straight",
+        "half": "bottom",
+        "facing": "south"
+      },
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          0.5,
+          1
+        ],
+        [
+          0,
+          0.5,
+          0.5,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 38,
+        "y": 86,
+        "z": 7
+      },
+      "name": "andesite",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 38,
+        "y": 86,
+        "z": 8
+      },
+      "name": "campfire",
+      "properties": {
+        "waterlogged": false,
+        "signal_fire": true,
+        "lit": true,
+        "facing": "north"
+      },
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          0.4375,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 38,
+        "y": 86,
+        "z": 9
+      },
+      "name": "campfire",
+      "properties": {
+        "waterlogged": false,
+        "signal_fire": true,
+        "lit": true,
+        "facing": "north"
+      },
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          0.4375,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 38,
+        "y": 87,
+        "z": 7
+      },
+      "name": "andesite",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 38,
+        "y": 88,
+        "z": 7
+      },
+      "name": "andesite",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 39,
+        "y": 83,
+        "z": 5
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 39,
+        "y": 83,
+        "z": 6
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 39,
+        "y": 83,
+        "z": 7
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 39,
+        "y": 83,
+        "z": 8
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 39,
+        "y": 83,
+        "z": 9
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 39,
+        "y": 84,
+        "z": 5
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 39,
+        "y": 84,
+        "z": 6
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 39,
+        "y": 84,
+        "z": 7
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 39,
+        "y": 84,
+        "z": 8
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 39,
+        "y": 84,
+        "z": 9
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 39,
+        "y": 85,
+        "z": 5
+      },
+      "name": "grass_block",
+      "properties": {
+        "snowy": false
+      },
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 39,
+        "y": 85,
+        "z": 6
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 39,
+        "y": 85,
+        "z": 7
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 39,
+        "y": 85,
+        "z": 8
+      },
+      "name": "hay_block",
+      "properties": {
+        "axis": "y"
+      },
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 39,
+        "y": 85,
+        "z": 9
+      },
+      "name": "hay_block",
+      "properties": {
+        "axis": "y"
+      },
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 39,
+        "y": 86,
+        "z": 6
+      },
+      "name": "polished_andesite_stairs",
+      "properties": {
+        "waterlogged": false,
+        "shape": "straight",
+        "half": "bottom",
+        "facing": "south"
+      },
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          0.5,
+          1
+        ],
+        [
+          0,
+          0.5,
+          0.5,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 39,
+        "y": 86,
+        "z": 7
+      },
+      "name": "andesite",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 39,
+        "y": 86,
+        "z": 8
+      },
+      "name": "campfire",
+      "properties": {
+        "waterlogged": false,
+        "signal_fire": true,
+        "lit": true,
+        "facing": "north"
+      },
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          0.4375,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 39,
+        "y": 86,
+        "z": 9
+      },
+      "name": "campfire",
+      "properties": {
+        "waterlogged": false,
+        "signal_fire": true,
+        "lit": true,
+        "facing": "north"
+      },
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          0.4375,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 39,
+        "y": 87,
+        "z": 7
+      },
+      "name": "polished_andesite_stairs",
+      "properties": {
+        "waterlogged": false,
+        "shape": "straight",
+        "half": "bottom",
+        "facing": "south"
+      },
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          0.5,
+          1
+        ],
+        [
+          0,
+          0.5,
+          0.5,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 39,
+        "y": 88,
+        "z": 7
+      },
+      "name": "iron_bars",
+      "properties": {
+        "west": true,
+        "waterlogged": false,
+        "south": false,
+        "north": false,
+        "east": true
+      },
+      "shapes": [
+        [
+          0,
+          0,
+          0.4375,
+          1,
+          1,
+          0.5625
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 40,
+        "y": 83,
+        "z": 5
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 40,
+        "y": 83,
+        "z": 6
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 40,
+        "y": 83,
+        "z": 7
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 40,
+        "y": 83,
+        "z": 8
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 40,
+        "y": 83,
+        "z": 9
+      },
+      "name": "stone",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 40,
+        "y": 84,
+        "z": 5
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 40,
+        "y": 84,
+        "z": 6
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 40,
+        "y": 84,
+        "z": 7
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 40,
+        "y": 84,
+        "z": 8
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 40,
+        "y": 84,
+        "z": 9
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 40,
+        "y": 85,
+        "z": 5
+      },
+      "name": "grass_block",
+      "properties": {
+        "snowy": false
+      },
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 40,
+        "y": 85,
+        "z": 6
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 40,
+        "y": 85,
+        "z": 7
+      },
+      "name": "dirt",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 40,
+        "y": 85,
+        "z": 8
+      },
+      "name": "hay_block",
+      "properties": {
+        "axis": "y"
+      },
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 40,
+        "y": 85,
+        "z": 9
+      },
+      "name": "hay_block",
+      "properties": {
+        "axis": "y"
+      },
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 40,
+        "y": 86,
+        "z": 6
+      },
+      "name": "polished_andesite_stairs",
+      "properties": {
+        "waterlogged": false,
+        "shape": "straight",
+        "half": "bottom",
+        "facing": "south"
+      },
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          0.5,
+          1
+        ],
+        [
+          0,
+          0.5,
+          0.5,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 40,
+        "y": 86,
+        "z": 7
+      },
+      "name": "polished_andesite",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 40,
+        "y": 86,
+        "z": 8
+      },
+      "name": "campfire",
+      "properties": {
+        "waterlogged": false,
+        "signal_fire": true,
+        "lit": true,
+        "facing": "north"
+      },
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          0.4375,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 40,
+        "y": 86,
+        "z": 9
+      },
+      "name": "campfire",
+      "properties": {
+        "waterlogged": false,
+        "signal_fire": true,
+        "lit": true,
+        "facing": "north"
+      },
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          0.4375,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 40,
+        "y": 87,
+        "z": 7
+      },
+      "name": "polished_andesite",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "position": {
+        "x": 40,
+        "y": 88,
+        "z": 7
+      },
+      "name": "polished_andesite",
+      "properties": {},
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    }
+  ],
+  "source": [
+    {
+      "dx": 9,
+      "dy": 0,
+      "dz": 1,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 10,
+      "dy": 0,
+      "dz": 1,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 11,
+      "dy": 0,
+      "dz": 1,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 12,
+      "dy": 0,
+      "dz": 1,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 13,
+      "dy": 0,
+      "dz": 1,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 14,
+      "dy": 0,
+      "dz": 1,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 15,
+      "dy": 0,
+      "dz": 1,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 16,
+      "dy": 0,
+      "dz": 1,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 17,
+      "dy": 0,
+      "dz": 1,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 9,
+      "dy": 0,
+      "dz": 2,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 10,
+      "dy": 0,
+      "dz": 2,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 11,
+      "dy": 0,
+      "dz": 2,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 12,
+      "dy": 0,
+      "dz": 2,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 13,
+      "dy": 0,
+      "dz": 2,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 14,
+      "dy": 0,
+      "dz": 2,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 15,
+      "dy": 0,
+      "dz": 2,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 16,
+      "dy": 0,
+      "dz": 2,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 17,
+      "dy": 0,
+      "dz": 2,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 9,
+      "dy": 0,
+      "dz": 3,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 10,
+      "dy": 0,
+      "dz": 3,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 11,
+      "dy": 0,
+      "dz": 3,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 12,
+      "dy": 0,
+      "dz": 3,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 13,
+      "dy": 0,
+      "dz": 3,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 14,
+      "dy": 0,
+      "dz": 3,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 15,
+      "dy": 0,
+      "dz": 3,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 16,
+      "dy": 0,
+      "dz": 3,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 17,
+      "dy": 0,
+      "dz": 3,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 9,
+      "dy": 0,
+      "dz": 4,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 10,
+      "dy": 0,
+      "dz": 4,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 11,
+      "dy": 0,
+      "dz": 4,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 12,
+      "dy": 0,
+      "dz": 4,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 13,
+      "dy": 0,
+      "dz": 4,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 14,
+      "dy": 0,
+      "dz": 4,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 15,
+      "dy": 0,
+      "dz": 4,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 16,
+      "dy": 0,
+      "dz": 4,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 17,
+      "dy": 0,
+      "dz": 4,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 9,
+      "dy": 0,
+      "dz": 5,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 10,
+      "dy": 0,
+      "dz": 5,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 11,
+      "dy": 0,
+      "dz": 5,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 12,
+      "dy": 0,
+      "dz": 5,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 13,
+      "dy": 0,
+      "dz": 5,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 14,
+      "dy": 0,
+      "dz": 5,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 15,
+      "dy": 0,
+      "dz": 5,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 16,
+      "dy": 0,
+      "dz": 5,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 17,
+      "dy": 0,
+      "dz": 5,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 9,
+      "dy": 0,
+      "dz": 6,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 10,
+      "dy": 0,
+      "dz": 6,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 11,
+      "dy": 0,
+      "dz": 6,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 12,
+      "dy": 0,
+      "dz": 6,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 13,
+      "dy": 0,
+      "dz": 6,
+      "block": "hay_block",
+      "rawBlockState": "hay_block[axis=y]",
+      "properties": {
+        "axis": "y"
+      },
+      "item": "hay_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 14,
+      "dy": 0,
+      "dz": 6,
+      "block": "hay_block",
+      "rawBlockState": "hay_block[axis=y]",
+      "properties": {
+        "axis": "y"
+      },
+      "item": "hay_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 15,
+      "dy": 0,
+      "dz": 6,
+      "block": "hay_block",
+      "rawBlockState": "hay_block[axis=y]",
+      "properties": {
+        "axis": "y"
+      },
+      "item": "hay_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 16,
+      "dy": 0,
+      "dz": 6,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 17,
+      "dy": 0,
+      "dz": 6,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 9,
+      "dy": 0,
+      "dz": 7,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 10,
+      "dy": 0,
+      "dz": 7,
+      "block": "red_concrete",
+      "properties": {},
+      "item": "red_concrete",
+      "skipPlacement": false
+    },
+    {
+      "dx": 11,
+      "dy": 0,
+      "dz": 7,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 12,
+      "dy": 0,
+      "dz": 7,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 13,
+      "dy": 0,
+      "dz": 7,
+      "block": "hay_block",
+      "rawBlockState": "hay_block[axis=y]",
+      "properties": {
+        "axis": "y"
+      },
+      "item": "hay_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 14,
+      "dy": 0,
+      "dz": 7,
+      "block": "hay_block",
+      "rawBlockState": "hay_block[axis=y]",
+      "properties": {
+        "axis": "y"
+      },
+      "item": "hay_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 15,
+      "dy": 0,
+      "dz": 7,
+      "block": "hay_block",
+      "rawBlockState": "hay_block[axis=y]",
+      "properties": {
+        "axis": "y"
+      },
+      "item": "hay_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 16,
+      "dy": 0,
+      "dz": 7,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 17,
+      "dy": 0,
+      "dz": 7,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 9,
+      "dy": 0,
+      "dz": 8,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 10,
+      "dy": 0,
+      "dz": 8,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 11,
+      "dy": 0,
+      "dz": 8,
+      "block": "gray_concrete",
+      "properties": {},
+      "item": "gray_concrete",
+      "skipPlacement": false
+    },
+    {
+      "dx": 12,
+      "dy": 0,
+      "dz": 8,
+      "block": "light_gray_concrete",
+      "properties": {},
+      "item": "light_gray_concrete",
+      "skipPlacement": false
+    },
+    {
+      "dx": 13,
+      "dy": 0,
+      "dz": 8,
+      "block": "andesite",
+      "properties": {},
+      "item": "andesite",
+      "skipPlacement": false
+    },
+    {
+      "dx": 14,
+      "dy": 0,
+      "dz": 8,
+      "block": "andesite",
+      "properties": {},
+      "item": "andesite",
+      "skipPlacement": false
+    },
+    {
+      "dx": 15,
+      "dy": 0,
+      "dz": 8,
+      "block": "andesite",
+      "properties": {},
+      "item": "andesite",
+      "skipPlacement": false
+    },
+    {
+      "dx": 16,
+      "dy": 0,
+      "dz": 8,
+      "block": "light_gray_concrete",
+      "properties": {},
+      "item": "light_gray_concrete",
+      "skipPlacement": false
+    },
+    {
+      "dx": 17,
+      "dy": 0,
+      "dz": 8,
+      "block": "gray_concrete",
+      "properties": {},
+      "item": "gray_concrete",
+      "skipPlacement": false
+    },
+    {
+      "dx": 9,
+      "dy": 0,
+      "dz": 9,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 10,
+      "dy": 0,
+      "dz": 9,
+      "block": "grass_block",
+      "rawBlockState": "grass_block[snowy=false]",
+      "properties": {
+        "snowy": "false"
+      },
+      "item": "grass_block",
+      "skipPlacement": false
+    },
+    {
+      "dx": 11,
+      "dy": 0,
+      "dz": 9,
+      "block": "light_gray_concrete",
+      "properties": {},
+      "item": "light_gray_concrete",
+      "skipPlacement": false
+    },
+    {
+      "dx": 12,
+      "dy": 0,
+      "dz": 9,
+      "block": "stripped_spruce_wood",
+      "rawBlockState": "stripped_spruce_wood[axis=y]",
+      "properties": {
+        "axis": "y"
+      },
+      "item": "stripped_spruce_wood",
+      "skipPlacement": false
+    },
+    {
+      "dx": 13,
+      "dy": 0,
+      "dz": 9,
+      "block": "stripped_spruce_wood",
+      "rawBlockState": "stripped_spruce_wood[axis=y]",
+      "properties": {
+        "axis": "y"
+      },
+      "item": "stripped_spruce_wood",
+      "skipPlacement": false
+    },
+    {
+      "dx": 14,
+      "dy": 0,
+      "dz": 9,
+      "block": "stripped_spruce_wood",
+      "rawBlockState": "stripped_spruce_wood[axis=y]",
+      "properties": {
+        "axis": "y"
+      },
+      "item": "stripped_spruce_wood",
+      "skipPlacement": false
+    },
+    {
+      "dx": 15,
+      "dy": 0,
+      "dz": 9,
+      "block": "stripped_spruce_wood",
+      "rawBlockState": "stripped_spruce_wood[axis=y]",
+      "properties": {
+        "axis": "y"
+      },
+      "item": "stripped_spruce_wood",
+      "skipPlacement": false
+    },
+    {
+      "dx": 16,
+      "dy": 0,
+      "dz": 9,
+      "block": "stripped_spruce_wood",
+      "rawBlockState": "stripped_spruce_wood[axis=y]",
+      "properties": {
+        "axis": "y"
+      },
+      "item": "stripped_spruce_wood",
+      "skipPlacement": false
+    },
+    {
+      "dx": 17,
+      "dy": 0,
+      "dz": 9,
+      "block": "light_gray_concrete",
+      "properties": {},
+      "item": "light_gray_concrete",
+      "skipPlacement": false
+    },
+    {
+      "dx": 12,
+      "dy": 1,
+      "dz": 4,
+      "block": "polished_andesite_stairs",
+      "rawBlockState": "polished_andesite_stairs[half=bottom,waterlogged=false,shape=outer_right,facing=east]",
+      "properties": {
+        "half": "bottom",
+        "waterlogged": "false",
+        "shape": "outer_right",
+        "facing": "east"
+      },
+      "item": "polished_andesite_stairs",
+      "skipPlacement": false
+    },
+    {
+      "dx": 13,
+      "dy": 1,
+      "dz": 4,
+      "block": "polished_andesite_stairs",
+      "rawBlockState": "polished_andesite_stairs[half=bottom,waterlogged=false,shape=straight,facing=south]",
+      "properties": {
+        "half": "bottom",
+        "waterlogged": "false",
+        "shape": "straight",
+        "facing": "south"
+      },
+      "item": "polished_andesite_stairs",
+      "skipPlacement": false
+    },
+    {
+      "dx": 14,
+      "dy": 1,
+      "dz": 4,
+      "block": "polished_andesite_stairs",
+      "rawBlockState": "polished_andesite_stairs[half=bottom,waterlogged=false,shape=straight,facing=south]",
+      "properties": {
+        "half": "bottom",
+        "waterlogged": "false",
+        "shape": "straight",
+        "facing": "south"
+      },
+      "item": "polished_andesite_stairs",
+      "skipPlacement": false
+    },
+    {
+      "dx": 15,
+      "dy": 1,
+      "dz": 4,
+      "block": "polished_andesite_stairs",
+      "rawBlockState": "polished_andesite_stairs[half=bottom,waterlogged=false,shape=straight,facing=south]",
+      "properties": {
+        "half": "bottom",
+        "waterlogged": "false",
+        "shape": "straight",
+        "facing": "south"
+      },
+      "item": "polished_andesite_stairs",
+      "skipPlacement": false
+    },
+    {
+      "dx": 16,
+      "dy": 1,
+      "dz": 4,
+      "block": "polished_andesite_stairs",
+      "rawBlockState": "polished_andesite_stairs[half=bottom,waterlogged=false,shape=outer_left,facing=west]",
+      "properties": {
+        "half": "bottom",
+        "waterlogged": "false",
+        "shape": "outer_left",
+        "facing": "west"
+      },
+      "item": "polished_andesite_stairs",
+      "skipPlacement": false
+    },
+    {
+      "dx": 11,
+      "dy": 1,
+      "dz": 5,
+      "block": "polished_andesite_stairs",
+      "rawBlockState": "polished_andesite_stairs[half=bottom,waterlogged=false,shape=outer_left,facing=south]",
+      "properties": {
+        "half": "bottom",
+        "waterlogged": "false",
+        "shape": "outer_left",
+        "facing": "south"
+      },
+      "item": "polished_andesite_stairs",
+      "skipPlacement": false
+    },
+    {
+      "dx": 12,
+      "dy": 1,
+      "dz": 5,
+      "block": "polished_andesite_stairs",
+      "rawBlockState": "polished_andesite_stairs[half=bottom,waterlogged=false,shape=inner_right,facing=east]",
+      "properties": {
+        "half": "bottom",
+        "waterlogged": "false",
+        "shape": "inner_right",
+        "facing": "east"
+      },
+      "item": "polished_andesite_stairs",
+      "skipPlacement": false
+    },
+    {
+      "dx": 13,
+      "dy": 1,
+      "dz": 5,
+      "block": "andesite",
+      "properties": {},
+      "item": "andesite",
+      "skipPlacement": false
+    },
+    {
+      "dx": 14,
+      "dy": 1,
+      "dz": 5,
+      "block": "andesite",
+      "properties": {},
+      "item": "andesite",
+      "skipPlacement": false
+    },
+    {
+      "dx": 15,
+      "dy": 1,
+      "dz": 5,
+      "block": "polished_andesite",
+      "properties": {},
+      "item": "polished_andesite",
+      "skipPlacement": false
+    },
+    {
+      "dx": 16,
+      "dy": 1,
+      "dz": 5,
+      "block": "polished_andesite_stairs",
+      "rawBlockState": "polished_andesite_stairs[half=bottom,waterlogged=false,shape=inner_right,facing=south]",
+      "properties": {
+        "half": "bottom",
+        "waterlogged": "false",
+        "shape": "inner_right",
+        "facing": "south"
+      },
+      "item": "polished_andesite_stairs",
+      "skipPlacement": false
+    },
+    {
+      "dx": 17,
+      "dy": 1,
+      "dz": 5,
+      "block": "polished_andesite_stairs",
+      "rawBlockState": "polished_andesite_stairs[half=bottom,waterlogged=false,shape=outer_left,facing=west]",
+      "properties": {
+        "half": "bottom",
+        "waterlogged": "false",
+        "shape": "outer_left",
+        "facing": "west"
+      },
+      "item": "polished_andesite_stairs",
+      "skipPlacement": false
+    },
+    {
+      "dx": 11,
+      "dy": 1,
+      "dz": 6,
+      "block": "polished_andesite_stairs",
+      "rawBlockState": "polished_andesite_stairs[half=bottom,waterlogged=false,shape=straight,facing=east]",
+      "properties": {
+        "half": "bottom",
+        "waterlogged": "false",
+        "shape": "straight",
+        "facing": "east"
+      },
+      "item": "polished_andesite_stairs",
+      "skipPlacement": false
+    },
+    {
+      "dx": 12,
+      "dy": 1,
+      "dz": 6,
+      "block": "andesite",
+      "properties": {},
+      "item": "andesite",
+      "skipPlacement": false
+    },
+    {
+      "dx": 13,
+      "dy": 1,
+      "dz": 6,
+      "block": "campfire",
+      "rawBlockState": "campfire[waterlogged=false,signal_fire=true,lit=true,facing=north]",
+      "properties": {
+        "waterlogged": "false",
+        "signal_fire": "true",
+        "lit": "true",
+        "facing": "north"
+      },
+      "item": "campfire",
+      "skipPlacement": false
+    },
+    {
+      "dx": 14,
+      "dy": 1,
+      "dz": 6,
+      "block": "campfire",
+      "rawBlockState": "campfire[waterlogged=false,signal_fire=true,lit=true,facing=north]",
+      "properties": {
+        "waterlogged": "false",
+        "signal_fire": "true",
+        "lit": "true",
+        "facing": "north"
+      },
+      "item": "campfire",
+      "skipPlacement": false
+    },
+    {
+      "dx": 15,
+      "dy": 1,
+      "dz": 6,
+      "block": "campfire",
+      "rawBlockState": "campfire[waterlogged=false,signal_fire=true,lit=true,facing=north]",
+      "properties": {
+        "waterlogged": "false",
+        "signal_fire": "true",
+        "lit": "true",
+        "facing": "north"
+      },
+      "item": "campfire",
+      "skipPlacement": false
+    },
+    {
+      "dx": 16,
+      "dy": 1,
+      "dz": 6,
+      "block": "polished_andesite",
+      "properties": {},
+      "item": "polished_andesite",
+      "skipPlacement": false
+    },
+    {
+      "dx": 17,
+      "dy": 1,
+      "dz": 6,
+      "block": "polished_andesite_stairs",
+      "rawBlockState": "polished_andesite_stairs[half=bottom,waterlogged=false,shape=straight,facing=west]",
+      "properties": {
+        "half": "bottom",
+        "waterlogged": "false",
+        "shape": "straight",
+        "facing": "west"
+      },
+      "item": "polished_andesite_stairs",
+      "skipPlacement": false
+    },
+    {
+      "dx": 10,
+      "dy": 1,
+      "dz": 7,
+      "block": "stripped_spruce_log",
+      "rawBlockState": "stripped_spruce_log[axis=y]",
+      "properties": {
+        "axis": "y"
+      },
+      "item": "stripped_spruce_log",
+      "skipPlacement": false
+    },
+    {
+      "dx": 11,
+      "dy": 1,
+      "dz": 7,
+      "block": "oak_leaves",
+      "rawBlockState": "oak_leaves[waterlogged=false,distance=1,persistent=true]",
+      "properties": {
+        "waterlogged": "false",
+        "distance": "1",
+        "persistent": "true"
+      },
+      "item": "oak_leaves",
+      "skipPlacement": false
+    },
+    {
+      "dx": 12,
+      "dy": 1,
+      "dz": 7,
+      "block": "andesite",
+      "properties": {},
+      "item": "andesite",
+      "skipPlacement": false
+    },
+    {
+      "dx": 13,
+      "dy": 1,
+      "dz": 7,
+      "block": "campfire",
+      "rawBlockState": "campfire[waterlogged=false,signal_fire=true,lit=true,facing=north]",
+      "properties": {
+        "waterlogged": "false",
+        "signal_fire": "true",
+        "lit": "true",
+        "facing": "north"
+      },
+      "item": "campfire",
+      "skipPlacement": false
+    },
+    {
+      "dx": 14,
+      "dy": 1,
+      "dz": 7,
+      "block": "campfire",
+      "rawBlockState": "campfire[waterlogged=false,signal_fire=true,lit=true,facing=north]",
+      "properties": {
+        "waterlogged": "false",
+        "signal_fire": "true",
+        "lit": "true",
+        "facing": "north"
+      },
+      "item": "campfire",
+      "skipPlacement": false
+    },
+    {
+      "dx": 15,
+      "dy": 1,
+      "dz": 7,
+      "block": "campfire",
+      "rawBlockState": "campfire[waterlogged=false,signal_fire=true,lit=true,facing=north]",
+      "properties": {
+        "waterlogged": "false",
+        "signal_fire": "true",
+        "lit": "true",
+        "facing": "north"
+      },
+      "item": "campfire",
+      "skipPlacement": false
+    },
+    {
+      "dx": 16,
+      "dy": 1,
+      "dz": 7,
+      "block": "polished_andesite",
+      "properties": {},
+      "item": "polished_andesite",
+      "skipPlacement": false
+    },
+    {
+      "dx": 17,
+      "dy": 1,
+      "dz": 7,
+      "block": "oak_leaves",
+      "rawBlockState": "oak_leaves[waterlogged=false,distance=1,persistent=true]",
+      "properties": {
+        "waterlogged": "false",
+        "distance": "1",
+        "persistent": "true"
+      },
+      "item": "oak_leaves",
+      "skipPlacement": false
+    },
+    {
+      "dx": 10,
+      "dy": 1,
+      "dz": 8,
+      "block": "oak_leaves",
+      "rawBlockState": "oak_leaves[waterlogged=false,distance=1,persistent=true]",
+      "properties": {
+        "waterlogged": "false",
+        "distance": "1",
+        "persistent": "true"
+      },
+      "item": "oak_leaves",
+      "skipPlacement": false
+    },
+    {
+      "dx": 11,
+      "dy": 1,
+      "dz": 8,
+      "block": "cobblestone",
+      "properties": {},
+      "item": "cobblestone",
+      "skipPlacement": false
+    },
+    {
+      "dx": 12,
+      "dy": 1,
+      "dz": 8,
+      "block": "stone_bricks",
+      "properties": {},
+      "item": "stone_bricks",
+      "skipPlacement": false
+    },
+    {
+      "dx": 13,
+      "dy": 1,
+      "dz": 8,
+      "block": "andesite_wall",
+      "rawBlockState": "andesite_wall[east=low,waterlogged=false,south=none,north=none,west=low,up=false]",
+      "properties": {
+        "east": "low",
+        "waterlogged": "false",
+        "south": "none",
+        "north": "none",
+        "west": "low",
+        "up": "false"
+      },
+      "item": "andesite_wall",
+      "skipPlacement": false
+    },
+    {
+      "dx": 14,
+      "dy": 1,
+      "dz": 8,
+      "block": "andesite_wall",
+      "rawBlockState": "andesite_wall[east=low,waterlogged=false,south=none,north=none,west=low,up=false]",
+      "properties": {
+        "east": "low",
+        "waterlogged": "false",
+        "south": "none",
+        "north": "none",
+        "west": "low",
+        "up": "false"
+      },
+      "item": "andesite_wall",
+      "skipPlacement": false
+    },
+    {
+      "dx": 15,
+      "dy": 1,
+      "dz": 8,
+      "block": "andesite_wall",
+      "rawBlockState": "andesite_wall[east=low,waterlogged=false,south=none,north=none,west=low,up=false]",
+      "properties": {
+        "east": "low",
+        "waterlogged": "false",
+        "south": "none",
+        "north": "none",
+        "west": "low",
+        "up": "false"
+      },
+      "item": "andesite_wall",
+      "skipPlacement": false
+    },
+    {
+      "dx": 16,
+      "dy": 1,
+      "dz": 8,
+      "block": "stone_bricks",
+      "properties": {},
+      "item": "stone_bricks",
+      "skipPlacement": false
+    },
+    {
+      "dx": 17,
+      "dy": 1,
+      "dz": 8,
+      "block": "stone_bricks",
+      "properties": {},
+      "item": "stone_bricks",
+      "skipPlacement": false
+    },
+    {
+      "dx": 10,
+      "dy": 1,
+      "dz": 9,
+      "block": "oak_leaves",
+      "rawBlockState": "oak_leaves[waterlogged=false,distance=2,persistent=true]",
+      "properties": {
+        "waterlogged": "false",
+        "distance": "2",
+        "persistent": "true"
+      },
+      "item": "oak_leaves",
+      "skipPlacement": false
+    },
+    {
+      "dx": 11,
+      "dy": 1,
+      "dz": 9,
+      "block": "cobblestone",
+      "properties": {},
+      "item": "cobblestone",
+      "skipPlacement": false
+    },
+    {
+      "dx": 12,
+      "dy": 1,
+      "dz": 9,
+      "block": "andesite_wall",
+      "rawBlockState": "andesite_wall[east=none,waterlogged=false,south=none,north=tall,west=tall,up=true]",
+      "properties": {
+        "east": "none",
+        "waterlogged": "false",
+        "south": "none",
+        "north": "tall",
+        "west": "tall",
+        "up": "true"
+      },
+      "item": "andesite_wall",
+      "skipPlacement": false
+    },
+    {
+      "dx": 16,
+      "dy": 1,
+      "dz": 9,
+      "block": "andesite_wall",
+      "rawBlockState": "andesite_wall[east=tall,waterlogged=false,south=none,north=tall,west=none,up=true]",
+      "properties": {
+        "east": "tall",
+        "waterlogged": "false",
+        "south": "none",
+        "north": "tall",
+        "west": "none",
+        "up": "true"
+      },
+      "item": "andesite_wall",
+      "skipPlacement": false
+    },
+    {
+      "dx": 17,
+      "dy": 1,
+      "dz": 9,
+      "block": "cobblestone",
+      "properties": {},
+      "item": "cobblestone",
+      "skipPlacement": false
+    },
+    {
+      "dx": 12,
+      "dy": 2,
+      "dz": 5,
+      "block": "andesite_wall",
+      "rawBlockState": "andesite_wall[east=tall,waterlogged=false,south=tall,north=none,west=none,up=true]",
+      "properties": {
+        "east": "tall",
+        "waterlogged": "false",
+        "south": "tall",
+        "north": "none",
+        "west": "none",
+        "up": "true"
+      },
+      "item": "andesite_wall",
+      "skipPlacement": false
+    },
+    {
+      "dx": 13,
+      "dy": 2,
+      "dz": 5,
+      "block": "andesite",
+      "properties": {},
+      "item": "andesite",
+      "skipPlacement": false
+    },
+    {
+      "dx": 14,
+      "dy": 2,
+      "dz": 5,
+      "block": "polished_andesite_stairs",
+      "rawBlockState": "polished_andesite_stairs[half=bottom,waterlogged=false,shape=straight,facing=south]",
+      "properties": {
+        "half": "bottom",
+        "waterlogged": "false",
+        "shape": "straight",
+        "facing": "south"
+      },
+      "item": "polished_andesite_stairs",
+      "skipPlacement": false
+    },
+    {
+      "dx": 15,
+      "dy": 2,
+      "dz": 5,
+      "block": "polished_andesite",
+      "properties": {},
+      "item": "polished_andesite",
+      "skipPlacement": false
+    },
+    {
+      "dx": 16,
+      "dy": 2,
+      "dz": 5,
+      "block": "andesite_wall",
+      "rawBlockState": "andesite_wall[east=none,waterlogged=false,south=tall,north=none,west=tall,up=true]",
+      "properties": {
+        "east": "none",
+        "waterlogged": "false",
+        "south": "tall",
+        "north": "none",
+        "west": "tall",
+        "up": "true"
+      },
+      "item": "andesite_wall",
+      "skipPlacement": false
+    },
+    {
+      "dx": 11,
+      "dy": 2,
+      "dz": 6,
+      "block": "andesite_wall",
+      "rawBlockState": "andesite_wall[east=tall,waterlogged=false,south=tall,north=none,west=none,up=true]",
+      "properties": {
+        "east": "tall",
+        "waterlogged": "false",
+        "south": "tall",
+        "north": "none",
+        "west": "none",
+        "up": "true"
+      },
+      "item": "andesite_wall",
+      "skipPlacement": false
+    },
+    {
+      "dx": 12,
+      "dy": 2,
+      "dz": 6,
+      "block": "andesite",
+      "properties": {},
+      "item": "andesite",
+      "skipPlacement": false
+    },
+    {
+      "dx": 16,
+      "dy": 2,
+      "dz": 6,
+      "block": "andesite",
+      "properties": {},
+      "item": "andesite",
+      "skipPlacement": false
+    },
+    {
+      "dx": 17,
+      "dy": 2,
+      "dz": 6,
+      "block": "andesite_wall",
+      "rawBlockState": "andesite_wall[east=none,waterlogged=false,south=tall,north=none,west=tall,up=true]",
+      "properties": {
+        "east": "none",
+        "waterlogged": "false",
+        "south": "tall",
+        "north": "none",
+        "west": "tall",
+        "up": "true"
+      },
+      "item": "andesite_wall",
+      "skipPlacement": false
+    },
+    {
+      "dx": 10,
+      "dy": 2,
+      "dz": 7,
+      "block": "stripped_spruce_log",
+      "rawBlockState": "stripped_spruce_log[axis=y]",
+      "properties": {
+        "axis": "y"
+      },
+      "item": "stripped_spruce_log",
+      "skipPlacement": false
+    },
+    {
+      "dx": 11,
+      "dy": 2,
+      "dz": 7,
+      "block": "andesite_wall",
+      "rawBlockState": "andesite_wall[east=tall,waterlogged=false,south=tall,north=tall,west=tall,up=false]",
+      "properties": {
+        "east": "tall",
+        "waterlogged": "false",
+        "south": "tall",
+        "north": "tall",
+        "west": "tall",
+        "up": "false"
+      },
+      "item": "andesite_wall",
+      "skipPlacement": false
+    },
+    {
+      "dx": 12,
+      "dy": 2,
+      "dz": 7,
+      "block": "polished_andesite",
+      "properties": {},
+      "item": "polished_andesite",
+      "skipPlacement": false
+    },
+    {
+      "dx": 16,
+      "dy": 2,
+      "dz": 7,
+      "block": "andesite",
+      "properties": {},
+      "item": "andesite",
+      "skipPlacement": false
+    },
+    {
+      "dx": 17,
+      "dy": 2,
+      "dz": 7,
+      "block": "andesite_wall",
+      "rawBlockState": "andesite_wall[east=tall,waterlogged=false,south=tall,north=tall,west=tall,up=false]",
+      "properties": {
+        "east": "tall",
+        "waterlogged": "false",
+        "south": "tall",
+        "north": "tall",
+        "west": "tall",
+        "up": "false"
+      },
+      "item": "andesite_wall",
+      "skipPlacement": false
+    },
+    {
+      "dx": 10,
+      "dy": 2,
+      "dz": 8,
+      "block": "dark_oak_fence",
+      "rawBlockState": "dark_oak_fence[east=true,waterlogged=false,south=false,north=true,west=false]",
+      "properties": {
+        "east": "true",
+        "waterlogged": "false",
+        "south": "false",
+        "north": "true",
+        "west": "false"
+      },
+      "item": "dark_oak_fence",
+      "skipPlacement": false
+    },
+    {
+      "dx": 11,
+      "dy": 2,
+      "dz": 8,
+      "block": "stone_bricks",
+      "properties": {},
+      "item": "stone_bricks",
+      "skipPlacement": false
+    },
+    {
+      "dx": 12,
+      "dy": 2,
+      "dz": 8,
+      "block": "stone",
+      "properties": {},
+      "item": "stone",
+      "skipPlacement": false
+    },
+    {
+      "dx": 16,
+      "dy": 2,
+      "dz": 8,
+      "block": "stone",
+      "properties": {},
+      "item": "stone",
+      "skipPlacement": false
+    },
+    {
+      "dx": 17,
+      "dy": 2,
+      "dz": 8,
+      "block": "cobblestone",
+      "properties": {},
+      "item": "cobblestone",
+      "skipPlacement": false
+    },
+    {
+      "dx": 11,
+      "dy": 2,
+      "dz": 9,
+      "block": "white_stained_glass_pane",
+      "rawBlockState": "white_stained_glass_pane[east=true,waterlogged=false,south=true,north=true,west=false]",
+      "properties": {
+        "east": "true",
+        "waterlogged": "false",
+        "south": "true",
+        "north": "true",
+        "west": "false"
+      },
+      "item": "white_stained_glass_pane",
+      "skipPlacement": false
+    },
+    {
+      "dx": 12,
+      "dy": 2,
+      "dz": 9,
+      "block": "andesite_wall",
+      "rawBlockState": "andesite_wall[east=none,waterlogged=false,south=none,north=tall,west=tall,up=true]",
+      "properties": {
+        "east": "none",
+        "waterlogged": "false",
+        "south": "none",
+        "north": "tall",
+        "west": "tall",
+        "up": "true"
+      },
+      "item": "andesite_wall",
+      "skipPlacement": false
+    },
+    {
+      "dx": 16,
+      "dy": 2,
+      "dz": 9,
+      "block": "andesite_wall",
+      "rawBlockState": "andesite_wall[east=tall,waterlogged=false,south=none,north=tall,west=none,up=true]",
+      "properties": {
+        "east": "tall",
+        "waterlogged": "false",
+        "south": "none",
+        "north": "tall",
+        "west": "none",
+        "up": "true"
+      },
+      "item": "andesite_wall",
+      "skipPlacement": false
+    },
+    {
+      "dx": 17,
+      "dy": 2,
+      "dz": 9,
+      "block": "white_stained_glass_pane",
+      "rawBlockState": "white_stained_glass_pane[east=false,waterlogged=false,south=true,north=true,west=true]",
+      "properties": {
+        "east": "false",
+        "waterlogged": "false",
+        "south": "true",
+        "north": "true",
+        "west": "true"
+      },
+      "item": "white_stained_glass_pane",
+      "skipPlacement": false
+    },
+    {
+      "dx": 12,
+      "dy": 3,
+      "dz": 5,
+      "block": "polished_andesite_slab",
+      "rawBlockState": "polished_andesite_slab[waterlogged=false,type=bottom]",
+      "properties": {
+        "waterlogged": "false",
+        "type": "bottom"
+      },
+      "item": "polished_andesite_slab",
+      "skipPlacement": false
+    },
+    {
+      "dx": 13,
+      "dy": 3,
+      "dz": 5,
+      "block": "andesite",
+      "properties": {},
+      "item": "andesite",
+      "skipPlacement": false
+    },
+    {
+      "dx": 14,
+      "dy": 3,
+      "dz": 5,
+      "block": "iron_bars",
+      "rawBlockState": "iron_bars[east=true,waterlogged=false,south=false,north=false,west=true]",
+      "properties": {
+        "east": "true",
+        "waterlogged": "false",
+        "south": "false",
+        "north": "false",
+        "west": "true"
+      },
+      "item": "iron_bars",
+      "skipPlacement": false
+    },
+    {
+      "dx": 15,
+      "dy": 3,
+      "dz": 5,
+      "block": "polished_andesite",
+      "properties": {},
+      "item": "polished_andesite",
+      "skipPlacement": false
+    },
+    {
+      "dx": 16,
+      "dy": 3,
+      "dz": 5,
+      "block": "polished_andesite_slab",
+      "rawBlockState": "polished_andesite_slab[waterlogged=false,type=bottom]",
+      "properties": {
+        "waterlogged": "false",
+        "type": "bottom"
+      },
+      "item": "polished_andesite_slab",
+      "skipPlacement": false
+    },
+    {
+      "dx": 11,
+      "dy": 3,
+      "dz": 6,
+      "block": "polished_andesite_slab",
+      "rawBlockState": "polished_andesite_slab[waterlogged=false,type=bottom]",
+      "properties": {
+        "waterlogged": "false",
+        "type": "bottom"
+      },
+      "item": "polished_andesite_slab",
+      "skipPlacement": false
+    },
+    {
+      "dx": 12,
+      "dy": 3,
+      "dz": 6,
+      "block": "andesite",
+      "properties": {},
+      "item": "andesite",
+      "skipPlacement": false
+    },
+    {
+      "dx": 16,
+      "dy": 3,
+      "dz": 6,
+      "block": "polished_andesite",
+      "properties": {},
+      "item": "polished_andesite",
+      "skipPlacement": false
+    },
+    {
+      "dx": 17,
+      "dy": 3,
+      "dz": 6,
+      "block": "polished_andesite_slab",
+      "rawBlockState": "polished_andesite_slab[waterlogged=false,type=bottom]",
+      "properties": {
+        "waterlogged": "false",
+        "type": "bottom"
+      },
+      "item": "polished_andesite_slab",
+      "skipPlacement": false
+    },
+    {
+      "dx": 10,
+      "dy": 3,
+      "dz": 7,
+      "block": "stripped_spruce_log",
+      "rawBlockState": "stripped_spruce_log[axis=y]",
+      "properties": {
+        "axis": "y"
+      },
+      "item": "stripped_spruce_log",
+      "skipPlacement": false
+    },
+    {
+      "dx": 11,
+      "dy": 3,
+      "dz": 7,
+      "block": "polished_andesite_slab",
+      "rawBlockState": "polished_andesite_slab[waterlogged=false,type=bottom]",
+      "properties": {
+        "waterlogged": "false",
+        "type": "bottom"
+      },
+      "item": "polished_andesite_slab",
+      "skipPlacement": false
+    },
+    {
+      "dx": 12,
+      "dy": 3,
+      "dz": 7,
+      "block": "andesite",
+      "properties": {},
+      "item": "andesite",
+      "skipPlacement": false
+    },
+    {
+      "dx": 16,
+      "dy": 3,
+      "dz": 7,
+      "block": "andesite",
+      "properties": {},
+      "item": "andesite",
+      "skipPlacement": false
+    },
+    {
+      "dx": 17,
+      "dy": 3,
+      "dz": 7,
+      "block": "polished_andesite_slab",
+      "rawBlockState": "polished_andesite_slab[waterlogged=false,type=bottom]",
+      "properties": {
+        "waterlogged": "false",
+        "type": "bottom"
+      },
+      "item": "polished_andesite_slab",
+      "skipPlacement": false
+    },
+    {
+      "dx": 10,
+      "dy": 3,
+      "dz": 8,
+      "block": "dark_oak_fence",
+      "rawBlockState": "dark_oak_fence[east=true,waterlogged=false,south=false,north=true,west=false]",
+      "properties": {
+        "east": "true",
+        "waterlogged": "false",
+        "south": "false",
+        "north": "true",
+        "west": "false"
+      },
+      "item": "dark_oak_fence",
+      "skipPlacement": false
+    },
+    {
+      "dx": 11,
+      "dy": 3,
+      "dz": 8,
+      "block": "stone",
+      "properties": {},
+      "item": "stone",
+      "skipPlacement": false
+    },
+    {
+      "dx": 12,
+      "dy": 3,
+      "dz": 8,
+      "block": "stone",
+      "properties": {},
+      "item": "stone",
+      "skipPlacement": false
+    },
+    {
+      "dx": 13,
+      "dy": 3,
+      "dz": 8,
+      "block": "polished_andesite_stairs",
+      "rawBlockState": "polished_andesite_stairs[half=top,waterlogged=false,shape=straight,facing=west]",
+      "properties": {
+        "half": "top",
+        "waterlogged": "false",
+        "shape": "straight",
+        "facing": "west"
+      },
+      "item": "polished_andesite_stairs",
+      "skipPlacement": false
+    },
+    {
+      "dx": 14,
+      "dy": 3,
+      "dz": 8,
+      "block": "andesite_wall",
+      "rawBlockState": "andesite_wall[east=none,waterlogged=false,south=none,north=none,west=none,up=true]",
+      "properties": {
+        "east": "none",
+        "waterlogged": "false",
+        "south": "none",
+        "north": "none",
+        "west": "none",
+        "up": "true"
+      },
+      "item": "andesite_wall",
+      "skipPlacement": false
+    },
+    {
+      "dx": 15,
+      "dy": 3,
+      "dz": 8,
+      "block": "polished_andesite_stairs",
+      "rawBlockState": "polished_andesite_stairs[half=top,waterlogged=false,shape=straight,facing=east]",
+      "properties": {
+        "half": "top",
+        "waterlogged": "false",
+        "shape": "straight",
+        "facing": "east"
+      },
+      "item": "polished_andesite_stairs",
+      "skipPlacement": false
+    },
+    {
+      "dx": 16,
+      "dy": 3,
+      "dz": 8,
+      "block": "stone_bricks",
+      "properties": {},
+      "item": "stone_bricks",
+      "skipPlacement": false
+    },
+    {
+      "dx": 17,
+      "dy": 3,
+      "dz": 8,
+      "block": "cobblestone",
+      "properties": {},
+      "item": "cobblestone",
+      "skipPlacement": false
+    },
+    {
+      "dx": 11,
+      "dy": 3,
+      "dz": 9,
+      "block": "cobblestone_stairs",
+      "rawBlockState": "cobblestone_stairs[half=top,waterlogged=false,shape=straight,facing=east]",
+      "properties": {
+        "half": "top",
+        "waterlogged": "false",
+        "shape": "straight",
+        "facing": "east"
+      },
+      "item": "cobblestone_stairs",
+      "skipPlacement": false
+    },
+    {
+      "dx": 12,
+      "dy": 3,
+      "dz": 9,
+      "block": "polished_andesite_slab",
+      "rawBlockState": "polished_andesite_slab[waterlogged=false,type=double]",
+      "properties": {
+        "waterlogged": "false",
+        "type": "double"
+      },
+      "item": "polished_andesite_slab",
+      "itemCount": 2,
+      "skipPlacement": false
+    },
+    {
+      "dx": 13,
+      "dy": 3,
+      "dz": 9,
+      "block": "polished_andesite_slab",
+      "rawBlockState": "polished_andesite_slab[waterlogged=false,type=top]",
+      "properties": {
+        "waterlogged": "false",
+        "type": "top"
+      },
+      "item": "polished_andesite_slab",
+      "skipPlacement": false
+    },
+    {
+      "dx": 14,
+      "dy": 3,
+      "dz": 9,
+      "block": "polished_andesite_slab",
+      "rawBlockState": "polished_andesite_slab[waterlogged=false,type=top]",
+      "properties": {
+        "waterlogged": "false",
+        "type": "top"
+      },
+      "item": "polished_andesite_slab",
+      "skipPlacement": false
+    },
+    {
+      "dx": 15,
+      "dy": 3,
+      "dz": 9,
+      "block": "polished_andesite_slab",
+      "rawBlockState": "polished_andesite_slab[waterlogged=false,type=top]",
+      "properties": {
+        "waterlogged": "false",
+        "type": "top"
+      },
+      "item": "polished_andesite_slab",
+      "skipPlacement": false
+    },
+    {
+      "dx": 16,
+      "dy": 3,
+      "dz": 9,
+      "block": "polished_andesite_slab",
+      "rawBlockState": "polished_andesite_slab[waterlogged=false,type=double]",
+      "properties": {
+        "waterlogged": "false",
+        "type": "double"
+      },
+      "item": "polished_andesite_slab",
+      "itemCount": 2,
+      "skipPlacement": false
+    },
+    {
+      "dx": 17,
+      "dy": 3,
+      "dz": 9,
+      "block": "cobblestone_stairs",
+      "rawBlockState": "cobblestone_stairs[half=top,waterlogged=false,shape=straight,facing=west]",
+      "properties": {
+        "half": "top",
+        "waterlogged": "false",
+        "shape": "straight",
+        "facing": "west"
+      },
+      "item": "cobblestone_stairs",
+      "skipPlacement": false
+    },
+    {
+      "dx": 13,
+      "dy": 4,
+      "dz": 5,
+      "block": "polished_andesite",
+      "properties": {},
+      "item": "polished_andesite",
+      "skipPlacement": false
+    },
+    {
+      "dx": 14,
+      "dy": 4,
+      "dz": 5,
+      "block": "iron_bars",
+      "rawBlockState": "iron_bars[east=true,waterlogged=false,south=false,north=false,west=true]",
+      "properties": {
+        "east": "true",
+        "waterlogged": "false",
+        "south": "false",
+        "north": "false",
+        "west": "true"
+      },
+      "item": "iron_bars",
+      "skipPlacement": false
+    },
+    {
+      "dx": 15,
+      "dy": 4,
+      "dz": 5,
+      "block": "polished_andesite",
+      "properties": {},
+      "item": "polished_andesite",
+      "skipPlacement": false
+    },
+    {
+      "dx": 10,
+      "dy": 4,
+      "dz": 6,
+      "block": "spruce_trapdoor",
+      "rawBlockState": "spruce_trapdoor[half=bottom,waterlogged=false,powered=false,facing=north,open=true]",
+      "properties": {
+        "half": "bottom",
+        "waterlogged": "false",
+        "powered": "false",
+        "facing": "north",
+        "open": "true"
+      },
+      "item": "spruce_trapdoor",
+      "skipPlacement": false
+    },
+    {
+      "dx": 12,
+      "dy": 4,
+      "dz": 6,
+      "block": "polished_andesite",
+      "properties": {},
+      "item": "polished_andesite",
+      "skipPlacement": false
+    },
+    {
+      "dx": 16,
+      "dy": 4,
+      "dz": 6,
+      "block": "andesite",
+      "properties": {},
+      "item": "andesite",
+      "skipPlacement": false
+    },
+    {
+      "dx": 9,
+      "dy": 4,
+      "dz": 7,
+      "block": "spruce_trapdoor",
+      "rawBlockState": "spruce_trapdoor[half=bottom,waterlogged=false,powered=false,facing=west,open=true]",
+      "properties": {
+        "half": "bottom",
+        "waterlogged": "false",
+        "powered": "false",
+        "facing": "west",
+        "open": "true"
+      },
+      "item": "spruce_trapdoor",
+      "skipPlacement": false
+    },
+    {
+      "dx": 10,
+      "dy": 4,
+      "dz": 7,
+      "block": "stripped_spruce_log",
+      "rawBlockState": "stripped_spruce_log[axis=y]",
+      "properties": {
+        "axis": "y"
+      },
+      "item": "stripped_spruce_log",
+      "skipPlacement": false
+    },
+    {
+      "dx": 11,
+      "dy": 4,
+      "dz": 7,
+      "block": "stripped_spruce_log",
+      "rawBlockState": "stripped_spruce_log[axis=x]",
+      "properties": {
+        "axis": "x"
+      },
+      "item": "stripped_spruce_log",
+      "skipPlacement": false
+    },
+    {
+      "dx": 12,
+      "dy": 4,
+      "dz": 7,
+      "block": "polished_andesite",
+      "properties": {},
+      "item": "polished_andesite",
+      "skipPlacement": false
+    },
+    {
+      "dx": 16,
+      "dy": 4,
+      "dz": 7,
+      "block": "andesite",
+      "properties": {},
+      "item": "andesite",
+      "skipPlacement": false
+    },
+    {
+      "dx": 17,
+      "dy": 4,
+      "dz": 7,
+      "block": "stripped_spruce_log",
+      "rawBlockState": "stripped_spruce_log[axis=x]",
+      "properties": {
+        "axis": "x"
+      },
+      "item": "stripped_spruce_log",
+      "skipPlacement": false
+    },
+    {
+      "dx": 10,
+      "dy": 4,
+      "dz": 8,
+      "block": "stripped_spruce_log",
+      "rawBlockState": "stripped_spruce_log[axis=z]",
+      "properties": {
+        "axis": "z"
+      },
+      "item": "stripped_spruce_log",
+      "skipPlacement": false
+    },
+    {
+      "dx": 11,
+      "dy": 4,
+      "dz": 8,
+      "block": "spruce_planks",
+      "properties": {},
+      "item": "spruce_planks",
+      "skipPlacement": false
+    },
+    {
+      "dx": 12,
+      "dy": 4,
+      "dz": 8,
+      "block": "spruce_planks",
+      "properties": {},
+      "item": "spruce_planks",
+      "skipPlacement": false
+    },
+    {
+      "dx": 13,
+      "dy": 4,
+      "dz": 8,
+      "block": "andesite",
+      "properties": {},
+      "item": "andesite",
+      "skipPlacement": false
+    },
+    {
+      "dx": 14,
+      "dy": 4,
+      "dz": 8,
+      "block": "andesite",
+      "properties": {},
+      "item": "andesite",
+      "skipPlacement": false
+    },
+    {
+      "dx": 15,
+      "dy": 4,
+      "dz": 8,
+      "block": "andesite",
+      "properties": {},
+      "item": "andesite",
+      "skipPlacement": false
+    },
+    {
+      "dx": 16,
+      "dy": 4,
+      "dz": 8,
+      "block": "spruce_planks",
+      "properties": {},
+      "item": "spruce_planks",
+      "skipPlacement": false
+    },
+    {
+      "dx": 17,
+      "dy": 4,
+      "dz": 8,
+      "block": "spruce_planks",
+      "properties": {},
+      "item": "spruce_planks",
+      "skipPlacement": false
+    },
+    {
+      "dx": 10,
+      "dy": 4,
+      "dz": 9,
+      "block": "stripped_spruce_log",
+      "rawBlockState": "stripped_spruce_log[axis=z]",
+      "properties": {
+        "axis": "z"
+      },
+      "item": "stripped_spruce_log",
+      "skipPlacement": false
+    },
+    {
+      "dx": 11,
+      "dy": 4,
+      "dz": 9,
+      "block": "spruce_planks",
+      "properties": {},
+      "item": "spruce_planks",
+      "skipPlacement": false
+    },
+    {
+      "dx": 12,
+      "dy": 4,
+      "dz": 9,
+      "block": "polished_andesite_stairs",
+      "rawBlockState": "polished_andesite_stairs[half=bottom,waterlogged=false,shape=straight,facing=north]",
+      "properties": {
+        "half": "bottom",
+        "waterlogged": "false",
+        "shape": "straight",
+        "facing": "north"
+      },
+      "item": "polished_andesite_stairs",
+      "skipPlacement": false
+    },
+    {
+      "dx": 13,
+      "dy": 4,
+      "dz": 9,
+      "block": "potted_azalea_bush",
+      "properties": {},
+      "item": "flower_pot",
+      "skipPlacement": false
+    },
+    {
+      "dx": 15,
+      "dy": 4,
+      "dz": 9,
+      "block": "lantern",
+      "rawBlockState": "lantern[waterlogged=false,hanging=false]",
+      "properties": {
+        "waterlogged": "false",
+        "hanging": "false"
+      },
+      "item": "lantern",
+      "skipPlacement": false
+    },
+    {
+      "dx": 16,
+      "dy": 4,
+      "dz": 9,
+      "block": "polished_andesite_stairs",
+      "rawBlockState": "polished_andesite_stairs[half=bottom,waterlogged=false,shape=straight,facing=north]",
+      "properties": {
+        "half": "bottom",
+        "waterlogged": "false",
+        "shape": "straight",
+        "facing": "north"
+      },
+      "item": "polished_andesite_stairs",
+      "skipPlacement": false
+    },
+    {
+      "dx": 17,
+      "dy": 4,
+      "dz": 9,
+      "block": "spruce_planks",
+      "properties": {},
+      "item": "spruce_planks",
+      "skipPlacement": false
+    }
+  ]
+}

@@ -220,6 +220,46 @@ test('local saved-project setup handoff pauses instead of reporting task failure
   assert.equal(task.progress.schematicSetup.pendingCount, 1510);
 });
 
+test('resumed continue_project handoff automatically enters setup_schematic when registered', async () => {
+  const { bot, config } = fixture();
+  const seen = [];
+  const executor = new TaskExecutor({
+    config,
+    planner: {
+      toolCaller: { registry: { has: (name) => name === 'setup_schematic' } },
+      runReasoningCycle: async ({ task }) => {
+        if (task.progress.localSchematicSetup) {
+          seen.push({ stage: 'setup_schematic', args: task.progress.localSchematicSetup });
+          return {
+            status: 'blocked',
+            errorCode: 'SCHEMATIC_SETUP_REQUIRED',
+            finalText: 'Setup finished remaining actions.',
+            executedTools: [{ name: 'setup_schematic', result: { ok: false, errorCode: 'SCHEMATIC_SETUP_REQUIRED', error: 'Setup finished remaining actions.' } }],
+            messages: [],
+          };
+        }
+        seen.push({ stage: 'continue_project' });
+        return {
+          status: 'budget_exhausted',
+          localContinuation: true,
+          messages: [],
+          executedTools: [{
+            name: 'continue_project',
+            result: { ok: false, structureComplete: true, projectId: 'proj-99', errorCode: 'SCHEMATIC_SETUP_REQUIRED', error: 'Structure verified.', setup: { pendingCount: 2 } },
+          }],
+        };
+      },
+    },
+  });
+  const task = { instruction: 'resume house', status: 'running', progress: { projectId: 'proj-99', resumeExistingProject: true }, plan: [{ title: 'Continue', status: 'in_progress' }] };
+  await executor.executeTask(task, { getBot: () => bot, abortController: new AbortController() });
+  assert.deepEqual(seen.map((s) => s.stage), ['continue_project', 'setup_schematic']);
+  assert.equal(seen[1].args.projectId, 'proj-99');
+  assert.equal(seen[1].args.phase, 'all');
+  assert.equal(task.status, 'paused');
+  assert.equal(task.errorCode, 'SCHEMATIC_SETUP_REQUIRED');
+});
+
 test('creative site fallback clears natural terrain, fills foundation gaps, and preserves structures before any edit', async t => {
   const { bot, config, world } = fixture();
   const readBlock = bot.blockAt;
@@ -397,7 +437,9 @@ test('a timed batch with verified progress and transient reach failures stays re
   };
   const realNow=Date.now; let now=1000, navigations=0;
   Date.now=()=>now; t.after(()=>{Date.now=realNow;});
-  bot.pathfinder.goto=async()=>{if(++navigations>=3)now=7000;};
+  // Allow one cell to exhaust its retry before the next navigation reaches
+  // the batch deadline. An expired deadline itself is a yield, not a failure.
+  bot.pathfinder.goto=async()=>{if(++navigations>=4)now=7000;};
   const result=await BlueprintEngine.executeBlueprint(bot,new Vec3(0,65,0),{
     name:'timed_reach',blocks:[3,10,12].map(dx=>({dx,dy:0,dz:0,block:'stone'})),
   },{config,registerStructure:false,deadlineAt:6000});
@@ -412,6 +454,9 @@ test('a timed batch with verified progress and transient reach failures stays re
 
 test('failed temporary support is not placed and destroyed again when the neighborhood is unchanged', async () => {
   const {bot,config,world}=fixture();
+  // Exercise the new access planner too; its empty-batch history reset used
+  // to bypass this protection in real worlds while the simpler mock passed.
+  bot.world = { getBlock: p => bot.blockAt(p), raycast: () => null };
   const place=bot.placeBlock;
   let scaffolds=0;
   bot.placeBlock=async(ref,face)=>{
@@ -433,6 +478,47 @@ test('failed temporary support is not placed and destroyed again when the neighb
   assert.ok(scaffolds>first,'a changed support neighborhood permits a new attempt');
 });
 
+test('support fallback ignores completed logs, wrong-axis occupied logs and cells with a natural click face', async () => {
+  const { bot, config, world } = fixture();
+  const { tryCreativeTemporarySupport } = require('../src/planning/blueprint-modes');
+  const { findReferenceBlock, findTemporarySupport } = require('../src/planning/blueprint-engine');
+  const origin = new Vec3(0, 66, 0);
+  const cells = [0, 2, 4].map(dx => ({ dx, dy: 0, dz: 0, block: 'stripped_spruce_wood', properties: { axis: 'x' } }));
+  world.set(origin.toString(), 'stripped_spruce_wood');
+  world.set(origin.offset(2, 0, 0).toString(), 'stripped_spruce_wood');
+  world.set(origin.offset(5, 0, 0).toString(), 'stone');
+  const read = bot.blockAt;
+  bot.blockAt = p => {
+    const b = read(p);
+    if (b.name === 'stripped_spruce_wood') b.getProperties = () => ({ axis: p.x === 0 ? 'x' : 'y' });
+    return b;
+  };
+  const result = await tryCreativeTemporarySupport(bot, {
+    start: origin, blueprint: { name: 'occupied_logs', blocks: cells }, pending: cells.map(step => ({ step })),
+    triedSupports: new Set(), supportAttemptCount: 0, maxSupportAttempts: 48, config, deadline: Date.now() + 10000,
+  }, { findReferenceBlock, findTemporarySupport });
+  assert.equal(result.attemptsUsed, 0);
+  assert.equal(result.placedDelta, 0, 'an occupied wrong-axis log must not be counted as correct');
+  assert.equal(bot.granted, 0, 'no temporary material should even be requested');
+  assert.equal(bot.sent, 0);
+  assert.equal(world.size, 3);
+});
+
+test('access planner excludes already-built and occupied cells from its support queue', () => {
+  const { bot, config, world } = fixture();
+  const { createAccessPlanner } = require('../src/planning/access-planner');
+  const { findReferenceBlock } = require('../src/planning/blueprint-engine');
+  bot.world = { getBlock: p => bot.blockAt(p), raycast: () => null };
+  const start = new Vec3(0, 66, 0), cells = [0, 2, 4].map(dx =>
+    ({ dx, dy: 0, dz: 0, block: 'stripped_spruce_wood', properties: { axis: 'x' } }));
+  world.set(start.toString(), 'stripped_spruce_wood');
+  world.set(start.offset(2, 0, 0).toString(), 'glass');
+  const planner = createAccessPlanner(bot, { start, blueprint: { name: 'orphan_queue', blocks: cells }, config,
+    enabled: true, setReachBounds() {}, invalidateReachMap() {}, currentReachMap: () => null });
+  assert.equal(planner.enabled, true);
+  assert.deepEqual(planner.orphans(cells.map(step => ({ step })), findReferenceBlock).map(e => e.step.dx), [4]);
+});
+
 test('isolated soul sand is reached with a multi-block temporary path and every support is removed', async () => {
   const {bot,config,world}=fixture();
   let tempPlaced=0,tempRemoved=0;
@@ -447,6 +533,32 @@ test('isolated soul sand is reached with a multi-block temporary path and every 
   assert.equal(tempRemoved,tempPlaced);
   assert.equal(world.get(new Vec3(0,69,0).toString()),'soul_sand');
   assert.equal([...world.values()].filter(name=>name==='cobblestone').length,0);
+});
+
+test('support intent survives cancellation inside native placement and is cleaned on the next run', async t => {
+  const fs = require('fs'), os = require('os'), path = require('path');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'support-intent-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const { bot, config, world } = fixture(), control = new AbortController();
+  config.storage.sqliteDbPath = path.join(dir, 'memory.db');
+  bot.entity.position = new Vec3(2.5, 65, 2.5);
+  const blueprint = { name: 'interrupted_support', blocks: [{ dx: 0, dy: 0, dz: 0, block: 'stone' }] };
+  const origin = new Vec3(0, 66, 0);
+  bot.placeBlock = async (ref, face) => {
+    assert.equal(bot.heldItem.name, 'cobblestone');
+    world.set(ref.position.plus(face).toString(), 'cobblestone');
+    control.abort();
+    throw Object.assign(new Error('cancelled inside placement'), { code: 'CANCELLED' });
+  };
+  await BlueprintEngine.executeBlueprint(bot, origin, blueprint, { config, abortSignal: control.signal, registerStructure: false });
+  const { AccessLearner } = require('../src/memory/access-learner');
+  const { supportMemory, cleanupTemporarySupports } = require('../src/planning/temporary-support-memory');
+  const scope = supportMemory(bot, origin, blueprint, config).project;
+  const saved = new AccessLearner(path.join(dir, 'access-brain.json')).straysFor(scope);
+  assert.equal(saved.length, 1, 'the support is recorded before the interrupted await');
+  await cleanupTemporarySupports(bot, origin, blueprint, { config });
+  assert.equal(bot.blockAt(saved[0]).name, 'air');
+  assert.equal(new AccessLearner(path.join(dir, 'access-brain.json')).straysFor(scope).length, 0);
 });
 
 test('creative material preflight ignores stack shortages but validates item catalog; survival still counts', () => {

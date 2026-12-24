@@ -4,8 +4,18 @@ function buildWorldModel({ stateSnapshot = null, memoryContext = null, task = nu
   const dimension = stateSnapshot?.dimension || memoryContext?.baseLocation?.dimension || 'overworld';
   const remembered = memoryContext || {};
   const sameDimension = (entry) => !entry?.dimension || entry.dimension === dimension;
-  const activeBuild = remembered.activeBuildSite && sameDimension(remembered.activeBuildSite)
-    ? remembered.activeBuildSite : null;
+  const { shouldResumePersistedBuild, matchesActiveBuildTarget } = require('../planning/build-site-anchor');
+  const candidateBuild = task?.progress?.activeBuildSite || remembered.activeBuildSite || null;
+  const selectedFile = task?.progress?.creativeSchematic?.filename;
+  const activeBuild =
+    candidateBuild &&
+    sameDimension(candidateBuild) &&
+    (!selectedFile || matchesActiveBuildTarget(candidateBuild, selectedFile)) &&
+    (!task?.instruction ||
+      task?.progress?.activeBuildSite === candidateBuild ||
+      shouldResumePersistedBuild(task, candidateBuild))
+      ? candidateBuild
+      : null;
   const plan = Array.isArray(task?.plan) ? task.plan : [];
   const done = plan.filter(step => step.status === 'done').length;
   const unresolved = plan.filter(step => !['done', 'skipped'].includes(step.status));

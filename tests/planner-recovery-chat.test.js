@@ -504,6 +504,23 @@ test('brief spawns retain reconnect backoff, while sustained sessions reset it a
   mgr.disconnect();
 });
 
+test('connection cleanup is idempotent even when quit synchronously triggers another stop', () => {
+  const logs = [];
+  const mgr = new BotConnectionManager({ config: buildConfig({ MC_USERNAME: 'Xyaa_B1' }),
+    logger: { info: msg => logs.push(msg), warn() {}, error() {} } });
+  let quits = 0, ends = 0;
+  const bot = new EventEmitter();
+  bot.quit = () => { quits++; mgr.disconnect(); };
+  bot.end = () => { ends++; };
+  mgr.bot = bot; mgr.status = 'connected';
+  mgr.disconnect(); mgr.disconnect(); mgr.disconnect();
+  assert.equal(quits, 1);
+  assert.equal(ends, 1);
+  assert.equal(mgr.status, 'stopped');
+  assert.equal(logs.length, 1);
+  assert.match(logs[0], /Xyaa_B1/);
+});
+
 test('run_checklist executes an entire checklist in one API round, handles skip/stop, and tracks live progress', async () => {
   const cfg = buildConfig({ AI_MAX_TOOL_CALLS_PER_CYCLE: '10', AI_DECISION_INTERVAL_MS: '0' });
   const { createDefaultToolRegistry } = require('../src/tools');

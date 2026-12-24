@@ -3,6 +3,7 @@
 const crypto = require('crypto');
 const { getTaskStructureObjective } = require('../ai/objective');
 const { verifyTaskCompletion } = require('../planning/completion-verifier');
+const { reusableWorkflow, hasObservedChange, recordStrategyTrial } = require('../memory/strategy-evidence');
 
 const PICKAXE_TIERS = ['wooden', 'stone', 'iron', 'diamond', 'netherite'];
 
@@ -306,13 +307,15 @@ class LocalThoughtCache {
 
     const verification = verifyTaskCompletion(task, { strictQuantity: true });
     if (!verification.verified) return null;
+    if (!hasObservedChange(task)) return null;
+    if (task._toolHistory?.some(t => t.ok === false)) return null;
 
     const steps = extractPortableSteps(task, intent);
-    if (steps.length === 0) return null;
+    if (!reusableWorkflow(task.instruction, steps)) return null;
 
     // Don't re-save when we merely replayed a local cache hit without new LLM thoughts
     if (task.progress?.localBrainUsed && task._toolHistory?.every((t) => t.ok)) {
-      return this.recordOutcome(intent.thoughtKey, { ok: true, durationMs });
+      return this.recordOutcome(intent.thoughtKey, { ok: true, durationMs, requestedCount: intent.count ?? null });
     }
 
     const startInv = task._startSnapshot?.inventoryCounts || {};
@@ -347,6 +350,7 @@ class LocalThoughtCache {
       avgDuration = existing.avg_duration_ms > 0 && avgDuration > 0
         ? Math.round((existing.avg_duration_ms * existing.success_count + avgDuration) / total)
         : existing.avg_duration_ms || avgDuration;
+      if (existing.requested_count !== (intent.count ?? null)) avgDuration = existing.avg_duration_ms;
     }
 
     const stepsJson = JSON.stringify(steps);
@@ -355,13 +359,24 @@ class LocalThoughtCache {
       patternSignature(JSON.parse(existing.steps_json || '[]')) === patternSignature(steps) &&
       existing.preconditions_json === preconditionsJson;
     const previousSteps = existing ? JSON.parse(existing.steps_json || '[]') : [];
+    if (existing && this.db.prepare(`SELECT steps_json FROM brain_thought_versions
+      WHERE scope = ? AND thought_key = ? AND status = 'rolled_back'`).all(this.scope, intent.thoughtKey)
+      .some(row => patternSignature(JSON.parse(row.steps_json)) === patternSignature(steps))) {
+      return { thoughtKey: intent.thoughtKey, skipped: 'rolled_back_candidate' };
+    }
     const comparable = existing && existing.preconditions_json === preconditionsJson;
-    const promote = comparable && !samePattern && (
+    const improvement = comparable && !samePattern && (
       steps.length < previousSteps.length ||
       existing.fail_count >= 2 ||
       (candidateDuration > 0 && existing.avg_duration_ms > 0 &&
         candidateDuration < existing.avg_duration_ms * 0.8 && steps.length <= previousSteps.length)
     );
+    const trial = improvement ? recordStrategyTrial(this.db, { scope: this.scope, owner: 'local-pattern',
+      key: intent.thoughtKey, task, steps, preconditions, durationMs: candidateDuration,
+      baselineMs: existing.requested_count === (intent.count ?? null) ? existing.avg_duration_ms : 0 }) : null;
+    const promote = improvement && trial.approved;
+    if (improvement && !promote) return { thoughtKey: intent.thoughtKey, version: existing.version || 1,
+      promoted: false, candidate: trial };
     const nextVersion = existing
       ? (this.db.prepare('SELECT MAX(version) AS max_version FROM brain_thought_versions WHERE scope = ? AND thought_key = ?')
         .get(this.scope, intent.thoughtKey)?.max_version || existing.version || 1) + 1
@@ -422,6 +437,7 @@ class LocalThoughtCache {
       thoughtSummary,
       version: !existing || promote ? nextVersion : existing.version || 1,
       promoted: Boolean(promote),
+      ...(trial ? { candidate: trial } : {}),
     };
   }
 
@@ -434,13 +450,14 @@ class LocalThoughtCache {
         row.thought_summary, row.success_count, row.fail_count, row.avg_duration_ms, row.updated_at);
   }
 
-  recordOutcome(thoughtKey, { ok, durationMs = 0 } = {}) {
+  recordOutcome(thoughtKey, { ok, durationMs = 0, requestedCount } = {}) {
     if (!this.isEnabled() || !thoughtKey) return null;
     const nowIso = new Date(this.now()).toISOString();
     const existing = this.db
       .prepare('SELECT * FROM brain_thought_processes WHERE scope = ? AND thought_key = ?')
       .get(this.scope, thoughtKey);
     if (!existing) return null;
+    if (requestedCount !== undefined && requestedCount !== existing.requested_count) durationMs = 0;
     this._ensureVersionRow(existing);
 
     if (ok) {

@@ -21,12 +21,16 @@ class CreativeToolPolicy {
   }
   next() { return { list: 'list_schematics', site: 'find_flat_build_site', prepare: 'prepare_creative_build_site', inspect: 'inspect_schematic', build: 'build_schematic', setup: 'get_schematic_setup' }[this.state?.phase]; }
   directive() {
-    if (this.resuming) return `RESUME SAVED SCHEMATIC: use continue_project with projectId=${this.context.task.progress.projectId}. For an explicit setup request after structure verification, use setup_schematic for sources and entity placement. Movement and inspection may resolve reachability. Never use place_block, edit_structure, build_blueprint, generic clearing or site preparation for this saved design.`;
+    if (this.resuming) return `RESUME SAVED SCHEMATIC: use continue_project with projectId=${this.context.task.progress.projectId}. For an explicit setup request after structure verification, use setup_schematic for sources and entity placement. Movement and inspection may resolve reachability, but never fly far away (>48 blocks) from the saved build origin or chunks will unload. Never use place_block, edit_structure, build_blueprint, generic clearing or site preparation for this saved design.`;
     if (!this.enabled) return null;
     return `CREATIVE BUILD PHASE: ${this.state.phase}. Next tool: ${this.next()}. Confirmed state: ${JSON.stringify({ filename: this.state.filename, site: this.state.site, planId: this.state.planId })}. Use the supplied tool schema. Preserve existing builds; do not call generic clearing tools.`;
   }
   tools(defs) {
-    if (this.resuming) return defs.filter(t => ['continue_project', 'setup_schematic', 'move_to', 'inspect_block', 'scan_structure', 'get_inventory', 'get_status', 'get_schematic_setup', 'stop_current_task'].includes(t.function.name));
+    if (this.resuming) {
+      const allowSetup = Boolean(this.context?.task?.progress?.structureComplete) || /\b(?:setup|entities|villager|zombie|golem|spawn|configure)\b/i.test(this.context?.task?.instruction || '');
+      const allowed = ['continue_project', ...(allowSetup ? ['setup_schematic'] : []), 'move_to', 'inspect_block', 'scan_structure', 'get_inventory', 'get_status', 'get_schematic_setup', 'stop_current_task'];
+      return defs.filter(t => allowed.includes(t.function.name));
+    }
     if (this.enabled) return defs.filter(t => [this.next(), ...(this.state.phase==='setup'?['setup_schematic']:[]), 'stop_current_task'].includes(t.function.name));
     if (!this.creative) return defs.filter(t => t.function.name !== 'creative_get_item');
     if (this.build) return defs.filter(t => !['collect_blocks', 'craft_item', 'smelt_item', 'hunt_food', 'eat_food', 'retrieve_items', 'plan_crafting_dependencies'].includes(t.function.name));

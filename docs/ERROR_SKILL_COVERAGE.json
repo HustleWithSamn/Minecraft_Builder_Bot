@@ -1,0 +1,525 @@
+{
+  "log": "logs\\bot.log",
+  "codedErrorKinds": 86,
+  "uncodedWarnings": 497,
+  "uncodedSkill": "task-stop-recovery",
+  "errors": [
+    {
+      "code": "FLIGHT_BLOCKED",
+      "count": 165,
+      "skill": "build-access-stalls",
+      "covered": true
+    },
+    {
+      "code": "PLACEMENT_ERROR",
+      "count": 122,
+      "skill": "state-mismatch-repair",
+      "covered": true
+    },
+    {
+      "code": "CANCELLED",
+      "count": 69,
+      "skill": "task-stop-recovery",
+      "covered": true
+    },
+    {
+      "code": "NO_PATH",
+      "count": 64,
+      "skill": "build-access-stalls",
+      "covered": true
+    },
+    {
+      "code": "TOOL_EXECUTION_ERROR",
+      "count": 58,
+      "skill": "task-stop-recovery",
+      "covered": true
+    },
+    {
+      "code": "INVALID_ARGUMENTS",
+      "count": 51,
+      "skill": "tool-argument-limits",
+      "covered": true
+    },
+    {
+      "code": "BUILD_INCOMPLETE",
+      "count": 42,
+      "skill": "build-verification-and-finishing",
+      "covered": true
+    },
+    {
+      "code": "ECONNRESET",
+      "count": 33,
+      "skill": "connection-recovery",
+      "covered": true
+    },
+    {
+      "code": "BLOCK_NOT_FOUND",
+      "count": 24,
+      "skill": "mining-and-ores",
+      "covered": true
+    },
+    {
+      "code": "STRUCTURE_EDIT_INCOMPLETE",
+      "count": 23,
+      "skill": "build-verification-and-finishing",
+      "covered": true
+    },
+    {
+      "code": "MISSING_INGREDIENTS",
+      "count": 21,
+      "skill": "crafting-and-smelting",
+      "covered": true
+    },
+    {
+      "code": "NOTHING_TO_STORE",
+      "count": 18,
+      "skill": "inventory-recovery",
+      "covered": true
+    },
+    {
+      "code": "NAVIGATION_TIMEOUT",
+      "count": 16,
+      "skill": "build-access-stalls",
+      "covered": true
+    },
+    {
+      "code": "BUILD_UNREACHABLE",
+      "count": 15,
+      "skill": "build-access-stalls",
+      "covered": true
+    },
+    {
+      "code": "PROJECT_STATE_REPAIR_INCOMPLETE",
+      "count": 15,
+      "skill": "state-mismatch-repair",
+      "covered": true
+    },
+    {
+      "code": "SETUP_STRUCTURE_INCOMPLETE",
+      "count": 15,
+      "skill": "setup-review-recovery",
+      "covered": true
+    },
+    {
+      "code": "PROJECT_SITE_LOCKED",
+      "count": 14,
+      "skill": "resuming-saved-projects",
+      "covered": true
+    },
+    {
+      "code": "PLACEMENT_NOT_VERIFIED",
+      "count": 13,
+      "skill": "state-mismatch-repair",
+      "covered": true
+    },
+    {
+      "code": "PROJECT_BLOCK_CONFLICT",
+      "count": 13,
+      "skill": "resuming-saved-projects",
+      "covered": true
+    },
+    {
+      "code": "CLEARING_BLOCKED",
+      "count": 13,
+      "skill": "terrain-state-recovery",
+      "covered": true
+    },
+    {
+      "code": "ENOTFOUND",
+      "count": 12,
+      "skill": "connection-recovery",
+      "covered": true
+    },
+    {
+      "code": "PROJECT_STATE_MISMATCH",
+      "count": 12,
+      "skill": "state-mismatch-repair",
+      "covered": true
+    },
+    {
+      "code": "POSITION_OCCUPIED",
+      "count": 11,
+      "skill": "terrain-state-recovery",
+      "covered": true
+    },
+    {
+      "code": "NO_FLAT_SITE_FOUND",
+      "count": 11,
+      "skill": "terrain-state-recovery",
+      "covered": true
+    },
+    {
+      "code": "SCHEMATIC_TOO_LARGE",
+      "count": 10,
+      "skill": "schematic-selection-and-compatibility",
+      "covered": true
+    },
+    {
+      "code": "NO_REFERENCE_BLOCK",
+      "count": 10,
+      "skill": "temporary-support-placement",
+      "covered": true
+    },
+    {
+      "code": "TEAM_LEASE_REVOKED",
+      "count": 10,
+      "skill": "team-construction-operations",
+      "covered": true
+    },
+    {
+      "code": "NO_REACHABLE_BLOCKS",
+      "count": 9,
+      "skill": "mining-and-ores",
+      "covered": true
+    },
+    {
+      "code": "PROTECTED_AREA_CONFLICT",
+      "count": 9,
+      "skill": "protection-recovery",
+      "covered": true
+    },
+    {
+      "code": "CREATIVE_WORKFLOW_REQUIRED",
+      "count": 9,
+      "skill": "resuming-saved-projects",
+      "covered": true
+    },
+    {
+      "code": "TEAM_CLEARANCE_BLOCKED",
+      "count": 8,
+      "skill": "team-construction-operations",
+      "covered": true
+    },
+    {
+      "code": "BOT_STUCK",
+      "count": 6,
+      "skill": "build-access-stalls",
+      "covered": true
+    },
+    {
+      "code": "CRAFT_NOT_VERIFIED",
+      "count": 6,
+      "skill": "crafting-and-smelting",
+      "covered": true
+    },
+    {
+      "code": "ITEM_NOT_IN_CHEST",
+      "count": 6,
+      "skill": "inventory-recovery",
+      "covered": true
+    },
+    {
+      "code": "SCHEMATIC_FEATURE_UNSUPPORTED",
+      "count": 6,
+      "skill": "schematic-selection-and-compatibility",
+      "covered": true
+    },
+    {
+      "code": "BUILD_ACCESS_BLOCKED",
+      "count": 6,
+      "skill": "build-access-stalls",
+      "covered": true
+    },
+    {
+      "code": "SCHEMATIC_SITE_CONFLICT",
+      "count": 6,
+      "skill": "resuming-saved-projects",
+      "covered": true
+    },
+    {
+      "code": "NAVIGATION_BLOCKED",
+      "count": 5,
+      "skill": "build-access-stalls",
+      "covered": true
+    },
+    {
+      "code": "UNKNOWN_BLOCK_TYPE",
+      "count": 5,
+      "skill": "schematic-selection-and-compatibility",
+      "covered": true
+    },
+    {
+      "code": "RATE_LIMITED",
+      "count": 5,
+      "skill": "provider-recovery",
+      "covered": true
+    },
+    {
+      "code": "TOOL_TIMEOUT",
+      "count": 5,
+      "skill": "task-stop-recovery",
+      "covered": true
+    },
+    {
+      "code": "ENTITY_NOT_FOUND",
+      "count": 5,
+      "skill": "mining-and-ores",
+      "covered": true
+    },
+    {
+      "code": "SCHEMATIC_SOURCE_REQUIRED",
+      "count": 5,
+      "skill": "resuming-saved-projects",
+      "covered": true
+    },
+    {
+      "code": "CREATIVE_INVENTORY_FULL",
+      "count": 5,
+      "skill": "inventory-recovery",
+      "covered": true
+    },
+    {
+      "code": "EAI_AGAIN",
+      "count": 5,
+      "skill": "connection-recovery",
+      "covered": true
+    },
+    {
+      "code": "CHUNK_NOT_LOADED",
+      "count": 5,
+      "skill": "task-stop-recovery",
+      "covered": true
+    },
+    {
+      "code": "SCHEMATIC_PREFLIGHT_FAILED",
+      "count": 4,
+      "skill": "resuming-saved-projects",
+      "covered": true
+    },
+    {
+      "code": "MISSING_SMELT_INPUT",
+      "count": 4,
+      "skill": "crafting-and-smelting",
+      "covered": true
+    },
+    {
+      "code": "INSUFFICIENT_TOOL_TIER",
+      "count": 3,
+      "skill": "mining-and-ores",
+      "covered": true
+    },
+    {
+      "code": "TRANSFER_NOT_OBSERVED",
+      "count": 3,
+      "skill": "inventory-recovery",
+      "covered": true
+    },
+    {
+      "code": "INVALID_BUILD_PLAN",
+      "count": 3,
+      "skill": "resuming-saved-projects",
+      "covered": true
+    },
+    {
+      "code": "PROJECT_DESIGN_MISMATCH",
+      "count": 3,
+      "skill": "resuming-saved-projects",
+      "covered": true
+    },
+    {
+      "code": "SCHEMATIC_FILENAME_REQUIRED",
+      "count": 3,
+      "skill": "resuming-saved-projects",
+      "covered": true
+    },
+    {
+      "code": "INVALID_BUILD_BLOCK_STATES",
+      "count": 3,
+      "skill": "schematic-selection-and-compatibility",
+      "covered": true
+    },
+    {
+      "code": "BLOCK_CONFIGURATION_NOT_VERIFIED",
+      "count": 3,
+      "skill": "state-mismatch-repair",
+      "covered": true
+    },
+    {
+      "code": "BUILD_ACCESS_STALLED",
+      "count": 3,
+      "skill": "build-access-stalls",
+      "covered": true
+    },
+    {
+      "code": "BREAK_NOT_PERMITTED",
+      "count": 3,
+      "skill": "protection-recovery",
+      "covered": true
+    },
+    {
+      "code": "NO_VISIBLE_FACE",
+      "count": 2,
+      "skill": "build-access-stalls",
+      "covered": true
+    },
+    {
+      "code": "RESOURCE_NOT_FOUND",
+      "count": 2,
+      "skill": "mining-and-ores",
+      "covered": true
+    },
+    {
+      "code": "MISSING_BUILD_MATERIALS",
+      "count": 2,
+      "skill": "task-stop-recovery",
+      "covered": true
+    },
+    {
+      "code": "NO_PROGRESS",
+      "count": 2,
+      "skill": "task-stop-recovery",
+      "covered": true
+    },
+    {
+      "code": "INSUFFICIENT_ITEMS",
+      "count": 2,
+      "skill": "inventory-recovery",
+      "covered": true
+    },
+    {
+      "code": "NO_DROPS_NEARBY",
+      "count": 2,
+      "skill": "inventory-recovery",
+      "covered": true
+    },
+    {
+      "code": "CLEAR_PLAN_IMMUTABLE",
+      "count": 2,
+      "skill": "resuming-saved-projects",
+      "covered": true
+    },
+    {
+      "code": "PROJECT_NOT_FOUND",
+      "count": 2,
+      "skill": "resuming-saved-projects",
+      "covered": true
+    },
+    {
+      "code": "BLUEPRINT_TOO_LARGE",
+      "count": 2,
+      "skill": "schematic-selection-and-compatibility",
+      "covered": true
+    },
+    {
+      "code": "PROJECT_DESIGN_LOCKED",
+      "count": 2,
+      "skill": "resuming-saved-projects",
+      "covered": true
+    },
+    {
+      "code": "BUILD_AREA_HAZARD",
+      "count": 2,
+      "skill": "terrain-state-recovery",
+      "covered": true
+    },
+    {
+      "code": "SCHEMATIC_SETUP_REQUIRED",
+      "count": 2,
+      "skill": "setup-review-recovery",
+      "covered": true
+    },
+    {
+      "code": "FLIGHT_TIMEOUT",
+      "count": 2,
+      "skill": "build-access-stalls",
+      "covered": true
+    },
+    {
+      "code": "CREATIVE_NO_DROPS",
+      "count": 1,
+      "skill": "inventory-recovery",
+      "covered": true
+    },
+    {
+      "code": "INVALID_API_KEY",
+      "count": 1,
+      "skill": "provider-recovery",
+      "covered": true
+    },
+    {
+      "code": "CREATIVE_REQUIRED",
+      "count": 1,
+      "skill": "team-construction-operations",
+      "covered": true
+    },
+    {
+      "code": "NO_FOOD_MOBS_FOUND",
+      "count": 1,
+      "skill": "mining-and-ores",
+      "covered": true
+    },
+    {
+      "code": "UNKNOWN_ITEM",
+      "count": 1,
+      "skill": "inventory-recovery",
+      "covered": true
+    },
+    {
+      "code": "SURVIVAL_EMERGENCY",
+      "count": 1,
+      "skill": "task-stop-recovery",
+      "covered": true
+    },
+    {
+      "code": "CREATIVE_SITE_UNAVAILABLE",
+      "count": 1,
+      "skill": "terrain-state-recovery",
+      "covered": true
+    },
+    {
+      "code": "DROP_NOT_PERMITTED",
+      "count": 1,
+      "skill": "inventory-recovery",
+      "covered": true
+    },
+    {
+      "code": "CLEAR_AREA_TOO_LARGE",
+      "count": 1,
+      "skill": "resuming-saved-projects",
+      "covered": true
+    },
+    {
+      "code": "NO_VALID_EDITS",
+      "count": 1,
+      "skill": "resuming-saved-projects",
+      "covered": true
+    },
+    {
+      "code": "UNVERIFIED_COMPLETION_CLAIM",
+      "count": 1,
+      "skill": "build-verification-and-finishing",
+      "covered": true
+    },
+    {
+      "code": "BLOCK_FACING_MISMATCH",
+      "count": 1,
+      "skill": "state-mismatch-repair",
+      "covered": true
+    },
+    {
+      "code": "PROJECT_SWITCH_BLOCKED",
+      "count": 1,
+      "skill": "resuming-saved-projects",
+      "covered": true
+    },
+    {
+      "code": "BATCH_LIMIT",
+      "count": 1,
+      "skill": "task-stop-recovery",
+      "covered": true
+    },
+    {
+      "code": "INVALID_CLEAR_PLAN",
+      "count": 1,
+      "skill": "resuming-saved-projects",
+      "covered": true
+    },
+    {
+      "code": "PROTECTED_PROJECT_CONFLICT",
+      "count": 1,
+      "skill": "protection-recovery",
+      "covered": true
+    }
+  ],
+  "uncovered": []
+}

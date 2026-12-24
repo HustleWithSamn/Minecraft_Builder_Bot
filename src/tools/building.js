@@ -20,8 +20,11 @@ const { getStructureObjective } = require('../ai/objective');
 const { validateArchitecture } = require('../builder/architecture-validator');
 const { isCreative, ensureBuildItem, reachBuildTarget, prepareCreativeBreak } = require('../bot/creative');
 const { COMPACT_SCHEMA } = require('../builder/compact-blueprint');
+const { creativeEditPreflight } = require('../planning/creative-edit-preflight');
 const {
   sameOrigin,
+  matchesActiveBuildTarget,
+  isRejectedBuildOrigin,
   getActiveBuildSite,
   anchorPendingBuildSite,
   recordBuildProgress,
@@ -95,6 +98,8 @@ function createBuildingTools({ config, memoryManager, logger }) {
         warnings: expanded.warnings,
       };
     }
+    const preflight = creativeEditPreflight(bot, expanded, { project: projects?.get(task?.progress?.projectId), task });
+    if (preflight) return preflight;
     const saved = projects?.register(task, bot, 'edit', { ...args, clearTargets: expanded.clearTargets, placeTargets: expanded.placeTargets, stairFlights: expanded.stairFlights,
       identity: { operations: args.operations, authorizedStructureBreak: args.authorizedStructureBreak } });
     const allowedProtectionNames = saved?.project.components.filter(c => c.data.blueprint && c.data.origin).map(c => ownedZone(c.data)) || [];
@@ -1002,7 +1007,13 @@ function createBuildingTools({ config, memoryManager, logger }) {
           error: `Requested ${requestedFarm} farm, but "${args.filename}" is a different schematic. Select a file containing ${requestedFarm}_farm from list_schematics.` };
         const dimension = bot.game?.dimension || 'overworld';
         const activeSite = getActiveBuildSite({ task, memoryManager, dimension });
-        if (activeSite && (activeSite.remainingBlocks === undefined || activeSite.remainingBlocks > 0) && activeSite.origin) {
+        if (
+          activeSite &&
+          (activeSite.remainingBlocks === undefined || activeSite.remainingBlocks > 0) &&
+          activeSite.origin &&
+          matchesActiveBuildTarget(activeSite, args.filename) &&
+          !isRejectedBuildOrigin(activeSite.origin, task)
+        ) {
           return {
             ok: true,
             resumedActiveBuild: true,

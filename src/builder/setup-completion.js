@@ -27,11 +27,12 @@ function text(value){
   return typeof value==='object'?text(value.text)+(value.extra?text(value.extra):''):String(value);
 }
 function passiveBlockConfiguration(data){
-  const allowed=new Set(['x','y','z','Pos','id','Id','Items','TransferCooldown','CookingTimes','CookingTotalTimes','Color','GlowingText','Text1','Text2','Text3','Text4','KeepPacked','CustomName','components','BrewTime','Fuel','last_interacted_slot']);
+  const allowed=new Set(['x','y','z','Pos','id','Id','Items','TransferCooldown','CookingTimes','CookingTotalTimes','CookTime','BurnTime','CookTimeTotal','RecipesUsed','Color','GlowingText','Text1','Text2','Text3','Text4','KeepPacked','CustomName','components','BrewTime','Fuel','last_interacted_slot']);
   return Object.keys(data||{}).every(k=>allowed.has(k))&&(!data.Items||data.Items.length===0)&&
     (!data.components||Object.keys(data.components).length===0)&&!data.BrewTime&&!data.Fuel&&
     ['CookingTimes','CookingTotalTimes'].every(k=>!data[k]||data[k].every(n=>n===0))&&
-    (!data.TransferCooldown||data.TransferCooldown===0)&&!data.CustomName;
+    ['CookTime','BurnTime','CookTimeTotal'].every(k=>data[k]===undefined||data[k]===0)&&
+    (!data.RecipesUsed||Object.keys(data.RecipesUsed).length===0)&&(!data.TransferCooldown||data.TransferCooldown===0)&&!data.CustomName;
 }
 const runtimeEntityKeys=new Set(('DeathTime RestocksToday Xp LeftHanded OnGround AbsorptionAmount FoodLevel LastRestock Attributes Invulnerable Brain Age HandDropChances Rotation ArmorDropChances HurtByTimestamp ForcedAge CustomName ArmorItems Air HandItems UUID Inventory Gossips VillagerData FallDistance id Id Motion Fire Pos CanPickUpLoot Health HurtTime FallFlying PersistenceRequired LastGossipDecay PortalCooldown IsBaby DrownedConversionTime InWaterTime CanBreakDoors').split(' '));
 function supportedEntityProfile(data){
@@ -41,7 +42,7 @@ function supportedEntityProfile(data){
       (k==='HandItems'&&data.id==='minecraft:zombie'&&v.id==='minecraft:iron_shovel'&&v.Count===1&&Object.keys(v.tag||{}).every(key=>key==='Damage'))));
 }
 
-async function completeSetup({bot,components,entities,reviewRun,repairAuthorized,remainingActions,deadline,abortSignal,save,reach,wait,logger}){
+async function completeSetup({bot,memoryManager,project,components,entities,reviewRun,repairAuthorized,remainingActions,deadline,abortSignal,save,reach,wait,logger}){
   let actions=0,repaired=0;const issues=[];
   const check=()=>{if(abortSignal?.aborted)throw Object.assign(new Error('Setup repair cancelled.'),{code:'CANCELLED'});};
   const canAct=()=>actions<remainingActions&&Date.now()+1500<deadline;
@@ -88,11 +89,14 @@ async function completeSetup({bot,components,entities,reviewRun,repairAuthorized
       const before=Object.values(bot.entities||{}).map(e=>e.uuid).filter(Boolean);
       entry.spawn={attempted:true,before,observedUuids:[],replacementFor:old.uuid};save();
       await bot.equip(await ensureBuildItem(bot,`${species}_spawn_egg`,{abortSignal}),'hand');check();
-      await placeBlockSafely(bot,floor,new Vec3(0,1,0),{waitForBlockUpdate:false,options:{delta:new Vec3(pos.x-Math.floor(pos.x),1,pos.z-Math.floor(pos.z)),forceLook:true}});actions++;
-      mob=await wait(()=>{
+      const observe=()=>{
         const fresh=Object.values(bot.entities||{}).filter(e=>e.uuid&&!before.includes(e.uuid)&&type(e)===species&&e.position?.distanceTo(pos)<=4);
         return fresh.length===1?fresh[0]:null;
-      },abortSignal,4000);
+      };
+      mob=await require('../planning/entity-action-receipt').journalEntitySpawn({bot,memoryManager,project,component,entry,pos,abortSignal,observe},async()=>{
+        await placeBlockSafely(bot,floor,new Vec3(0,1,0),{waitForBlockUpdate:false,options:{delta:new Vec3(pos.x-Math.floor(pos.x),1,pos.z-Math.floor(pos.z)),forceLook:true}});actions++;
+        return wait(observe,abortSignal,4000);
+      });
       if(!mob){save();throw Object.assign(new Error(`Replacement ${entry.id} was not uniquely observed; saved attempt prevents another egg.`),{code:'SETUP_ENTITY_UNCONFIRMED'});}
       entry.spawn.uuid=mob.uuid;entry.status='verified';delete entry.accessReview;repaired++;save();
       logger?.info?.(`Replaced locally confirmed missing ${species} at ${pos}; new UUID recorded.`);

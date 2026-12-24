@@ -5,6 +5,7 @@ const mineflayer = require('mineflayer');
 const { loadBotPlugins, configureBotMovements } = require('./plugins');
 const { attachBotEvents } = require('./events');
 const { bindConnection, scopeFor } = require('./runtime-context');
+const { observeConnection } = require('./connection-diagnostics');
 
 const STABLE_CONNECTION_MS = 120000;
 
@@ -30,6 +31,7 @@ class BotConnectionManager extends EventEmitter {
     this.connectedAt = null;
     this.nextReconnectAt = null;
     this.hasSpawnedOnce = false;
+    this.lastConnectionDiagnostics = null;
   }
 
   getBot() {
@@ -54,6 +56,7 @@ class BotConnectionManager extends EventEmitter {
       connectedAt: this.connectedAt,
       lastError: this.lastError,
       lastDisconnectReason: this.lastDisconnectReason,
+      lastConnectionDiagnostics: this.lastConnectionDiagnostics,
     };
   }
 
@@ -114,6 +117,43 @@ class BotConnectionManager extends EventEmitter {
         bot = this.createBotImpl(botOptions);
         bindConnection(bot, this.config);
         this.bot = bot;
+        bot._client?.on?.('registry_data', packet => {
+          const registry = packet?.codec || packet;
+          if (registry?.id !== 'minecraft:painting_variant' || !Array.isArray(registry.entries)) return;
+          try {
+            const nbt = require('prismarine-nbt');
+            bot.paintingVariants = registry.entries.map((entry, id) => {
+              let data = null;
+              if (entry?.value) {
+                try { data = nbt.simplify(entry.value); } catch (_err) { data = null; }
+              }
+              return { id, name: entry?.key || null, data };
+            });
+          } catch (err) {
+            this.logger?.warn?.(`Failed to parse painting_variant registry data: ${err.message}`);
+          }
+        });
+        // Capture spawn_entity objectData/yaw regardless of listener ordering:
+        // cache by entityId and attach on Mineflayer's entitySpawn event as well.
+        const pendingDecorationSpawns = new Map();
+        bot._client?.on?.('spawn_entity', packet => {
+          if (packet?.entityId == null) return;
+          const info = { objectData: packet.objectData, yaw: packet.yaw };
+          const entity = bot.entities?.[packet.entityId];
+          if (entity) {
+            if (['painting', 'item_frame', 'armor_stand'].includes(entity.name)) entity.decorationSpawn = info;
+          } else {
+            if (pendingDecorationSpawns.size > 2048) pendingDecorationSpawns.delete(pendingDecorationSpawns.keys().next().value);
+            pendingDecorationSpawns.set(packet.entityId, info);
+          }
+        });
+        bot.on?.('entitySpawn', entity => {
+          const info = pendingDecorationSpawns.get(entity?.id);
+          if (!info) return;
+          pendingDecorationSpawns.delete(entity.id);
+          if (['painting', 'item_frame', 'armor_stand'].includes(entity.name)) entity.decorationSpawn = info;
+        });
+        this.connectionDiagnostics = observeConnection(bot._client);
         loadBotPlugins(bot);
       } catch (err) {
         clearTimeout(connectTimeout);
@@ -198,7 +238,7 @@ class BotConnectionManager extends EventEmitter {
       bot.on('kicked', (reason) => {
         const text = typeof reason === 'string' ? reason : JSON.stringify(reason);
         this.lastDisconnectReason = `Kicked: ${text}`;
-        this.logger.warn(`Bot was kicked from server: ${text}`);
+        this.logger.warn(`Bot was kicked from server (${this.config.minecraft.username}): ${text}`);
         this.emit('kicked', text);
       });
 
@@ -206,7 +246,7 @@ class BotConnectionManager extends EventEmitter {
         const msg = err?.message || String(err);
         this.lastError = msg;
         if (this._isConnectionInterruption(msg)) {
-          this.logger.warn(`Minecraft connection was interrupted (${msg}). Check the server and network path.`);
+          this.logger.warn(`Minecraft connection was interrupted for ${this.config.minecraft.username} (${msg}). Check the server and network path.`);
         } else {
           this.logger.error(`Mineflayer connection error: ${msg}`);
         }
@@ -231,8 +271,10 @@ class BotConnectionManager extends EventEmitter {
           : reason || this.lastDisconnectReason || 'connection_closed';
         this.lastDisconnectReason = String(endReason);
         this.connectedAt = null;
-        this.logger.warn(`Disconnected from server: ${endReason}`);
-        this.emit('disconnected', { reason: endReason });
+        this.lastConnectionDiagnostics = this.connectionDiagnostics?.snapshot() || null;
+        this.logger.warn(`Disconnected from server: ${endReason} (${this.config.minecraft.username})`);
+        this.logger.warn(`Connection diagnostics (${this.config.minecraft.username}): ${JSON.stringify(this.lastConnectionDiagnostics)}`);
+        this.emit('disconnected', { reason: endReason, username: this.config.minecraft.username, diagnostics: this.lastConnectionDiagnostics });
 
         if (!settled) {
           settled = true;
@@ -318,11 +360,17 @@ class BotConnectionManager extends EventEmitter {
   }
 
   _cleanupCurrentBot() {
+    this.connectionDiagnostics?.close();
+    this.connectionDiagnostics = null;
     if (!this.bot) return;
     const current = this.bot;
     this.bot = null;
     try {
       current.removeAllListeners();
+      // Keep a no-op error sink after removing listeners so late TCP errors
+      // (e.g. ECONNRESET emitted on the next tick during disconnect) never crash Node.
+      if (typeof current.on === 'function') current.on('error', () => {});
+      if (current._client && typeof current._client.on === 'function') current._client.on('error', () => {});
       if (current.pathfinder && typeof current.pathfinder.stop === 'function') {
         current.pathfinder.stop();
       }
@@ -338,22 +386,28 @@ class BotConnectionManager extends EventEmitter {
   }
 
   disconnect() {
-    this.manualStop = true;
-    if (this.reconnectTimer) {
-      clearTimeout(this.reconnectTimer);
-      this.reconnectTimer = null;
-      this.nextReconnectAt = null;
-    }
-    if (this.bot) {
-      try {
-        this.bot.quit('Shutting down gracefully');
-      } catch (_err) {
-        // Ignore
+    if (this.disconnecting || (this.manualStop && this.status === 'stopped' && !this.bot && !this.reconnectTimer)) return;
+    this.disconnecting = true;
+    try {
+      this.manualStop = true;
+      if (this.reconnectTimer) {
+        clearTimeout(this.reconnectTimer);
+        this.reconnectTimer = null;
+        this.nextReconnectAt = null;
       }
+      if (this.bot) {
+        try {
+          this.bot.quit('Shutting down gracefully');
+        } catch (_err) {
+          // Ignore
+        }
+      }
+      this._cleanupCurrentBot();
+      this._setStatus('stopped');
+      this.logger.info(`Bot disconnected cleanly (${this.config.minecraft.username}).`);
+    } finally {
+      this.disconnecting = false;
     }
-    this._cleanupCurrentBot();
-    this._setStatus('stopped');
-    this.logger.info('Bot disconnected cleanly.');
   }
 }
 

@@ -8,7 +8,7 @@ const { goals } = require('mineflayer-pathfinder');
 const { getShapeFaceCenters } = require('mineflayer-pathfinder/lib/shapes');
 const { RaycastIterator } = require('prismarine-world/src/iterators');
 const { normalizeMinecraftName } = require('../utils/validation');
-const { attachmentOffset, chestPartnerOffset, isSignChainReference, isBannerReference, signClickOffset, legalReferenceDirection } = require('./state-policy');
+const { chestPartnerOffset, isSignChainReference, isBannerReference, signClickOffset, legalReferenceDirection } = require('./state-policy');
 const { isCreative, flyNear } = require('../bot/creative');
 
 const CARDINAL_DIRS = [
@@ -143,28 +143,6 @@ function inferDefaultFacing(bot, targetPos, blockName, plannedMap = null) {
   return bestDir;
 }
 
-const DIRT_SUBSTRATES = new Set([
-  'dirt', 'grass_block', 'coarse_dirt', 'rooted_dirt', 'podzol', 'mycelium', 'mud', 'moss_block', 'farmland',
-]);
-const SAND_SUBSTRATES = new Set(['sand', 'red_sand']);
-const SUGAR_CANE_SUBSTRATES = new Set([...DIRT_SUBSTRATES, ...SAND_SUBSTRATES, 'sugar_cane']);
-const CACTUS_SUBSTRATES = new Set([...SAND_SUBSTRATES, 'cactus']);
-const BAMBOO_SUBSTRATES = new Set([...DIRT_SUBSTRATES, ...SAND_SUBSTRATES, 'gravel', 'bamboo', 'bamboo_sapling']);
-
-const PLANT_BLOCKS = new Set([
-  'azalea', 'flowering_azalea', 'dead_bush', 'sweet_berry_bush', 'fern', 'large_fern',
-  'short_grass', 'tall_grass', 'short_dry_grass', 'tall_dry_grass',
-  'dandelion', 'poppy', 'blue_orchid', 'allium', 'azure_bluet', 'oxeye_daisy',
-  'cornflower', 'lily_of_the_valley', 'wither_rose', 'sunflower', 'lilac',
-  'rose_bush', 'peony', 'pink_petals', 'wildflowers', 'torchflower', 'pitcher_plant',
-  'brown_mushroom', 'red_mushroom', 'wheat', 'carrots', 'potatoes', 'beetroots',
-]);
-
-const FLOOR_ONLY_FIXTURES = new Set([
-  'rail', 'powered_rail', 'detector_rail', 'activator_rail',
-  'torch', 'soul_torch', 'redstone_torch', 'flower_pot', 'snow',
-]);
-
 const INTERACTIVE_BLOCKS = new Set([
   'chest', 'trapped_chest', 'ender_chest', 'barrel', 'furnace', 'blast_furnace',
   'smoker', 'crafting_table', 'lever', 'anvil', 'chipped_anvil', 'damaged_anvil',
@@ -192,6 +170,11 @@ function isInteractiveBlock(blockName) {
 }
 
 async function placeBlockSafely(bot, reference, face, { options = null, usePlaceOptions = false, waitForBlockUpdate = true } = {}) {
+  if (waitForBlockUpdate) return require('../planning/construction-action-context').performBlockAction(bot,'place',reference.position.plus(face),
+    { block: bot.heldItem?.name || '' }, () => placeBlockSafelyInner(bot,reference,face,{options,usePlaceOptions,waitForBlockUpdate}));
+  return placeBlockSafelyInner(bot,reference,face,{options,usePlaceOptions,waitForBlockUpdate});
+}
+async function placeBlockSafelyInner(bot, reference, face, { options = null, usePlaceOptions = false, waitForBlockUpdate = true } = {}) {
   const needsSneak = isInteractiveBlock(reference?.name) && typeof bot?.setControlState === 'function';
   if (needsSneak) {
     try {
@@ -220,50 +203,15 @@ async function placeBlockSafely(bot, reference, face, { options = null, usePlace
   }
 }
 
+// Compatibility adapter: existing callers consume the shared contract.
 function getSupportConstraint(blockName, properties = {}, bot = null, target = null) {
-  const clean = String(blockName || '').replace(/^minecraft:/, '').replace(/\[.*\]$/, '').toLowerCase();
-  if (!clean) return { bottomOnly: false, validBaseBlocks: null, phase: 0 };
-  const partnerOffset = chestPartnerOffset(clean, properties);
-  const partner = bot && target && partnerOffset ? bot.blockAt(target.offset(...partnerOffset)) : null;
-  // A sneaking placement on the designated partner's side joins the intended
-  // pair even when the floor is air or unrelated chests touch the next row.
-  const referenceOffset = partner?.name === clean && partner.getProperties?.().facing === properties.facing
-    ? partnerOffset : attachmentOffset(clean, properties);
-  if (referenceOffset) {
-    return { bottomOnly: false, validBaseBlocks: null, phase: referenceOffset[1] === 1 ? 100 : 0, referenceOffset };
-  }
-  if (/(^|_)chain$/.test(clean) || (clean === 'lantern' && String(properties?.hanging) === 'true') ||
-      (clean === 'soul_lantern' && String(properties?.hanging) === 'true')) {
-    return { bottomOnly: false, validBaseBlocks: null, phase: 100 };
-  }
-  if (clean === 'sugar_cane') {
-    return { bottomOnly: true, validBaseBlocks: SUGAR_CANE_SUBSTRATES, phase: 92 };
-  }
-  if (clean === 'nether_wart') return { bottomOnly: true, validBaseBlocks: new Set(['soul_sand']), phase: 92 };
-  if (/^potted_|_banner$|_coral_fan$/.test(clean) || ['brewing_stand','flower_pot'].includes(clean)) {
-    return { bottomOnly: true, validBaseBlocks: null, phase: 92 };
-  }
-  if (clean === 'cactus') {
-    return { bottomOnly: true, validBaseBlocks: CACTUS_SUBSTRATES, phase: 92 };
-  }
-  if (clean === 'bamboo' || clean === 'bamboo_sapling') {
-    return { bottomOnly: true, validBaseBlocks: BAMBOO_SUBSTRATES, phase: 92 };
-  }
-  if (PLANT_BLOCKS.has(clean) || clean.endsWith('_sapling')) {
-    return { bottomOnly: true, validBaseBlocks: DIRT_SUBSTRATES, phase: 92 };
-  }
-  if (
-    FLOOR_ONLY_FIXTURES.has(clean) ||
-    (clean.endsWith('_sign') && !clean.includes('_wall_') && !clean.endsWith('_hanging_sign')) ||
-    clean.endsWith('_door') ||
-    clean.endsWith('_bed') ||
-    clean.endsWith('_carpet') ||
-    clean.endsWith('_pressure_plate') ||
-    ((clean === 'lantern' || clean === 'soul_lantern') && String(properties?.hanging) !== 'true')
-  ) {
-    return { bottomOnly: true, validBaseBlocks: null, phase: 90 };
-  }
-  return { bottomOnly: false, validBaseBlocks: null, phase: 0 };
+  const { resolveBlockContract } = require('./block-contract');
+  const contract = resolveBlockContract({ block: blockName, properties });
+  const offset = chestPartnerOffset(contract.block, contract.properties);
+  const partner = bot && target && offset ? bot.blockAt(target.offset(...offset)) : null;
+  const { placement } = partner ? resolveBlockContract({ block: blockName, properties }, { partner }) : contract;
+  return { bottomOnly: placement.bottomOnly, validBaseBlocks: placement.baseBlocks ? new Set(placement.baseBlocks) : null,
+    phase: placement.phase, ...(placement.referenceOffset ? { referenceOffset: [...placement.referenceOffset] } : {}) };
 }
 
 // Offsets point from the destination to the support. Mineflayer clicks the
@@ -296,8 +244,18 @@ function interactionGoal(bot,target){
   const goal=new goals.GoalNear(target.x,target.y,target.z,3);
   goal.getFaceAndRef=eye=>{
     const live=bot.blockAt(target);if(!live)return null;
+    // Crops have selection geometry but no collision boxes in minecraft-data.
+    // Aim at the actual plant cell and require a clear ray up to that point;
+    // never invent an adjacent solid block or treat air as an interactable crop.
+    if((['wheat','carrots','potatoes','beetroots','nether_wart','sweet_berry_bush'].includes(live.name)||live.name.endsWith('_fence_gate'))&&!live.shapes?.length){
+      const to=target.offset(.5,live.name.endsWith('_fence_gate')?.5:.35,.5),delta=to.minus(eye),distance=delta.norm();
+      if(distance>3.9||distance<.01)return null;
+      const hit=bot.world.raycast(eye,delta.scaled(1/distance),distance-.01);
+      return !hit||hit.position?.equals(target)?{face:new Vec3(0,1,0),to,ref:target}:null;
+    }
     const points=[new Vec3(0,1,0),new Vec3(0,-1,0),new Vec3(1,0,0),new Vec3(-1,0,0),new Vec3(0,0,1),new Vec3(0,0,-1)]
-      .flatMap(face=>referenceClickPoints(live,face).map(delta=>({face,to:target.plus(delta),ref:target})));
+      .flatMap(face=>referenceClickPoints(live,face).filter(delta=>[delta.x,delta.y,delta.z].every(v=>v>=0&&v<=1))
+        .map(delta=>({face,to:target.plus(delta),ref:target})));
     points.sort((a,b)=>eye.distanceSquared(a.to)-eye.distanceSquared(b.to));
     return points.find(p=>{const delta=p.to.minus(eye),distance=delta.norm();if(distance>3.9||distance<0.01)return false;
       const hit=bot.world.raycast(eye,delta.scaled(1/distance),distance+0.001);return hit?.position?.equals(target);})||null;
@@ -410,6 +368,11 @@ function sleep(ms, signal) {
 }
 
 async function placeWithState(bot, reference, face, step, properties = {}, deltaOrOptions = null, placementOptions = {}) {
+  const expected={block:step.block,properties:{...parseBlockProps(step),...(properties||{})}};
+  return require('../planning/construction-action-context').performBlockAction(bot,'place',reference.position.plus(face),expected,
+    () => placeWithStateInner(bot,reference,face,step,properties,deltaOrOptions,placementOptions));
+}
+async function placeWithStateInner(bot, reference, face, step, properties = {}, deltaOrOptions = null, placementOptions = {}) {
   const delta = deltaOrOptions && Number.isFinite(deltaOrOptions.x) && Number.isFinite(deltaOrOptions.y)
     ? deltaOrOptions : null;
   const abortSignal = delta ? placementOptions.abortSignal : deltaOrOptions?.abortSignal || placementOptions.abortSignal;
@@ -444,10 +407,13 @@ async function placeWithState(bot, reference, face, step, properties = {}, delta
       options.forceLook = 'ignore';
     } else if (['north', 'south', 'east', 'west'].includes(facing)) {
       // Vanilla stairs, doors, fence gates, and beds align with look direction.
+      // Anvils rotate 90 deg clockwise from player look direction (so look counter-clockwise).
       // Most functional/orientable blocks (furnaces, chests, dispensers, observers, trapdoors) face toward the player.
+      const isAnvil = ['anvil', 'chipped_anvil', 'damaged_anvil'].includes(blockName);
       const same = /_(stairs|door|fence_gate|bed)$/.test(blockName) || ['repeater', 'comparator', 'campfire', 'soul_campfire'].includes(blockName);
-      const yaw = { north: 0, south: Math.PI, east: -Math.PI / 2, west: Math.PI / 2 }[facing];
-      let rawYaw = yaw + (same ? 0 : Math.PI);
+      const lookDir = isAnvil ? { north: 'west', east: 'north', south: 'east', west: 'south' }[facing] : facing;
+      const yaw = { north: 0, south: Math.PI, east: -Math.PI / 2, west: Math.PI / 2 }[lookDir];
+      let rawYaw = yaw + (isAnvil || same ? 0 : Math.PI);
       while (rawYaw > Math.PI) rawYaw -= 2 * Math.PI;
       while (rawYaw <= -Math.PI) rawYaw += 2 * Math.PI;
       await bot.look(rawYaw, 0, true);
@@ -476,8 +442,8 @@ async function placeWithState(bot, reference, face, step, properties = {}, delta
   }
   if (half === 'top' || half === 'bottom') options.half = half;
   if (abortSignal?.aborted) throw Object.assign(new Error('Placement cancelled.'), { code: 'CANCELLED' });
-  const support = checkFixtureSupport(bot, reference.position.plus(face), step.block);
-  if (!support.ok) throw Object.assign(new Error(support.reason), { code: support.errorCode });
+  const support = checkFixtureSupport(bot, reference.position.plus(face), step.block, props);
+  if (!support.ok) throw Object.assign(new Error(support.reason), { code: support.errorCode, dependency: support.dependency });
   await placeBlockSafely(bot, reference, face, {
     options,
     usePlaceOptions: Boolean(bot._placeBlockWithOptions),
@@ -501,8 +467,8 @@ async function placeWithState(bot, reference, face, step, properties = {}, delta
 // Interaction acknowledgements are asynchronous. Gate opening also follows the
 // player's approach direction, so looking before activateBlock is insufficient:
 // Mineflayer looks at the clicked block again inside activateBlock.
-async function setOpenState(bot, block, props, { config, abortSignal, deadlineAt = null } = {}) {
-  const deadline = Math.min(deadlineAt || Infinity, Date.now() + 6000);
+async function setOpenState(bot, block, props, { config, abortSignal, deadlineAt = null, logger = null } = {}) {
+  const deadline = Math.min(deadlineAt || Infinity, Date.now() + 12000);
   const pos = block.position;
   const desired = String(props.open);
   const gate = block.name.endsWith('_fence_gate');
@@ -511,9 +477,31 @@ async function setOpenState(bot, block, props, { config, abortSignal, deadlineAt
     (!gate || !facing || live.getProperties?.().facing === facing);
   if (matches(bot.blockAt(pos))) return true;
   if (gate && facing && isCreative(bot)) {
+    // Getting out of an interior room is different from approaching the correct
+    // side of a gate. Reuse collision-aware flight/walking before the short,
+    // facing-sensitive approach; never click remotely or remove the gate.
+    if(bot.entity.position.distanceTo(pos)>4){
+      try{await require('../bot/creative').reachBuildTarget(bot,pos,{config,abortSignal,deadlineAt:deadline,
+        timeoutMs:10000,walkingTimeoutMs:10000,placementGoal:interactionGoal(bot,pos),logger});}
+      catch(err){if(err.code==='CANCELLED'||abortSignal?.aborted)return false;}
+    }
     const [dx, dz] = { north: [0,-1], south: [0,1], east: [1,0], west: [-1,0] }[facing] || [0,0];
-    let reached = false;
-    for (const dy of [1.5, 0, 2]) {
+    const state=bot.blockAt(pos)?.getProperties?.()||{};
+    const vx=pos.x+0.5-bot.entity.position.x,vz=pos.z+0.5-bot.entity.position.z;
+    const approach=Math.abs(vx)>Math.abs(vz)?(vx>0?'east':'west'):(vz>0?'south':'north');
+    const opposite={north:'south',south:'north',east:'west',west:'east'};
+    // Opening only reverses a gate when approached directly against its facing.
+    // A nearby perpendicular stand preserves a correct orientation too; do not
+    // require a flight through furniture just to reach an unnecessary side.
+    const visible=interactionGoal(bot,pos)?.getFaceAndRef(bot.entity.position.offset(0,bot.entity.eyeHeight??1.62,0));
+    let reached=state.facing===facing&&(visible||!bot.world?.raycast&&bot.entity.position.distanceTo(pos.offset(0.5,0.5,0.5))<3)&&
+      (desired==='false'||String(state.open)==='false'&&approach!==opposite[facing]);
+    // Decorative gates can sit above bookshelves under a low ceiling. A stand
+    // below the gate is legal too; all candidates still require a collision-free
+    // route and the same horizontal approach orientation.
+    let lastAccessError=null;
+    for (const dy of [1.5, 0, 2, -1, -2]) {
+      if(reached)break;
       if (abortSignal?.aborted || Date.now() >= deadline) break;
       try {
         await flyNear(bot, pos.offset(0.5 - dx * 1.7, dy, 0.5 - dz * 1.7), {
@@ -521,9 +509,9 @@ async function setOpenState(bot, block, props, { config, abortSignal, deadlineAt
           maxDistance: config?.safety?.maxNavigationDistance || 150,
         });
         reached = true; break;
-      } catch (err) { if (abortSignal?.aborted || err.code === 'CANCELLED') return false; }
+      } catch (err) { lastAccessError=err; if (abortSignal?.aborted || err.code === 'CANCELLED') return false; }
     }
-    if (!reached) return false;
+    if (!reached) {logger?.warn?.(`Gate access at ${pos}: ${lastAccessError?.code||'DEADLINE'} ${lastAccessError?.message||'Interaction time budget exhausted'}; pose ${bot.entity.position}.`);return false;}
   }
   const wasSneaking = bot.getControlState?.('sneak') || false;
   try {
@@ -534,7 +522,11 @@ async function setOpenState(bot, block, props, { config, abortSignal, deadlineAt
       if (matches(live)) return true;
       if (live?.name !== block.name) return false;
       const before = { ...(live.getProperties?.() || {}) };
-      await bot.activateBlock(live);
+      const goal=interactionGoal(bot,pos);
+      const hit=goal?.getFaceAndRef(bot.entity.position.offset(0,bot.entity.eyeHeight??1.62,0));
+      if(goal&&!hit)return false;
+      if(hit)await bot.activateBlock(live,hit.face,hit.to.minus(pos));
+      else await bot.activateBlock(live);
       const ackDeadline = Math.min(deadline, Date.now() + 1200);
       let changed = false;
       do {
@@ -552,15 +544,10 @@ async function setOpenState(bot, block, props, { config, abortSignal, deadlineAt
   } finally { bot.setControlState?.('sneak', wasSneaking); }
 }
 
-function checkFixtureSupport(bot, target, blockName) {
-  // Chests do not require a floor to survive. Farm schematics legitimately
-  // attach them to neighboring blocks with air underneath.
-  if (['chest', 'trapped_chest', 'ender_chest'].includes(blockName)) return { ok: true };
-  if (!/^(?:crafting_table|(?:trapped_|ender_)?chest|(?:blast_)?furnace|smoker|barrel|(?:chipped_|damaged_)?anvil)$/.test(blockName || '')) return { ok: true };
-  const below = bot.blockAt(target.offset(0, -1, 0));
-  return below && below.boundingBox === 'block'
-    ? { ok: true }
-    : { ok: false, errorCode: 'FIXTURE_SUPPORT_MISSING', reason: `${blockName} at (${target.x},${target.y},${target.z}) has no supporting floor below. Place it on a verified floor; a nearby wall is not floor support.` };
+function checkFixtureSupport(bot, target, blockName, properties = null) {
+  const props = properties || bot.blockAt(target)?.getProperties?.() || {};
+  const contract = require('./block-contract').resolveBlockContract({ block: blockName, properties: props });
+  return require('./block-contract').evaluateBlockSupport(contract, target, p => bot.blockAt(p));
 }
 
 function parseBlockProps(step) {

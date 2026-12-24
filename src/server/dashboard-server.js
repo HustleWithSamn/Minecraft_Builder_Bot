@@ -59,6 +59,7 @@ class DashboardServer {
       stateSnapshot: liveTelemetry,
     }) || null;
 
+    const tasksSnapshot = this.taskManager ? this.taskManager.getStatusSnapshot() : null;
     return {
       connection: this.connectionManager ? this.connectionManager.getStatus() : null,
       telemetry: liveTelemetry || {
@@ -70,8 +71,10 @@ class DashboardServer {
         inventoryCount: 0,
         inventorySlotsFree: 36,
       },
-      tasks: this.taskManager ? this.taskManager.getStatusSnapshot() : null,
+      tasks: tasksSnapshot,
+      operatorStatus: tasksSnapshot?.constructionStatus || null,
       autonomy: this.autonomyDirector?.getStatus?.() || null,
+      team: this.taskManager?.teamCoordinator?.getStatus?.() || null,
       usage: usageStats,
       worldModel: buildWorldModel({ stateSnapshot: liveTelemetry, memoryContext, task: activeTask, usage: usageStats }),
       config: getPublicConfig(this.config),
@@ -198,6 +201,13 @@ class DashboardServer {
       res.json({ ok: true, action: 'stopped' });
     });
 
+    this.app.post('/api/control/team/:action', async (req, res) => {
+      try {
+        const status = await require('../team/commands').controlTeam(this.taskManager, req.params.action);
+        res.json({ ok: true, data: status });
+      } catch (err) { res.status(400).json({ ok: false, error: err.message }); }
+    });
+
     this.app.post('/api/control/emergency-stop', (_req, res) => {
       this.taskManager.emergencyStop('Emergency stop from dashboard');
       res.json({ ok: true, emergencyStopped: true });
@@ -307,6 +317,9 @@ class DashboardServer {
     }
 
     this.autonomyDirector?.on?.('status_change', () => {
+      this.io.emit('state:update', this._buildStatePayload());
+    });
+    this.taskManager?.teamCoordinator?.on?.('status_change', () => {
       this.io.emit('state:update', this._buildStatePayload());
     });
 

@@ -15,7 +15,7 @@
       "blockTypes": 28,
       "stateVariants": 82,
       "catalogErrors": [],
-      "setupRequirements": 56,
+      "setupRequirements": 25,
       "liveVerified": false,
       "entries": [
         {
@@ -25,8 +25,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "fixture",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -220,8 +220,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "empty-composter",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -465,10 +465,16 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "attached-fixture",
           "resumeRepair": "preserve/configure/verify",
-          "attachmentOffsets": [],
+          "attachmentOffsets": [
+            [
+              0,
+              -1,
+              0
+            ]
+          ],
           "notes": [
             "Runtime state depends on world/server conditions and is verified, not forced."
           ]
@@ -594,12 +600,13 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "trapdoor",
           "resumeRepair": "same-type state repair",
           "attachmentOffsets": [],
           "notes": [
             "Non-default configuration may need additional interactions or manual setup.",
+            "Neighbor states are deferred for placement, then verified exactly.",
             "Runtime state depends on world/server conditions and is verified, not forced."
           ]
         },
@@ -647,11 +654,13 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "leaves",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
-          "notes": []
+          "notes": [
+            "Neighbor states are deferred for placement, then verified exactly."
+          ]
         },
         {
           "block": "stone_brick_wall",
@@ -849,7 +858,7 @@
       "blockTypes": 16,
       "stateVariants": 55,
       "catalogErrors": [],
-      "setupRequirements": 61,
+      "setupRequirements": 55,
       "liveVerified": false,
       "entries": [
         {
@@ -943,6 +952,7 @@
           "resumeRepair": "same-type state repair",
           "attachmentOffsets": [],
           "notes": [
+            "Neighbor states are deferred for placement, then verified exactly.",
             "Runtime state depends on world/server conditions and is verified, not forced."
           ]
         },
@@ -1355,13 +1365,8 @@
       "blockCount": 4188,
       "blockTypes": 50,
       "stateVariants": 189,
-      "catalogErrors": [
-        {
-          "block": "water_cauldron",
-          "error": "No creative inventory item water_cauldron"
-        }
-      ],
-      "setupRequirements": 188,
+      "catalogErrors": [],
+      "setupRequirements": 0,
       "liveVerified": false,
       "entries": [
         {
@@ -1379,8 +1384,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "axis",
           "resumeRepair": "same-type state repair",
           "attachmentOffsets": [],
           "notes": []
@@ -1534,8 +1539,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "solid",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -1554,10 +1559,16 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "lantern",
           "resumeRepair": "preserve/configure/verify",
-          "attachmentOffsets": [],
+          "attachmentOffsets": [
+            [
+              0,
+              1,
+              0
+            ]
+          ],
           "notes": []
         },
         {
@@ -1682,8 +1693,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "axis",
           "resumeRepair": "same-type state repair",
           "attachmentOffsets": [],
           "notes": []
@@ -1719,8 +1730,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "directional",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -1733,11 +1744,9 @@
               "level": "3"
             }
           ],
-          "catalogErrors": [
-            "No creative inventory item water_cauldron"
-          ],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "catalogErrors": [],
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "composite",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": [
@@ -1834,11 +1843,12 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "trapdoor",
           "resumeRepair": "same-type state repair",
           "attachmentOffsets": [],
           "notes": [
+            "Neighbor states are deferred for placement, then verified exactly.",
             "Runtime state depends on world/server conditions and is verified, not forced."
           ]
         },
@@ -1849,8 +1859,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "solid",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -1952,8 +1962,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "fence",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": [
@@ -2006,8 +2016,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "solid",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -2021,8 +2031,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "crop-growth",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": [
@@ -2119,11 +2129,12 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "trapdoor",
           "resumeRepair": "same-type state repair",
           "attachmentOffsets": [],
           "notes": [
+            "Neighbor states are deferred for placement, then verified exactly.",
             "Runtime state depends on world/server conditions and is verified, not forced."
           ]
         },
@@ -2134,8 +2145,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "solid",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -2151,8 +2162,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "fixture",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -2166,8 +2177,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "banner",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": [
@@ -2278,11 +2289,12 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "trapdoor",
           "resumeRepair": "same-type state repair",
           "attachmentOffsets": [],
           "notes": [
+            "Neighbor states are deferred for placement, then verified exactly.",
             "Runtime state depends on world/server conditions and is verified, not forced."
           ]
         },
@@ -2334,11 +2346,12 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "door",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": [
+            "Neighbor states are deferred for placement, then verified exactly.",
             "Runtime state depends on world/server conditions and is verified, not forced."
           ]
         },
@@ -2424,8 +2437,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "fixture",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [
             [
@@ -2545,8 +2558,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "fence",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": [
@@ -2560,8 +2573,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "solid",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -2573,8 +2586,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "fixture",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -2638,8 +2651,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "directional",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -2655,10 +2668,16 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "hanging-sign",
           "resumeRepair": "preserve/configure/verify",
-          "attachmentOffsets": [],
+          "attachmentOffsets": [
+            [
+              0,
+              1,
+              0
+            ]
+          ],
           "notes": [
             "Non-default configuration may need additional interactions or manual setup."
           ]
@@ -2670,8 +2689,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "solid",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -2798,8 +2817,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "axis",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -2881,8 +2900,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "axis",
           "resumeRepair": "same-type state repair",
           "attachmentOffsets": [],
           "notes": []
@@ -2896,8 +2915,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "fixture",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -2933,8 +2952,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "solid",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -2954,8 +2973,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "directional",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -3008,11 +3027,12 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "door",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": [
+            "Neighbor states are deferred for placement, then verified exactly.",
             "Runtime state depends on world/server conditions and is verified, not forced."
           ]
         },
@@ -3023,8 +3043,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "composite",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": [
@@ -3042,8 +3062,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "statue",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -3057,8 +3077,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "empty-composter",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -3070,8 +3090,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "composite",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": [
@@ -3085,8 +3105,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "solid",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -3098,8 +3118,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "solid",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -3119,7 +3139,7 @@
       "blockTypes": 90,
       "stateVariants": 277,
       "catalogErrors": [],
-      "setupRequirements": 155,
+      "setupRequirements": 32,
       "liveVerified": false,
       "entries": [
         {
@@ -3131,11 +3151,13 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "solid",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
-          "notes": []
+          "notes": [
+            "Neighbor states are deferred for placement, then verified exactly."
+          ]
         },
         {
           "block": "hay_block",
@@ -3146,8 +3168,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "axis",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -3159,8 +3181,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "fixture",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -3172,8 +3194,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "solid",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -3185,8 +3207,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "solid",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -3198,8 +3220,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "solid",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -3211,8 +3233,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "solid",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -3229,8 +3251,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "axis",
           "resumeRepair": "same-type state repair",
           "attachmentOffsets": [],
           "notes": []
@@ -3242,8 +3264,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "solid",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -3257,11 +3279,13 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "soil-config",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
-          "notes": []
+          "notes": [
+            "Neighbor states are deferred for placement, then verified exactly."
+          ]
         },
         {
           "block": "spruce_trapdoor",
@@ -3360,12 +3384,13 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "trapdoor",
           "resumeRepair": "same-type state repair",
           "attachmentOffsets": [],
           "notes": [
             "Non-default configuration may need additional interactions or manual setup.",
+            "Neighbor states are deferred for placement, then verified exactly.",
             "Runtime state depends on world/server conditions and is verified, not forced."
           ]
         },
@@ -3510,8 +3535,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "solid",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -3545,6 +3570,7 @@
           "resumeRepair": "same-type state repair",
           "attachmentOffsets": [],
           "notes": [
+            "Neighbor states are deferred for placement, then verified exactly.",
             "Runtime state depends on world/server conditions and is verified, not forced."
           ]
         },
@@ -3737,8 +3763,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "axis",
           "resumeRepair": "same-type state repair",
           "attachmentOffsets": [],
           "notes": []
@@ -3779,11 +3805,13 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "leaves",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
-          "notes": []
+          "notes": [
+            "Neighbor states are deferred for placement, then verified exactly."
+          ]
         },
         {
           "block": "cobblestone",
@@ -3792,8 +3820,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "solid",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -3805,8 +3833,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "solid",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -3901,8 +3929,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "fence",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": [
@@ -3955,8 +3983,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "fixture",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -4116,8 +4144,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "solid",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -4137,8 +4165,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "axis",
           "resumeRepair": "same-type state repair",
           "attachmentOffsets": [],
           "notes": []
@@ -4150,8 +4178,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "solid",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -4262,8 +4290,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "directional",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": [
@@ -4360,8 +4388,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "fence",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": [
@@ -4390,8 +4418,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "directional",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -4486,11 +4514,12 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "door",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": [
+            "Neighbor states are deferred for placement, then verified exactly.",
             "Runtime state depends on world/server conditions and is verified, not forced."
           ]
         },
@@ -4501,8 +4530,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "solid",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -4521,8 +4550,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "fixture",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [
             [
@@ -4727,8 +4756,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "directional",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -4742,8 +4771,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "crop-growth",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": [
@@ -4804,8 +4833,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "pane",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": [
@@ -4819,8 +4848,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "fixture",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -4832,8 +4861,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "composite",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": [
@@ -4854,10 +4883,16 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "lantern",
           "resumeRepair": "preserve/configure/verify",
-          "attachmentOffsets": [],
+          "attachmentOffsets": [
+            [
+              0,
+              1,
+              0
+            ]
+          ],
           "notes": []
         },
         {
@@ -4876,8 +4911,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "fixture",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -4889,8 +4924,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "composite",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": [
@@ -4904,8 +4939,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "composite",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": [
@@ -4919,8 +4954,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "composite",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": [
@@ -4936,8 +4971,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "directional",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -4963,8 +4998,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "candle",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": [
@@ -4981,9 +5016,9 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
-          "resumeRepair": "preserve/configure/verify",
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "directional",
+          "resumeRepair": "same-type state repair",
           "attachmentOffsets": [],
           "notes": []
         },
@@ -5024,8 +5059,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "pane",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": [
@@ -5094,8 +5129,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "axis",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -5148,8 +5183,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "fence",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": [
@@ -5249,12 +5284,13 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "directional",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": [
             "Non-default configuration may need additional interactions or manual setup.",
+            "Neighbor states are deferred for placement, then verified exactly.",
             "Runtime state depends on world/server conditions and is verified, not forced."
           ]
         },
@@ -5305,8 +5341,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "solid",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -5321,8 +5357,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "directional",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": [
@@ -5336,8 +5372,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "solid",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -5349,8 +5385,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "solid",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -5389,11 +5425,12 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "trapdoor",
           "resumeRepair": "same-type state repair",
           "attachmentOffsets": [],
           "notes": [
+            "Neighbor states are deferred for placement, then verified exactly.",
             "Runtime state depends on world/server conditions and is verified, not forced."
           ]
         },
@@ -5406,8 +5443,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "crop-growth",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": [
@@ -5421,8 +5458,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "composite",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": [
@@ -5436,8 +5473,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "fixture",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -5449,8 +5486,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "fixture",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -5462,8 +5499,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "composite",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": [
@@ -5477,8 +5514,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "composite",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": [
@@ -5494,8 +5531,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "fixture",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -5513,11 +5550,12 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "trapdoor",
           "resumeRepair": "same-type state repair",
           "attachmentOffsets": [],
           "notes": [
+            "Neighbor states are deferred for placement, then verified exactly.",
             "Runtime state depends on world/server conditions and is verified, not forced."
           ]
         },
@@ -5528,8 +5566,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "fixture",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -5546,8 +5584,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "banner",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [
             [
@@ -5589,11 +5627,33 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "attached-fixture",
           "resumeRepair": "preserve/configure/verify",
-          "attachmentOffsets": [],
+          "attachmentOffsets": [
+            [
+              0,
+              0,
+              1
+            ],
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              -1,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              -1
+            ]
+          ],
           "notes": [
+            "Neighbor states are deferred for placement, then verified exactly.",
             "Runtime state depends on world/server conditions and is verified, not forced."
           ]
         },
@@ -5604,8 +5664,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "fixture",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -5641,8 +5701,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "fixture",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -5658,11 +5718,13 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "leaves",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
-          "notes": []
+          "notes": [
+            "Neighbor states are deferred for placement, then verified exactly."
+          ]
         },
         {
           "block": "grindstone",
@@ -5674,10 +5736,16 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "attached-fixture",
           "resumeRepair": "preserve/configure/verify",
-          "attachmentOffsets": [],
+          "attachmentOffsets": [
+            [
+              0,
+              0,
+              1
+            ]
+          ],
           "notes": []
         },
         {
@@ -5687,8 +5755,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "solid",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -5700,8 +5768,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "composite",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": [
@@ -5719,8 +5787,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "candle",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": [
@@ -5735,8 +5803,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "fixture",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -5748,8 +5816,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "fixture",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -5826,7 +5894,7 @@
       "blockTypes": 45,
       "stateVariants": 125,
       "catalogErrors": [],
-      "setupRequirements": 144,
+      "setupRequirements": 86,
       "liveVerified": false,
       "entries": [
         {
@@ -6046,8 +6114,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "fixture",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [
             [
@@ -6065,8 +6133,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "solid",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -6352,11 +6420,33 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "attached-fixture",
           "resumeRepair": "preserve/configure/verify",
-          "attachmentOffsets": [],
+          "attachmentOffsets": [
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ]
+          ],
           "notes": [
+            "Neighbor states are deferred for placement, then verified exactly.",
             "Runtime state depends on world/server conditions and is verified, not forced."
           ]
         },
@@ -6501,11 +6591,12 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "trapdoor",
           "resumeRepair": "same-type state repair",
           "attachmentOffsets": [],
           "notes": [
+            "Neighbor states are deferred for placement, then verified exactly.",
             "Runtime state depends on world/server conditions and is verified, not forced."
           ]
         },
@@ -6586,8 +6677,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "pane",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": [
@@ -6635,11 +6726,12 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "trapdoor",
           "resumeRepair": "same-type state repair",
           "attachmentOffsets": [],
           "notes": [
+            "Neighbor states are deferred for placement, then verified exactly.",
             "Runtime state depends on world/server conditions and is verified, not forced."
           ]
         },
@@ -6665,8 +6757,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "empty-composter",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -6782,11 +6874,33 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "attached-fixture",
           "resumeRepair": "preserve/configure/verify",
-          "attachmentOffsets": [],
+          "attachmentOffsets": [
+            [
+              0,
+              0,
+              -1
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ]
+          ],
           "notes": [
+            "Neighbor states are deferred for placement, then verified exactly.",
             "Runtime state depends on world/server conditions and is verified, not forced."
           ]
         },
@@ -6797,8 +6911,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "solid",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -6859,8 +6973,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "axis",
           "resumeRepair": "same-type state repair",
           "attachmentOffsets": [],
           "notes": []
@@ -6896,11 +7010,13 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "leaves",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
-          "notes": []
+          "notes": [
+            "Neighbor states are deferred for placement, then verified exactly."
+          ]
         },
         {
           "block": "calibrated_sculk_sensor",
@@ -6932,8 +7048,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "axis",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -6948,8 +7064,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "directional",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -7037,7 +7153,7 @@
           "error": "No creative inventory item piston_head"
         }
       ],
-      "setupRequirements": 697,
+      "setupRequirements": 673,
       "liveVerified": false,
       "entries": [
         {
@@ -7087,8 +7203,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "fixture",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -7253,8 +7369,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "directional",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": [
@@ -7620,8 +7736,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "empty-composter",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -7733,8 +7849,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "fixture",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -7767,7 +7883,7 @@
       "blockTypes": 23,
       "stateVariants": 95,
       "catalogErrors": [],
-      "setupRequirements": 73,
+      "setupRequirements": 41,
       "liveVerified": false,
       "entries": [
         {
@@ -7779,11 +7895,13 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "solid",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
-          "notes": []
+          "notes": [
+            "Neighbor states are deferred for placement, then verified exactly."
+          ]
         },
         {
           "block": "short_grass",
@@ -7792,8 +7910,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "fixture",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -7926,8 +8044,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "empty-composter",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -8152,10 +8270,16 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "attached-fixture",
           "resumeRepair": "preserve/configure/verify",
-          "attachmentOffsets": [],
+          "attachmentOffsets": [
+            [
+              0,
+              -1,
+              0
+            ]
+          ],
           "notes": [
             "Runtime state depends on world/server conditions and is verified, not forced."
           ]
@@ -8490,8 +8614,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "directional",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": [
@@ -8586,7 +8710,7 @@
       "blockTypes": 29,
       "stateVariants": 129,
       "catalogErrors": [],
-      "setupRequirements": 218,
+      "setupRequirements": 194,
       "liveVerified": false,
       "entries": [
         {
@@ -8616,11 +8740,13 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "solid",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
-          "notes": []
+          "notes": [
+            "Neighbor states are deferred for placement, then verified exactly."
+          ]
         },
         {
           "block": "dirt",
@@ -8642,8 +8768,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "solid",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -8655,8 +8781,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "solid",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -8676,8 +8802,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "axis",
           "resumeRepair": "same-type state repair",
           "attachmentOffsets": [],
           "notes": []
@@ -8689,8 +8815,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "solid",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -8728,8 +8854,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "fixture",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -8798,11 +8924,13 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "leaves",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
-          "notes": []
+          "notes": [
+            "Neighbor states are deferred for placement, then verified exactly."
+          ]
         },
         {
           "block": "chiseled_stone_bricks",
@@ -8928,11 +9056,12 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "trapdoor",
           "resumeRepair": "same-type state repair",
           "attachmentOffsets": [],
           "notes": [
+            "Neighbor states are deferred for placement, then verified exactly.",
             "Runtime state depends on world/server conditions and is verified, not forced."
           ]
         },
@@ -8970,11 +9099,12 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "door",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": [
+            "Neighbor states are deferred for placement, then verified exactly.",
             "Runtime state depends on world/server conditions and is verified, not forced."
           ]
         },
@@ -9026,8 +9156,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "fence",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": [
@@ -9459,8 +9589,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "fence",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": [
@@ -9481,10 +9611,16 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "lantern",
           "resumeRepair": "preserve/configure/verify",
-          "attachmentOffsets": [],
+          "attachmentOffsets": [
+            [
+              0,
+              1,
+              0
+            ]
+          ],
           "notes": []
         },
         {
@@ -9641,8 +9777,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "solid",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -9709,11 +9845,12 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "door",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": [
+            "Neighbor states are deferred for placement, then verified exactly.",
             "Runtime state depends on world/server conditions and is verified, not forced."
           ]
         }
@@ -9732,7 +9869,7 @@
       "blockTypes": 22,
       "stateVariants": 87,
       "catalogErrors": [],
-      "setupRequirements": 235,
+      "setupRequirements": 223,
       "liveVerified": false,
       "entries": [
         {
@@ -10032,11 +10169,23 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "attached-fixture",
           "resumeRepair": "preserve/configure/verify",
-          "attachmentOffsets": [],
+          "attachmentOffsets": [
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
           "notes": [
+            "Neighbor states are deferred for placement, then verified exactly.",
             "Runtime state depends on world/server conditions and is verified, not forced."
           ]
         },
@@ -10073,11 +10222,12 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "trapdoor",
           "resumeRepair": "same-type state repair",
           "attachmentOffsets": [],
           "notes": [
+            "Neighbor states are deferred for placement, then verified exactly.",
             "Runtime state depends on world/server conditions and is verified, not forced."
           ]
         },
@@ -10108,8 +10258,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "fence",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": [
@@ -10596,8 +10746,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "solid",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -10609,8 +10759,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "solid",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -10635,8 +10785,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "solid",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -10666,8 +10816,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "fixture",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -11077,8 +11227,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "solid",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -11160,10 +11310,16 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "lantern",
           "resumeRepair": "preserve/configure/verify",
-          "attachmentOffsets": [],
+          "attachmentOffsets": [
+            [
+              0,
+              1,
+              0
+            ]
+          ],
           "notes": []
         },
         {
@@ -11189,8 +11345,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "axis",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -11356,8 +11512,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "fence",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": [
@@ -11371,8 +11527,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "solid",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -11447,6 +11603,13 @@
       ]
     },
     {
+      "filename": "trading-hall-lo-cfil02hv.litematic",
+      "loaded": false,
+      "errorCode": "SCHEMATIC_TOO_LARGE",
+      "error": "Litematica region is 115x31x115 (409975 cells), exceeding the supported 256-axis / 100000-volume limit.",
+      "liveVerified": false
+    },
+    {
       "loaded": true,
       "filename": "tree_farm_klaar-from-abfielder.litematic",
       "version": "26.1",
@@ -11464,7 +11627,7 @@
           "error": "No creative inventory item piston_head"
         }
       ],
-      "setupRequirements": 21,
+      "setupRequirements": 15,
       "liveVerified": false,
       "entries": [
         {
@@ -11528,11 +11691,13 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "solid",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
-          "notes": []
+          "notes": [
+            "Neighbor states are deferred for placement, then verified exactly."
+          ]
         },
         {
           "block": "bubble_column",
@@ -11815,11 +11980,12 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "trapdoor",
           "resumeRepair": "same-type state repair",
           "attachmentOffsets": [],
           "notes": [
+            "Neighbor states are deferred for placement, then verified exactly.",
             "Runtime state depends on world/server conditions and is verified, not forced.",
             "Non-default configuration may need additional interactions or manual setup."
           ]
@@ -11914,12 +12080,13 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "leaves",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": [
-            "Non-default configuration may need additional interactions or manual setup."
+            "Non-default configuration may need additional interactions or manual setup.",
+            "Neighbor states are deferred for placement, then verified exactly."
           ]
         },
         {
@@ -11938,10 +12105,21 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "attached-fixture",
           "resumeRepair": "preserve/configure/verify",
-          "attachmentOffsets": [],
+          "attachmentOffsets": [
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              -1,
+              0,
+              0
+            ]
+          ],
           "notes": [
             "Runtime state depends on world/server conditions and is verified, not forced."
           ]
@@ -12103,8 +12281,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "axis",
           "resumeRepair": "same-type state repair",
           "attachmentOffsets": [],
           "notes": []
@@ -12130,11 +12308,13 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "leaves",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
-          "notes": []
+          "notes": [
+            "Neighbor states are deferred for placement, then verified exactly."
+          ]
         },
         {
           "block": "stripped_spruce_log",
@@ -12145,8 +12325,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "axis",
           "resumeRepair": "same-type state repair",
           "attachmentOffsets": [],
           "notes": []
@@ -12189,11 +12369,12 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "trapdoor",
           "resumeRepair": "same-type state repair",
           "attachmentOffsets": [],
           "notes": [
+            "Neighbor states are deferred for placement, then verified exactly.",
             "Runtime state depends on world/server conditions and is verified, not forced."
           ]
         },
@@ -12308,11 +12489,12 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "trapdoor",
           "resumeRepair": "same-type state repair",
           "attachmentOffsets": [],
           "notes": [
+            "Neighbor states are deferred for placement, then verified exactly.",
             "Runtime state depends on world/server conditions and is verified, not forced."
           ]
         },
@@ -12385,8 +12567,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "fixture",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -12398,8 +12580,8 @@
             {}
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "solid",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": []
@@ -12514,11 +12696,12 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "trapdoor",
           "resumeRepair": "same-type state repair",
           "attachmentOffsets": [],
           "notes": [
+            "Neighbor states are deferred for placement, then verified exactly.",
             "Runtime state depends on world/server conditions and is verified, not forced."
           ]
         },
@@ -12532,8 +12715,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "directional",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": [
@@ -12557,6 +12740,7 @@
           "resumeRepair": "same-type state repair",
           "attachmentOffsets": [],
           "notes": [
+            "Neighbor states are deferred for placement, then verified exactly.",
             "Runtime state depends on world/server conditions and is verified, not forced."
           ]
         },
@@ -12649,11 +12833,12 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "door",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": [
+            "Neighbor states are deferred for placement, then verified exactly.",
             "Runtime state depends on world/server conditions and is verified, not forced."
           ]
         },
@@ -12722,11 +12907,12 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "door",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": [
+            "Neighbor states are deferred for placement, then verified exactly.",
             "Runtime state depends on world/server conditions and is verified, not forced."
           ]
         },
@@ -12746,11 +12932,23 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "attached-fixture",
           "resumeRepair": "preserve/configure/verify",
-          "attachmentOffsets": [],
+          "attachmentOffsets": [
+            [
+              -1,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              -1
+            ]
+          ],
           "notes": [
+            "Neighbor states are deferred for placement, then verified exactly.",
             "Runtime state depends on world/server conditions and is verified, not forced."
           ]
         },
@@ -12826,8 +13024,8 @@
           "resumeRepair": "same-type state repair",
           "attachmentOffsets": [],
           "notes": [
-            "Runtime state depends on world/server conditions and is verified, not forced.",
-            "Neighbor states are deferred for placement, then verified exactly."
+            "Neighbor states are deferred for placement, then verified exactly.",
+            "Runtime state depends on world/server conditions and is verified, not forced."
           ]
         },
         {
@@ -12885,8 +13083,8 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "fence",
           "resumeRepair": "preserve/configure/verify",
           "attachmentOffsets": [],
           "notes": [
@@ -12936,11 +13134,12 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "trapdoor",
           "resumeRepair": "same-type state repair",
           "attachmentOffsets": [],
           "notes": [
+            "Neighbor states are deferred for placement, then verified exactly.",
             "Runtime state depends on world/server conditions and is verified, not forced."
           ]
         },
@@ -13040,11 +13239,12 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "trapdoor",
           "resumeRepair": "same-type state repair",
           "attachmentOffsets": [],
           "notes": [
+            "Neighbor states are deferred for placement, then verified exactly.",
             "Runtime state depends on world/server conditions and is verified, not forced."
           ]
         },
@@ -13098,11 +13298,12 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "trapdoor",
           "resumeRepair": "same-type state repair",
           "attachmentOffsets": [],
           "notes": [
+            "Neighbor states are deferred for placement, then verified exactly.",
             "Runtime state depends on world/server conditions and is verified, not forced."
           ]
         },
@@ -13117,11 +13318,18 @@
             }
           ],
           "catalogErrors": [],
-          "placement": "live-unverified",
-          "contractFamily": null,
+          "placement": "contract-covered; live-unverified",
+          "contractFamily": "attached-fixture",
           "resumeRepair": "preserve/configure/verify",
-          "attachmentOffsets": [],
+          "attachmentOffsets": [
+            [
+              0,
+              0,
+              -1
+            ]
+          ],
           "notes": [
+            "Neighbor states are deferred for placement, then verified exactly.",
             "Runtime state depends on world/server conditions and is verified, not forced."
           ]
         },

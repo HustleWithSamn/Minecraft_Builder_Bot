@@ -21,8 +21,10 @@ test('every requested category maps to a loadable skill without claiming unverif
 
 test('repair request loads complete conservative repair guidance first', () => {
   const loader = new SkillLoader(path.join(__dirname, '..', 'skills'));
-  assert.equal(loader.listSkills().filter(skill => skill.enabled).length, 36);
-  assert.equal(loader.listSkills().length, 43);
+  const files = fs.readdirSync(path.join(__dirname, '..', 'skills'), { withFileTypes: true })
+    .filter(e => e.isDirectory() && fs.existsSync(path.join(__dirname, '..', 'skills', e.name, 'SKILL.md')));
+  assert.equal(loader.listSkills().length, files.length, 'all skill folders must load');
+  assert.ok(loader.listSkills().filter(skill => skill.enabled).length >= 47);
   const selected = loader.getRelevantSkills('fix this house', { maxSkills: 2, maxCharsPerSkill: 1700 });
   assert.equal(selected[0].name, 'structure-repair');
   assert.match(selected[0].body, /REPAIR_DESIGN_UNVERIFIED/);
@@ -103,5 +105,26 @@ test('skill tool-call examples refer to registered tool names', () => {
     for (const match of skill.body.matchAll(/`([a-z_]+)\(/g)) {
       assert.ok(toolNames.has(match[1]), `${skill.name} refers to unknown tool ${match[1]}`);
     }
+  }
+});
+
+test('truncated skills log a one-time warning instead of clipping silently', () => {
+  const os = require('node:os');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'skill-trunc-'));
+  try {
+    fs.writeFileSync(
+      path.join(dir, 'long.md'),
+      `---\nname: long\ntriggers: [alpha]\n---\n${'x'.repeat(200)}`
+    );
+    const warnings = [];
+    const loader = new SkillLoader(dir, { logger: { warn: (msg) => warnings.push(msg) } });
+    const first = loader.getRelevantSkills('alpha', { maxCharsPerSkill: 50 });
+    const second = loader.getRelevantSkills('alpha', { maxCharsPerSkill: 50 });
+    assert.equal(first[0].body.length, 53);
+    assert.equal(second[0].body.length, 53);
+    assert.equal(warnings.length, 1);
+    assert.match(warnings[0], /long.*200 chars.*50/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
   }
 });

@@ -1,7 +1,7 @@
 ---
 name: build-verification-and-finishing
 description: Verify an existing build, report unfinished work, and add only requested finishing details.
-triggers: [verify, verification, inspect, finish, finishing, complete, completion, final, check, unfinished, remaining, lighting, decorate]
+triggers: [verify, verification, inspect, finish, finishing, complete, completion, final, check, unfinished, remaining, lighting, decorate, BUILD_INCOMPLETE, STRUCTURE_EDIT_INCOMPLETE, UNVERIFIED_COMPLETION_CLAIM]
 always: false
 enabled: true
 priority: 5

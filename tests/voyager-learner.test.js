@@ -145,8 +145,8 @@ test('VoyagerLearner stores verified skills, upgrades versions v1->v2, and retri
     assert.ok(retrieved[0].reliability > 0 && retrieved[0].reliability < 1);
     assert.ok(fs.existsSync(s.brain.voyager.listSkills()[0].skillPath));
 
-    // Shorter, higher-reward safe V2 upgrades the skill!
-    s.brain.voyager.recordTaskOutcome({
+    // A shorter workflow is a candidate until two independent runs agree.
+    const candidateTask = {
       id: 'ok-2',
       instruction: 'mine 5 diamond ore',
       status: 'completed',
@@ -155,7 +155,12 @@ test('VoyagerLearner stores verified skills, upgrades versions v1->v2, and retri
       _toolHistory: [
         { name: 'collect_blocks', ok: true, args: { blockType: 'diamond_ore', count: 5 }, summary: { minedCount: 6 } },
       ],
-    }, { reward: 30, durationMs: 6000 });
+    };
+    s.brain.voyager.recordTaskOutcome(candidateTask, { reward: 30, durationMs: 6000 });
+    assert.equal(s.brain.voyager.retrieveSkills('diamond', 3)[0].version, 1);
+    s.brain.voyager.recordTaskOutcome(candidateTask, { reward: 30, durationMs: 6000 });
+    assert.equal(s.brain.voyager.retrieveSkills('diamond', 3)[0].version, 1);
+    s.brain.voyager.recordTaskOutcome({ ...candidateTask, id: 'ok-3' }, { reward: 30, durationMs: 6500 });
 
     retrieved = s.brain.voyager.retrieveSkills('diamond', 3);
     assert.equal(retrieved[0].version, 2);

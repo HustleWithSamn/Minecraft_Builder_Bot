@@ -4,6 +4,10 @@ const { projectsFor } = require('../memory/build-projects');
 const { runComponent } = require('../planning/project-runner');
 const { activeComponents, pendingComponents, ownedZone, intentScore, selectNextComponent, isFlatFloorOnlyProject } = require('../memory/project-state');
 const { verifyProject, reopenChangedComponents, verificationInstruction } = require('../planning/construction-verifier');
+const furnishingAction = verification => verification.geometryComplete && verification.missingFixtures?.length ? {
+  missingFixtures: verification.missingFixtures,
+  nextAction: 'The saved geometry matches. Add the listed missing fixtures with edit_structure on verified empty interior floor cells in this SAME project. Do not rebuild walls, re-inspect the schematic, select a new site or repeat status inspections.',
+} : {};
 
 function createProjectTools({ config, memoryManager, logger }) {
   const projects = projectsFor(memoryManager, config);
@@ -31,7 +35,8 @@ function createProjectTools({ config, memoryManager, logger }) {
       if (!component) {
         if (task?.progress) task.progress.projectPendingComponents = 0;
         const verification = verifyProject(project, bot, { instruction: verificationInstruction(task, project) });
-        if (!verification.complete) return { ok: false, complete: false, projectId: id, errorCode: 'PROJECT_NOT_VERIFIED', error: verification.issue, verification };
+        if (!verification.complete) return { ok: false, complete: false, projectId: id, errorCode: 'PROJECT_NOT_VERIFIED', error: verification.issue, verification,
+          ...furnishingAction(verification) };
         return { ok: true, complete: true, projectId: id, remainingBlocks: 0, knownComponentsComplete: true, hint: 'All saved components are complete. Check the original objective for any further requested components; do not create another building.' };
       }
       const allowedProtectionNames = project.components.filter(c => c.data.blueprint && c.data.origin).map(c => ownedZone(c.data));
@@ -49,7 +54,7 @@ function createProjectTools({ config, memoryManager, logger }) {
         if (!verification.complete) {
           complete = false;
           if (task) task.progress.buildVerification = null;
-          Object.assign(result, { ok: false, complete: false, errorCode: 'PROJECT_NOT_VERIFIED', error: verification.issue, remainingBlocks: verification.missingCount, verification });
+          Object.assign(result, { ok: false, complete: false, errorCode: 'PROJECT_NOT_VERIFIED', error: verification.issue, remainingBlocks: verification.missingCount, verification, ...furnishingAction(verification) });
         }
       }
       const flatFloorOnly = complete && isFlatFloorOnlyProject(after, task?.instruction || project.instruction);

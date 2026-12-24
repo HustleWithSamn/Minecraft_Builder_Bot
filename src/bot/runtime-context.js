@@ -2,14 +2,17 @@
 
 // Bind the actual connection, rather than reading mutable settings for an old bot.
 const connections = new WeakMap();
+function gameModeFor(bot) {
+  const mode = bot?.game?.gameMode;
+  return typeof mode === 'number' ? ['survival', 'creative', 'adventure', 'spectator'][mode] || null : mode || null;
+}
 const scopeFor = config => `${String(config?.minecraft?.host || 'local').trim().toLowerCase()}:${config?.minecraft?.port || 25565}/${config?.minecraft?.username || 'bot'}`;
 function bindConnection(bot, config) { connections.set(bot, scopeFor(config)); }
 function liveContext(bot, config) {
-  const mode = bot?.game?.gameMode;
   return {
     scope: connections.get(bot) || scopeFor(config),
     dimension: bot?.game?.dimension || null,
-    gameMode: typeof mode === 'number' ? ['survival', 'creative', 'adventure', 'spectator'][mode] || null : mode || null,
+    gameMode: gameModeFor(bot),
   };
 }
 function sameContext(a, b) {
@@ -27,4 +30,4 @@ function assertTaskContext(task, bot, config) {
     throw error;
   }
 }
-module.exports = { scopeFor, bindConnection, liveContext, sameContext, assertTaskContext };
+module.exports = { scopeFor, bindConnection, liveContext, sameContext, assertTaskContext, gameModeFor };

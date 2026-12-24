@@ -2,6 +2,7 @@
 
 const { normalizeMinecraftName } = require('./validation');
 const { isCreative, ensureBuildItem } = require('../bot/creative');
+const { gameModeFor } = require('../bot/runtime-context');
 
 
 
@@ -10,14 +11,13 @@ function isCreativeMode(bot) {
 }
 
 function isNonSurvivalMode(bot) {
-  const mode = String(bot?.game?.gameMode || '').toLowerCase();
-  return isCreative(bot) || mode === 'spectator' || bot?.game?.gameMode === 3;
+  return ['creative', 'spectator'].includes(gameModeFor(bot));
 }
 
 // Compatibility API for crafting and interactions. Retain supplied stacks.
-async function ensureCreativeItem(bot, name, count = 64) {
+async function ensureCreativeItem(bot, name, count = 64, { abortSignal } = {}) {
   if (!isCreative(bot) || !name) return null;
-  return ensureBuildItem(bot, name, { retain: true, count });
+  return ensureBuildItem(bot, name, { retain: true, count, abortSignal });
 }
 
 /**

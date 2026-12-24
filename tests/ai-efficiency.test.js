@@ -92,7 +92,7 @@ test('three identical failures stop within one cycle', async () => {
   await s.run();
   const result = await s.run();
   assert.equal(result.status, 'blocked');
-  assert.match(result.finalText, /same tool failed three times/);
+  assert.match(result.finalText, /same tool failed three times|repeated construction failure/);
   assert.equal(s.client.sessionUsage.requests, 3);
 });
 
@@ -109,12 +109,12 @@ test('inspection guards also cover checklist substeps', async () => {
   assert.equal(s.client.sessionUsage.requests, 1);
 });
 
-test('partial schematic batches with placed blocks do not accumulate identical failure counts', async () => {
+test('partial schematic batches with aggregate verified progress do not accumulate identical failure counts', async () => {
   let batches = 0;
   const s = setup(() => response('build_schematic', { planId: 'saved' }));
   s.register('build_schematic', 'building', async () => ({
     ok: false, errorCode: 'BUILD_INCOMPLETE', error: 'Next placement needs repair',
-    placed: 1, remainingBlocks: 100 - ++batches,
+    placed: 1, remainingBlocks: 100 - ++batches, verifiedCount: batches,
   }), { type: 'object', properties: { planId: { type: 'string' } } });
   for (let i = 0; i < 3; i++) {
     const result = await s.run();

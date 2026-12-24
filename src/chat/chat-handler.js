@@ -388,6 +388,7 @@ class ChatHandler extends EventEmitter {
     if (!authorized) {
       const lowerText = addr.text.toLowerCase();
       const isControlCmd =
+        /^\/?team(?:\s|$)/i.test(addr.text) ||
         Boolean(require('../utils/build-controls').buildControl(addr.text)) ||
         /^(?:say|chat)\s*:/i.test(addr.text) ||
         ['stop', 'cancel', 'abort', 'halt', 'kill', 'emergency stop', 'rerun', 'retry', 'status', 'inventory', 'inv', 'what is in your inventory?', 'stop following', 'unfollow', 'eat', 'come here', 'return to base', 'go home', 'help', 'tpaccept', 'tpyes'].includes(lowerText) ||
@@ -467,6 +468,16 @@ class ChatHandler extends EventEmitter {
       }
     };
 
+    const teamMatch = clean.match(/^\/?team(?:\s+(start|stop|status|helper|standby))?$/i);
+    if (teamMatch) {
+      if (!isRemoteOperator && !isPlayerAuthorized(requestedBy, this.config)) return { handled: false, reason: 'unauthorized' };
+      try {
+        const { controlTeam } = require('../team/commands');
+        const status = await controlTeam(this.taskManager, (teamMatch[1] || 'status').toLowerCase());
+        replyInGame(`Team ${status.mode}: ${status.workers.filter(w => w.status === 'connected').length} connected, ${status.activeAssignments} assignments. Shared owner: ${status.owner}.`);
+        return { handled: true, mode: 'instant', command: 'team', status };
+      } catch (err) { replyInGame(err.message.slice(0, 190)); return { handled: true, mode: 'instant', command: 'team', error: err.message }; }
+    }
     const buildControl=require('../utils/build-controls').buildControl(clean);
     if(buildControl){
       if(!isRemoteOperator&&!isPlayerAuthorized(requestedBy,this.config))return{handled:false,reason:'unauthorized'};
@@ -624,7 +635,7 @@ class ChatHandler extends EventEmitter {
 
     if (lower === 'help') {
       replyInGame(
-        `Commands: ${this.config.chat.prefix} <goal or chat> | stop | kill | status | inventory | follow me | come to me | return to base`
+        `Commands: ${this.config.chat.prefix} <goal or chat> | stop | kill | status | team start/stop/status | inventory | follow me | come to me | return to base`
       );
       return { handled: true, mode: 'instant', command: 'help' };
     }

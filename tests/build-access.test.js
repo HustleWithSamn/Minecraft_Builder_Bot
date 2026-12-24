@@ -120,3 +120,135 @@ test('creative body checks allow lava fluid while preserving solid collisions an
   f.bot.game.gameMode='creative';f.world.set('0,64,0',{name:'glass'});
   assert.equal(clearBody(f.bot,f.bot.entity.position),false);
 });
+
+test('unreachable cell is backed off across batches so fresh higher-layer blocks build first',async()=>{
+  const f=fixture();f.world.clear();
+  // Seal (0,65,0) inside a solid obsidian cube large enough that no outside air cell is within creative reach.
+  for(let x=-4;x<=4;x++)for(let y=61;y<=69;y++)for(let z=-4;z<=4;z++){
+    if(x===0&&y===65&&z===0)continue;
+    f.world.set(`${x},${y},${z}`,{name:'obsidian'});
+  }
+  f.world.set('0,73,0',{name:'stone'});
+  f.world.set('1,73,0',{name:'stone'});
+  f.bot.entity.position=new Vec3(0.5,76,0.5);
+  f.bot.abilities={mayFly:true,flying:true};
+  f.bot.creative.flyTo=async(p)=>{f.bot.entity.position=p.clone();};
+  const blueprint={
+    name:'backoff_test',
+    blocks:[
+      {dx:0,dy:0,dz:0,block:'oak_planks'},
+      {dx:0,dy:9,dz:0,block:'oak_planks'},
+    ],
+  };
+  const cfg={...f.config,safety:{...f.config.safety,allowBlockBreaking:false,buildNavigationTimeoutMs:500}};
+  const res1=await BlueprintEngine.executeBlueprint(f.bot,new Vec3(0,65,0),blueprint,{config:cfg,registerStructure:false,maxPlacements:1});
+  assert.equal(res1.placed,1,JSON.stringify(res1));
+  assert.equal(res1.timings.navigationFailures,1,'Batch 1 should attempt and back off the sealed cell first');
+  assert.equal(f.world.get('0,74,0')?.name,'oak_planks');
+
+  // Batch 2 adds a new fresh open block; sealed (0,0,0) must stay backed off behind it.
+  const placedOrder=[];
+  const origPlace=f.bot.placeBlock.bind(f.bot);
+  f.bot.placeBlock=async(ref,face)=>{
+    const p=ref.position.plus(face);
+    placedOrder.push(`${p.x},${p.y},${p.z}`);
+    return origPlace(ref,face);
+  };
+  const blueprint2={
+    name:'backoff_test',
+    blocks:[
+      ...blueprint.blocks,
+      {dx:1,dy:9,dz:0,block:'oak_planks'},
+    ],
+  };
+  const res2=await BlueprintEngine.executeBlueprint(f.bot,new Vec3(0,65,0),blueprint2,{
+    config:cfg,
+    registerStructure:false,
+    maxPlacements:1,
+  });
+  assert.equal(res2.placed,1,JSON.stringify(res2));
+  assert.equal(f.world.get('1,74,0')?.name,'oak_planks');
+  assert.deepEqual(placedOrder,['1,74,0']);
+  assert.equal(res2.timings.navigationFailures,0,JSON.stringify(res2.timings));
+  assert.equal(res2.pauseReason,'BATCH_LIMIT');
+});
+
+test('navigateCreativeBuildStep does not stall with BUILD_ACCESS_STALLED while fresh cells remain',async()=>{
+  const {navigateCreativeBuildStep}=require('../src/planning/blueprint-modes');
+  const f=fixture();f.world.clear();
+  for(let x=-4;x<=4;x++)for(let y=61;y<=69;y++)for(let z=-4;z<=4;z++){
+    if(x===0&&y===65&&z===0)continue;
+    f.world.set(`${x},${y},${z}`,{name:'obsidian'});
+  }
+  f.bot.entity.position=new Vec3(0.5,72,0.5);
+  f.bot.abilities={mayFly:true,flying:true};
+  f.bot.creative.flyTo=async(p)=>{f.bot.entity.position=p.clone();};
+  const deferred=[];
+  const pending=[
+    {step:{dx:5,dy:5,dz:5,block:'oak_planks'},deferredOnce:false},
+    {step:{dx:6,dy:5,dz:5,block:'oak_planks'},deferredOnce:true},
+  ];
+  const reachBackoff=new Map([['6,5,5',Date.now()+60000]]);
+  const failed=[];
+  const timings={navigationFailures:0,navigationMs:25000,accessSample:[]};
+  const res=await navigateCreativeBuildStep(f.bot,{
+    targetPos:new Vec3(0,65,0),
+    step:{dx:0,dy:0,dz:0,block:'oak_planks'},
+    entry:{step:{dx:0,dy:0,dz:0,block:'oak_planks'},deferredOnce:false},
+    cellKey:'0,0,0',
+    preRef:{referenceBlock:f.bot.blockAt(new Vec3(0,64,0)),faceVector:new Vec3(0,1,0)},
+    goal:null,
+    start:new Vec3(0,65,0),
+    blueprint:{name:'stall_guard',blocks:[]},
+    pending,
+    fixtureAccessTried:new Set(['0,0,0']),
+    fixtureOpenings:new Map(),
+    recoveredAccess:true,
+    failuresSincePlacement:6,
+    failed,
+    timings,
+    config:{...f.config,safety:{...f.config.safety,allowBlockBreaking:false,buildNavigationTimeoutMs:500}},
+    memoryManager:null,
+    logger:null,
+    abortSignal:null,
+    deadline:Date.now()+30000,
+    deferOrFail:(code,reason)=>deferred.push({code,reason}),
+    teamWorker:false,
+    reachBackoff,
+  });
+  assert.equal(res.status,'continue',JSON.stringify(res));
+  assert.equal(res.pauseReason,undefined);
+  assert.equal(failed.length,0);
+  assert.equal(deferred.length,1);
+
+  // Once no fresh cells remain, the stall guard fires as expected.
+  pending.shift();
+  const resStalled=await navigateCreativeBuildStep(f.bot,{
+    targetPos:new Vec3(0,65,0),
+    step:{dx:0,dy:0,dz:0,block:'oak_planks'},
+    entry:{step:{dx:0,dy:0,dz:0,block:'oak_planks'},deferredOnce:true},
+    cellKey:'0,0,0',
+    preRef:{referenceBlock:f.bot.blockAt(new Vec3(0,64,0)),faceVector:new Vec3(0,1,0)},
+    goal:null,
+    start:new Vec3(0,65,0),
+    blueprint:{name:'stall_guard',blocks:[]},
+    pending,
+    fixtureAccessTried:new Set(['0,0,0']),
+    fixtureOpenings:new Map(),
+    recoveredAccess:true,
+    failuresSincePlacement:6,
+    failed,
+    timings,
+    config:{...f.config,safety:{...f.config.safety,allowBlockBreaking:false,buildNavigationTimeoutMs:500}},
+    memoryManager:null,
+    logger:null,
+    abortSignal:null,
+    deadline:Date.now()+30000,
+    deferOrFail:(code,reason)=>deferred.push({code,reason}),
+    teamWorker:false,
+    reachBackoff,
+  });
+  assert.equal(resStalled.status,'break',JSON.stringify(resStalled));
+  assert.equal(resStalled.pauseReason,'BUILD_ACCESS_STALLED');
+  assert.equal(failed.length,1);
+});

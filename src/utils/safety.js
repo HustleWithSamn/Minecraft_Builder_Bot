@@ -2,6 +2,7 @@
 
 const { normalizeMinecraftName } = require('./validation');
 const { isNonSurvivalMode } = require('./creative');
+const { isCreative } = require('../bot/creative');
 
 const HOSTILE_MOB_TYPES = new Set([
   'zombie',
@@ -270,7 +271,7 @@ function evaluateSurvivalState(bot, config) {
   if (nonSurvival) {
     return {
       spawned: true,
-      creative: String(bot.game?.gameMode || '').toLowerCase() === 'creative',
+      creative: isCreative(bot),
       health,
       food,
       saturation: Number.isFinite(bot.foodSaturation) ? bot.foodSaturation : 0,

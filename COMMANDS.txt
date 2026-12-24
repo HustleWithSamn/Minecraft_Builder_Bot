@@ -24,6 +24,11 @@ STOPPING AND TASK CONTROL
 /pause                        Pause the current task for later continuation.
 /resume [name|id|filename]    Resume the latest eligible task or the matching saved design at its original site.
 /projects                     List saved project names, IDs, status and locations (latest 20).
+/team start                   Connect three creative builders; Xyaa also builds and verifies using shared projects and memory.
+/team status                  Show worker connections, reserved sections and last verified progress.
+/team stop                    Cancel current/queued tasks and free roam; disconnect every worker; preserve builds/memory.
+/team helper                  Connect a helper to inspect unloaded sections between construction batches.
+/team standby                 Connect the standby and replace one builder between batches.
 /rerun                        Repeat the last command when available.
 /retry                        Alias of /rerun.
 

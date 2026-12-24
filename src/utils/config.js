@@ -179,7 +179,7 @@ function buildConfig(overrides = {}) {
       creativeClearBatchDurationMs: parseNumber(env.CREATIVE_CLEAR_BATCH_DURATION_MS, 120000, { min: 1000, max: 150000 }),
       editBatchDurationMs: parseNumber(env.EDIT_BATCH_DURATION_MS, 120000, { min: 1000, max: 150000 }),
       creativeActionDelayMs: parseNumber(env.CREATIVE_ACTION_DELAY_MS, 25, { min: 0, max: 500 }),
-      buildPlacementDelayMs: parseNumber(env.BUILD_PLACEMENT_DELAY_MS, 50, { min: 0, max: 2000 }),
+      buildPlacementDelayMs: parseNumber(env.BUILD_PLACEMENT_DELAY_MS, 20, { min: 0, max: 2000 }),
       buildNavigationTimeoutMs: parseNumber(env.BUILD_NAVIGATION_TIMEOUT_MS, 4000, { min: 500, max: 15000 }),
       buildBatchDurationMs: parseNumber(env.BUILD_BATCH_DURATION_MS, 150000, { min: 1000, max: 150000 }),
       toolExecutionTimeoutMs: parseNumber(env.TOOL_EXECUTION_TIMEOUT_MS, 45000, { min: 2000, max: 300000 }),
@@ -220,6 +220,15 @@ function buildConfig(overrides = {}) {
       maxRequests: parseNumber(env.AUTONOMY_MAX_REQUESTS, 0, { min: 0, max: 100000 }),
       maxGoals: parseNumber(env.AUTONOMY_MAX_GOALS, 0, { min: 0, max: 100000 }),
       maxConsecutiveFailures: parseNumber(env.AUTONOMY_MAX_CONSECUTIVE_FAILURES, 20, { min: 1, max: 1000 }),
+    },
+    team: {
+      builders: parseList(env.TEAM_BUILDERS, [`${botUsername.slice(0, 10)}_B1`, `${botUsername.slice(0, 10)}_B2`, `${botUsername.slice(0, 10)}_B3`]),
+      checker: env.TEAM_CHECKER === undefined ? '' : String(env.TEAM_CHECKER).trim(),
+      helper: env.TEAM_HELPER === undefined ? `${botUsername.slice(0, 10)}_Help` : String(env.TEAM_HELPER).trim(),
+      standby: env.TEAM_STANDBY === undefined ? `${botUsername.slice(0, 10)}_Spare` : String(env.TEAM_STANDBY).trim(),
+      joinDelayMs: parseNumber(env.TEAM_JOIN_DELAY_MS, 6000, { min: 1000, max: 60000 }),
+      batchSize: Math.floor(parseNumber(env.TEAM_BATCH_SIZE, 64, { min: 1, max: 256 })),
+      batchDurationMs: parseNumber(env.TEAM_BATCH_DURATION_MS, 30000, { min: 5000, max: 60000 }),
     },
     storage: {
       sqliteDbPath: path.resolve(process.cwd(), String(env.SQLITE_DB_PATH || './data/memory.db')),
@@ -287,6 +296,7 @@ function getPublicConfig(config) {
     learning: { ...config.learning },
     chat: { ...config.chat },
     safety: { ...config.safety },
+    team: { ...config.team },
     dashboard: {
       enabled: Boolean(config.dashboard?.enabled),
       port: config.dashboard?.port,

@@ -3,6 +3,7 @@
 const { evaluateSurvivalState, HOSTILE_MOB_TYPES } = require('../utils/safety');
 const { normalizeMinecraftName } = require('../utils/validation');
 const { capabilities } = require('./creative');
+const { gameModeFor } = require('./runtime-context');
 
 /**
  * Attach event-driven Mineflayer observers without sending raw tick spam to the LLM.
@@ -211,7 +212,7 @@ function buildTelemetrySnapshot(bot, config) {
     username: bot.username,
     version: bot.version,
     dimension: bot.game?.dimension || 'overworld',
-    gameMode: bot.game?.gameMode || 'survival',
+    gameMode: gameModeFor(bot) || 'survival',
     capabilities: capabilities(bot),
     health: Math.round((bot.health ?? 20) * 10) / 10,
     food: Math.round((bot.food ?? 20) * 10) / 10,
@@ -285,7 +286,7 @@ function buildCompactPromptState(bot, config) {
     heldItem: bot.heldItem ? { name: bot.heldItem.name, count: bot.heldItem.count } : null,
     equipped,
     inventoryCounts,
-    gameMode: bot.game?.gameMode ?? 'survival',
+    gameMode: gameModeFor(bot) || 'survival',
     capabilities: capabilities(bot),
     nearbyBlocks,
     nearbyPlayers,

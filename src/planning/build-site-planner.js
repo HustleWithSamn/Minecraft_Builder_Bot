@@ -11,6 +11,25 @@ const vegetation = name => /(?:_leaves|_log|_wood|_stem|_hyphae)$/.test(name) ||
 const ground = name => GROUND.has(name) || /(?:^|_)ore$/.test(name) || (!name.includes('glazed') && /(?:^|_)terracotta$/.test(name));
 const nextTurn = () => new Promise(resolve => setImmediate(resolve));
 
+function recordedFootprints(memory, dimension) {
+  const boxes = (memory?.listProtectedZones?.(dimension) || []).map(z => ({
+    minX:z.min_x, maxX:z.max_x, minZ:z.min_z, maxZ:z.max_z,
+  }));
+  if (memory?.db && memory.worldScope) {
+    const { componentBounds } = require('../memory/project-state');
+    for (const row of memory.db.prepare('SELECT data_json FROM build_projects WHERE scope=? AND dimension=?').all(memory.worldScope,dimension)) {
+      let project;
+      try { project=JSON.parse(row.data_json); } catch (_) { continue; }
+      for (const c of project.components || []) {
+        if (c.supersededBy || !c.data?.blueprint?.blocks?.length || !c.data.origin) continue;
+        const box=componentBounds(c);
+        if (box) boxes.push(box);
+      }
+    }
+  }
+  return boxes.filter(b=>[b.minX,b.maxX,b.minZ,b.maxZ].every(Number.isFinite));
+}
+
 function summedArea(values, width, length) {
   const stride = width + 1, sum = new Float64Array(stride * (length + 1));
   for (let z = 0; z < length; z++) {
@@ -23,9 +42,12 @@ function summedArea(values, width, length) {
 /** Read-only terrain survey. Every candidate origin is considered at one-block
  * resolution, with summed-area tables so large plots do not rescan each window.
  */
-async function findBuildSites(bot, { width, length, height, centerX, centerY, centerZ, radius = 48, memoryManager, abortSignal, excludedSites = [] }) {
+async function findBuildSites(bot, { width, length, height, centerX, centerY, centerZ, radius = 48, memoryManager, abortSignal, excludedSites = [], buildSpacing = 4 }) {
   const minY = bot.game?.minY ?? -64, worldHeight = bot.game?.height ?? 384, maxY = minY + worldHeight - 1;
   const cx = centerX, cz = centerZ, dimension = bot.game?.dimension || 'overworld';
+  // New automatic sites must stay horizontally separate even when a recorded
+  // build is below ground level or has a natural stone/grass roof.
+  const reserved = recordedFootprints(memoryManager,dimension);
   const minX = cx - radius - Math.floor(width / 2), minZ = cz - radius - Math.floor(length / 2);
   const sizeX = radius * 2 + width, sizeZ = radius * 2 + length;
   const columns = Array(sizeX * sizeZ), ys = new Float64Array(columns.length), squares = new Float64Array(columns.length);
@@ -74,6 +96,8 @@ async function findBuildSites(bot, { width, length, height, centerX, centerY, ce
   const squareSum = summedArea(squares, sizeX, sizeZ), plantSum = summedArea(plants, sizeX, sizeZ);
   const area = width * length, candidates = [];
   for (let z = 0; z <= radius * 2; z++) for (let x = 0; x <= radius * 2; x++) {
+    if (reserved.some(b => minX+x < b.maxX+1+buildSpacing && minX+x+width > b.minX-buildSpacing &&
+      minZ+z < b.maxZ+1+buildSpacing && minZ+z+length > b.minZ-buildSpacing)) continue;
     if (excludedSites.some(site => minX + x < site.originX + site.width && minX + x + width > site.originX &&
       minZ + z < site.originZ + site.length && minZ + z + length > site.originZ)) continue;
     if (badSum(x, z, width, length)) continue;
@@ -113,4 +137,4 @@ async function findBuildSites(bot, { width, length, height, centerX, centerY, ce
     heightRange: { minY, maxY }, center: { x: cx, y: centerY, z: cz }, radius, resolution: 1 } };
 }
 
-module.exports = { findBuildSites };
+module.exports = { findBuildSites, recordedFootprints };

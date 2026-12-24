@@ -1,7 +1,7 @@
 ---
 name: mining-and-ores
 description: Gather ores, stone, and logs efficiently using Veinminer BFS traversal, structured staircases/tunnels, and right pickaxe tiers.
-triggers: [mine, mining, dig, ore, ores, iron, diamond, diamonds, coal, copper, gold, redstone, lapis, emerald, cobblestone, stone, pickaxe, axe, wood, log, logs, birch, oak, spruce, deepslate, tunnel, staircase, vein]
+triggers: [mine, mining, dig, ore, ores, iron, diamond, diamonds, coal, copper, gold, redstone, lapis, emerald, cobblestone, stone, pickaxe, axe, wood, log, logs, birch, oak, spruce, deepslate, tunnel, staircase, vein, BLOCK_NOT_FOUND, ENTITY_NOT_FOUND, INSUFFICIENT_TOOL_TIER, NO_FOOD_MOBS_FOUND, NO_REACHABLE_BLOCKS, RESOURCE_NOT_FOUND]
 always: false
 enabled: true
 priority: 2
